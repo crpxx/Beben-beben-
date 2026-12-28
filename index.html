@@ -22,7 +22,7 @@
   <section class="birra" aria-live="polite">
     <header class="espuma"><h1>Apúntamela</h1><span id="anio"></span></header>
     <div class="burbujas" aria-hidden="true"></div>
-    <div class="conteo"><strong id="total">0</strong><p id="frase"></p></div>
+    <div class="conteo"><strong id="total">0</strong><p id="frase"></p><button id="estreno" hidden></button></div>
     <div class="hoy"><div id="palotes"></div><p id="resumen"></p></div>
   </section>
   <section class="mostrador">
@@ -50,6 +50,7 @@
 </dialog>
 <dialog id="ficha" aria-label="Apuntar bebida"></dialog>
 <dialog id="donde" aria-label="Sitio"></dialog>
+<dialog id="penultima" aria-label="La penúltima, resumen del año"></dialog>
 <dialog id="hola" aria-label="Bienvenida"></dialog>
 <dialog id="ajustes" class="alta" aria-label="Ajustes"></dialog>
 <script src="catalogo.js"></script>
@@ -57,6 +58,7 @@
 <script src="leaflet/leaflet.js"></script>
 <script src="app.js"></script>
 <script src="mapa.js"></script>
+<script src="resumen.js"></script>
 <script>arrancar()</script>
 </body>
 </html>

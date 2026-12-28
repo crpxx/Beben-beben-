@@ -6,7 +6,7 @@ const TONO = { r: '#F7B924', t: '#B4551B', n: '#26120B', w: '#F3CC63' };
 function texto(l, x, y, ancho, max, color) {
   const lineas = String(l).split('/');
   const largo = Math.max(...lineas.map(s => s.length));
-  const t = Math.min(max, ancho / (largo * 0.47));
+  const t = Math.min(max, ancho / (largo * 0.51));
   const y0 = y - (lineas.length - 1) * t * 0.5 + t * 0.34;
   return lineas.map((s, i) => `<text x="${x}" y="${(y0 + i * t).toFixed(1)}" font-size="${t.toFixed(1)}" fill="${color}" text-anchor="middle" font-family="Sofia,'Arial Narrow',sans-serif" font-weight="800">${esc(s)}</text>`).join('');
 }

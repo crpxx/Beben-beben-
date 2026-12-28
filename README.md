@@ -13,3 +13,5 @@ Contador de cervezas, cubatas y tintos del año. Web estática, sin compilación
 Las ilustraciones son propias y no usan logotipos. Las marcas pertenecen a sus dueños.
 
 El mapa usa [Leaflet](https://leafletjs.com) (licencia en `leaflet/LICENSE`) y datos de © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright).
+
+**La penúltima:** el resumen del año en pantallas animadas (`resumen.js`). Está siempre en La cuenta y se anuncia en la barra del 15 de diciembre al 31 de enero.

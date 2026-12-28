@@ -135,6 +135,7 @@ function pintarBarra() {
   $('#palotes').innerHTML = palotes(hoy.length);
   const semana = S.tope ? `${sem} de ${S.tope} esta semana` : `${sem} esta semana`;
   $('#resumen').textContent = (hoy.length ? `Hoy ${hoy.length}, ` : 'Hoy nada, ') + semana + (S.tope && sem > S.tope ? '. Te has pasado.' : '');
+  const est = anuncio(), be = $('#estreno'); be.hidden = !est; $('#frase').hidden = !!est; be.dataset.anio = est; be.textContent = `Tu ${est} ya está servido`;
   $('#aguas').textContent = S.agua.filter(x => diaDe(x) === diaDe(ahora)).length;
   $('#siempre').innerHTML = S.siempre.map(id => {
     const d = bebida(id), g = elegido(d), f = { ...(FORMATOS[g.f] || { n: 'A medida', v: 'pinta' }), cl: g.cl };
@@ -268,14 +269,15 @@ function pintarCuenta() {
     const cabd = q !== dia ? `<p class="dia">${n === 0 ? 'Hoy' : n === 1 ? 'Ayer' : new Date(q).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</p>` : ''; dia = q;
     return cabd + `<div class="linea">${dibuja(d, f, x.m)}<button class="que" data-donde="${esc(x.id)}"><b>${esc(d.n)}</b><small>${esc(f.n)} ${num(x.cl)} cl${REFRESCOS[x.m] ? ', ' + REFRESCOS[x.m].n.toLowerCase() : ''} · <u>${x.s ? esc(x.s) : x.p ? 'Poner nombre al sitio' : 'Poner sitio'}</u></small></button><time>${new Date(x.t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</time><button data-quitar="${esc(x.id)}" aria-label="Borrar ${esc(d.n)}">✕</button></div>`;
   }).join('');
-  $('#cuenta').innerHTML = cab + ios + `<div class="litros"><strong>${num(litros, litros < 100 ? 1 : 0)} L</strong><p>${comparar(litros)}<br>${altura(t.length)}</p></div>
+  const cartel = `<button class="cartel" data-penultima ${t.length < MINIMO ? 'disabled' : ''}><b>La penúltima</b><span>${t.length < MINIMO ? `Apunta ${MINIMO - t.length} más y te cuento tu ${a}` : a < act ? `Así fue tu ${a}` : `Así va tu ${a}`}</span></button>`;
+  $('#cuenta').innerHTML = cab + ios + cartel + `<div class="litros"><strong>${num(litros, litros < 100 ? 1 : 0)} L</strong><p>${comparar(litros)}<br>${altura(t.length)}</p></div>
   <div class="cifras"><div><b>${num(k('cerveza'))}</b><span>${k('cerveza') === 1 ? 'cerveza' : 'cervezas'}</span></div><div><b>${num(k('cubata'))}</b><span>${k('cubata') === 1 ? 'cubata' : 'cubatas'}</span></div><div><b>${num(k('otra'))}</b><span>tintos y más</span></div>
   <div><b>${num(dias.secos)}</b><span>días sin beber</span></div><div><b>${num(dias.mejor)}</b><span>mejor racha seca</span></div><div><b>${num(r.length)}</b><span>${r.length === 1 ? 'bebida distinta' : 'bebidas distintas'}</span></div></div>
   <section class="bloque"><h3>Las más queridas</h3>${r.slice(0, 5).map(x => `<div class="top">${dibuja(x.d)}<div><b>${esc(x.d.n)}</b><i style="width:${100 * x.n / r[0].n}%"></i></div><strong>${num(x.n)}</strong></div>`).join('')}</section>
   <section class="bloque"><h3>Mes a mes</h3><div class="meses">${mes.map((n, i) => `<div><b>${n || ''}</b><i style="height:${mm ? 90 * n / mm : 0}px"></i>${MESES[i][0].toUpperCase()}</div>`).join('')}</div></section>
   <section class="bloque"><h3>Lo tuyo son los ${fuerte}</h3><div class="calor" role="img" aria-label="Calendario del año: ${pl(Object.keys(porDia).length, 'día', 'días')} con algo apuntado">${calor}</div><p class="ley">Cada cuadrito es un día. Cuanto más rojo, más larga la tarde.</p></section>
   <section class="bloque"><h3>El ticket</h3>${lineas}${rec.length > ver.length ? `<button class="enlace" data-todo>Ver ${pl(rec.length, 'apunte', 'apuntes')}</button>` : ''}</section>
-  <div class="acciones"><button class="boton" data-compartir>Compartir mi año en imagen</button><button class="boton flojo" data-csv>Exportar a Excel (.csv)</button>${ajustes}</div>`;
+  <div class="acciones"><button class="boton" data-compartir>Compartir la imagen del año</button><button class="boton flojo" data-csv>Exportar a Excel (.csv)</button>${ajustes}</div>`;
 }
 $('#cuenta').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const x = b.dataset;
@@ -284,6 +286,7 @@ $('#cuenta').addEventListener('click', e => {
   if (x.quitar) { const q = S.tragos.find(t => t.id === x.quitar); S.tragos = S.tragos.filter(t => t !== q); guardar(); pintar(); avisar('Borrada. Aquí no ha pasado nada.', () => { S.tragos.push(q); S.tragos.sort((m, n) => m.t - n.t); }); }
   if ('ajustes' in x) { pintarAjustes(); $('#ajustes').showModal(); }
   if ('compartir' in x) compartir();
+  if ('penultima' in x) abrirPenultima(anioVisto);
   if ('csv' in x) entregar(hojaCSV(anioVisto));
   if (x.donde) abrirDonde(x.donde);
 });
