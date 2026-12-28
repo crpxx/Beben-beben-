@@ -33,7 +33,7 @@ let mirando = null;
 function revisar() {
   if (!P || P.estado === 'nada') return Promise.resolve();
   const s = P.secreto;
-  return mirando ||= pedirle('estado', { secreto: s }).then(({ r }) => { if (P.secreto === s && apuntarEstado(r)) decidir(); }).finally(() => { mirando = null; });
+  return mirando ||= pedirle('estado', { secreto: s }).then(({ r }) => { if (P.secreto === s && apuntarEstado(r) && !(abierta && pantallaPuerta === 'mando')) decidir(); }).finally(() => { mirando = null; });
 }
 function decidir() {
   if (puede()) { if ($('#puerta').open) { abierta = false; $('#puerta').close(); } if (!entrado) { entrado = true; echar(); } }
@@ -50,14 +50,17 @@ function pintarPuerta(cual, veterano = false) {
   const cara = (t, p) => `<div class="vacio">${dibuja(bebida('mahou-roja'), FORMATOS.jarra)}<h2>${t}</h2><p>${p}</p></div>`;
   const copia = S.tragos.length ? '<button class="boton flojo" data-llevar>Llevarme una copia de lo mío</button>' : '';
   const form = `<input id="quien" type="text" placeholder="Tu nombre" aria-label="Tu nombre" aria-describedby="portero" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="30">
-    <input id="mando" type="text" placeholder="Código de quien manda" aria-label="Código de quien manda" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="80" hidden>`;
+    <input id="mando" type="text" placeholder="Código de quien manda" aria-label="Código de quien manda" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="80" ${cual === 'mando' ? '' : 'hidden'}>`;
   d.innerHTML = cual === 'pedir'
     ? cara(veterano ? 'Ahora hay lista' : 'Esta barra es privada', veterano ? 'Dime quién eres para apuntarte. Lo tuyo sigue aquí y puedes seguir usando la app mientras te confirman.' : 'Dime quién eres y pregunto si puedes pasar.') + form
       + `<button class="boton" data-pide>${veterano ? 'Apuntarme' : 'Pedir entrar'}</button><p id="portero" role="status"></p>`
       + (icono && !veterano ? '<p class="pista">Ponla antes en la pantalla de inicio: en Safari, Compartir y «Añadir a pantalla de inicio». Pídelo desde el icono, que va por separado.</p>' : '')
       + `<p class="pista">Tu nombre lo verá quien lleva la lista. Lo que bebas se queda en este móvil.</p><div class="acciones">${copia}<button class="enlace" data-mando>Soy quien manda aquí</button></div>`
+    : cual === 'mando'
+    ? cara('Ponte al mando', 'Escribe tu nombre y el código de quien manda. Lo que tengas apuntado no se toca.') + form
+      + '<button class="boton" data-pide>Ponerme al mando</button><p id="portero" role="status"></p><div class="acciones"><button class="enlace" data-volver>Volver</button></div>'
     : cual === 'espera'
-    ? cara('Estás en la puerta', 'Avisa a quien te pasó la app para que te deje entrar. En cuanto lo haga, esto se abre solo.') + `<button class="boton flojo" data-mira>Mirar otra vez</button><p id="portero" role="status"></p>`
+    ? cara('Estás en la puerta', 'Avisa a quien te pasó la app para que te deje entrar. En cuanto lo haga, esto se abre solo.') + `<button class="boton flojo" data-mira>Mirar otra vez</button><p id="portero" role="status"></p><div class="acciones"><button class="enlace" data-almando>Soy quien manda aquí</button></div>`
     : cara('Hoy no puedes pasar', 'Quien lleva la lista ha cerrado tu acceso. Si es un error, díselo.') + `<div class="acciones">${copia}<button class="boton flojo" data-mira>Mirar otra vez</button></div><p id="portero" role="status"></p>`;
   d.dataset.veterano = veterano ? 1 : '';
   if (!abierta) { abierta = true; d.showModal(); }
@@ -80,6 +83,7 @@ async function llamar() {
   }
   if (vet) sellar({ antes: true });
   decidir();
+  if (manda) { $('#ajustes').close(); pintar(); if (!$('#hola').open) avisar('Mandas tú. La lista está en La cuenta, en «Quién entra».'); }
 }
 function puerta(entrar) {
   if (PREVIA || !SERVIDOR.url) return entrar();
@@ -89,6 +93,8 @@ function puerta(entrar) {
     const x = e.target.closest('button')?.dataset; if (!x) return;
     if ('pide' in x) llamar();
     if ('mando' in x) { $('#mando').hidden = false; e.target.hidden = true; $('#mando').focus(); }
+    if ('almando' in x) pintarPuerta('mando');
+    if ('volver' in x) { if (entrado && (puede() || P?.vieja)) { abierta = false; d.close(); } else decidir(); }
     if ('mira' in x) { portero('Preguntando…'); await revisar(); portero(P.estado === 'espera' ? 'Todavía no.' : 'Sigue igual.'); }
     if ('llevar' in x) entregar(new File([JSON.stringify(S)], `apuntamela-${fechaLocal(Date.now()).slice(0, 10)}.json`, { type: 'application/json' }));
   });
@@ -132,6 +138,7 @@ async function mirarGente(que = 'mirar', quien = null) {
   if (!Array.isArray(r)) { pintarGente(mal ? 'Este móvil ya no manda en la lista.' : 'No me contestan. Mira si tienes internet y prueba otra vez.'); return; }
   gente = r; esperan = r.filter(p => p.estado === 'espera').map(p => p.nombre); pintarTimbre(); pintarGente();
 }
+$('#ajustes').addEventListener('click', e => { if (e.target.closest('[data-almando]')) pintarPuerta('mando'); });
 function abrirGente() { if (!mandoYo()) return; seguroDe = ''; pintarGente(gente ? '' : 'Mirando la lista…'); if (!$('#gente').open) $('#gente').showModal(); mirarGente(); }
 $('#timbre').addEventListener('click', abrirGente);
 $('#cuenta').addEventListener('click', e => { if (e.target.closest('[data-gente]')) abrirGente(); });

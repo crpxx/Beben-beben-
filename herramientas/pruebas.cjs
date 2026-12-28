@@ -113,6 +113,17 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
     p = await abrir({ pase: false, prep: () => localStorage.setItem('apuntamela-pase', '1') }); ok('vale el código de antes', /Ahora hay lista/.test(await p.tx('#puerta')));
     p = await abrir({ pase: false, crudo: '{roto' }); ok('datos dañados cuentan como de antes', /Ahora hay lista/.test(await p.tx('#puerta')));
   });
+  await caso('Ponerse al mando más tarde', async () => {
+    const p = await abrir({ pase: false }); await pedirA(p, 'Jefa'); await p.click('#puerta [data-almando]'); await p.click('[data-volver]'); await p.click('#puerta [data-almando]');
+    await p.evaluate(() => revisar()); ok('la espera no borra lo que se escribe', await p.isVisible('#mando'));
+    await p.fill('#mando', 'mal'); await pedirA(p, 'Jefa'); await p.waitForFunction(() => /no es/.test(document.querySelector('#portero').textContent));
+    await p.fill('#mando', MANDO); await p.click('[data-pide]'); await p.waitForSelector('#hola[open]'); igual('desde la puerta', gente.map(g => [g.estado, g.jefe]), [['dentro', true]]);
+    gente = []; const q = await abrir({ pase: false, datos: base(ANIO) }); await pedirA(q, 'Luis'); await q.waitForFunction(() => !document.querySelector('#puerta').open);
+    await q.ir('cuenta'); await q.click('[data-ajustes]'); await q.click('#ajustes [data-almando]'); await q.click('[data-volver]'); ok('volver no echa', !(await puerta(q)));
+    await q.click('#ajustes [data-almando]'); await q.fill('#mando', MANDO); await pedirA(q, 'Luis'); await q.click('[data-gente]'); await q.waitForSelector('#gente .ajuste');
+    igual('desde Ajustes, la misma persona', gente.map(g => [g.estado, g.jefe]), [['dentro', true]]); igual('sin perder apuntes', (await q.est()).tragos.length, ANIO.length);
+    await q.click('#gente .cerrar'); await q.click('[data-ajustes]'); ok('ya no lo ofrece', await q.locator('#ajustes [data-almando]').count() === 0);
+  });
   await caso('Apuntar y deshacer', async () => {
     const p = await abrir({ datos: base(), ahora: J });
     await p.click('[data-pon=mahou-verde]'); igual('total 1', await p.tx('#total'), '1');
