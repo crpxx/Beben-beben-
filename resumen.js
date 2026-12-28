@@ -51,20 +51,25 @@ function pantallas(z) {
   }
   if (n >= 5) pon('hora', `<svg class="reloj" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="94" fill="#FFFAEC" stroke="#C8102E" stroke-width="10"/>${Array.from({ length: 12 }, (_, i) => `<path d="M100 18V${i % 3 ? 26 : 34}" stroke="#2B1206" stroke-width="${i % 3 ? 3 : 7}" stroke-linecap="round" transform="rotate(${i * 30} 100 100)"/>`).join('')}${texto('Apúntamela', 100, 140, 60, 14, '#C8102E')}<g class="aguja" style="--a:${z.hora % 12 * 30}deg"><path d="M100 104V52" stroke="#2B1206" stroke-width="10" stroke-linecap="round"/></g><path d="M100 108V28" stroke="#C8102E" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="100" r="8" fill="#2B1206"/></svg><p class="grande">Lo tuyo son los</p><strong class="enorme">${DIAS[z.dia]}</strong><p class="grande">y ${HORAS[z.hora]}${z.hora > 0 && z.hora < 6 ? ' de la madrugada' : z.hora >= 6 && z.hora < 12 ? ' de la mañana' : ''}</p><p>${franja(z.hora)}</p>`);
   const conNombre = z.sitios.find(g => g.s);
-  if (z.sitios.length) pon('sitio', `<svg class="pin" viewBox="0 0 100 126" aria-hidden="true"><path d="M50 120C30 88 12 70 12 46A38 38 0 0 1 88 46C88 70 70 88 50 120Z" fill="#C8102E"/><circle cx="50" cy="46" r="25" fill="#FFFAEC"/>${emblema('corona', 50, 46, 16, '#C8102E')}</svg>${conNombre ? `<p class="grande">Tu segunda casa</p><h2>${esc(conNombre.s)}</h2><p>${pl(conNombre.ts.length, 'apunte', 'apuntes')} allí. Pide que te pongan una placa.</p>` : '<p class="grande">Has pasado por</p>'}<p class="${conNombre ? '' : 'grande'}">${conNombre ? 'En total, ' : ''}${pl(z.sitios.length, 'sitio distinto', 'sitios distintos')} en el mapa.</p>`);
+  if (z.sitios.length) pon('sitio', `<div class="mapon"><svg class="pin" viewBox="0 0 100 126" aria-hidden="true"><path d="M50 120C30 88 12 70 12 46A38 38 0 0 1 88 46C88 70 70 88 50 120Z" fill="#C8102E"/><circle cx="50" cy="46" r="25" fill="#FFFAEC"/>${emblema('corona', 50, 46, 16, '#C8102E')}</svg></div>${conNombre ? `<p class="grande">Tu segunda casa</p><h2>${esc(conNombre.s)}</h2><p>${pl(conNombre.ts.length, 'apunte', 'apuntes')} allí. Pide que te pongan una placa.</p>` : '<p class="grande">Has dejado huella</p>'}<p data-frase>${pl(z.sitios.length, 'sitio distinto', 'sitios distintos')} en el mapa.</p>`);
   if (z.s.secos > 0) pon('seco', `<div class="agua2"></div><p class="grande">Y también supiste parar</p><strong class="gigante" data-cuenta="${z.s.secos}">${num(z.s.secos)}</strong><p class="grande">${z.s.secos === 1 ? 'día' : 'días'} sin beber</p><p>${z.s.mejor > 1 ? `Tu mejor racha, ${num(z.s.mejor)} días seguidos. Tu hígado te manda recuerdos.` : 'Tu hígado te manda recuerdos.'}</p>`);
   pon('alma', `<p class="grande">En el bar lo tienen claro. Lo tuyo es</p><svg class="chapon" viewBox="0 0 100 100" aria-hidden="true"><polygon points="${puntas(21, 50, 50, 49, 44)}" fill="${z.alma.c}"/><circle cx="50" cy="50" r="36" fill="none" stroke="#fff" stroke-width="1.500" opacity=".6"/>${emblema(z.alma.e, 50, 50, 23, '#fff')}</svg><h2>${esc(z.alma.n)}</h2><p>${esc(z.alma.d)}</p>`);
   pon('final', `<div class="lamina" role="img" aria-label="Resumen de ${z.a} para compartir"><span>Sirviendo tu resumen…</span></div><button class="boton" data-envia disabled>Compartir</button><button class="enlace" data-otra>Otra ronda</button>`);
   return p;
 }
 
-let W = null; // { ps, i, archivo, url }
+let W = null; // { ps, i, archivo, url, mapa }
+function ponerMapa() {
+  const d = $('#penultima .mapon'); if (!d || !W?.mapa) return;
+  d.innerHTML = W.mapa.svg; d.classList.toggle('ancho', W.mapa.svg.includes('mundi')); $('#penultima [data-frase]').textContent = W.mapa.frase;
+}
 function abrirPenultima(a) {
   const z = datosAnio(a); if (z.t.length < MINIMO) return;
   S.vistas = { ...S.vistas, [a]: z.fin ? 2 : 1 }; guardar();
   const w = W = { ps: pantallas(z), i: 0, archivo: null, url: '' };
   $('#penultima').innerHTML = `<div class="tiempos">${w.ps.map(() => '<i><b></b></i>').join('')}</div><button class="cerrar" aria-label="Cerrar">✕</button><div class="escena" aria-live="polite"></div>`;
   $('#penultima').showModal(); pantalla(0);
+  if (z.sitios.length) mapaResumen(z.sitios).then(m => { if (W === w) { w.mapa = m; ponerMapa(); } }).catch(e => console.error(e)); // sin mapa queda la chincheta
   // iOS solo deja compartir justo al pulsar: la imagen se prepara mientras se ve el resto
   lamina(z).then(f => { if (W !== w) return; w.archivo = f; w.url = URL.createObjectURL(f); servirLamina(); }).catch(e => { console.error(e); const s = $('.lamina span'); if (s) s.textContent = 'No he podido hacer la imagen. Cierra y prueba otra vez.'; });
 }
@@ -78,6 +83,7 @@ function pantalla(i) {
   $$('#penultima .tiempos i').forEach((x, k) => { x.className = k < i ? 'ya' : k === i ? 'va' : ''; });
   $('#penultima .escena').innerHTML = `<section class="p-${p.id}">${p.html}</section>`;
   if (p.id === 'final') servirLamina();
+  if (p.id === 'sitio') ponerMapa();
   const c = $('#penultima [data-cuenta]');
   if (c && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
     const n = +c.dataset.cuenta, t0 = performance.now();

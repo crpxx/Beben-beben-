@@ -10,6 +10,8 @@ Contador de cervezas, cubatas y tintos del año. Web estática, sin compilación
 
 **Privacidad:** bebidas y sitios se guardan solo en cada móvil. El fondo del mapa se descarga de OpenStreetMap, que recibe la zona que se está mirando, nunca los apuntes. Quien da permiso guarda el sitio aproximado al apuntar, y esa ubicación no sale del móvil. Si el sitio se escribe a mano, al pulsar Buscar ese texto (y nada más) va al buscador [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) de OpenStreetMap y, si falla o no encuentra nada, a [Photon](https://photon.komoot.io). Ambos son gratuitos y para uso ocasional: Nominatim prohíbe buscar en cada tecla y limita a una consulta por segundo entre todos los usuarios de la app.
 
+Los contornos de los países de `mundo.json` salen de [Natural Earth](https://www.naturalearthdata.com), de dominio público, con `herramientas/mundo.cjs`.
+
 Las ilustraciones son propias y no usan logotipos. Las marcas pertenecen a sus dueños.
 
 El mapa usa [Leaflet](https://leafletjs.com) (licencia en `leaflet/LICENSE`) y datos de © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright).
