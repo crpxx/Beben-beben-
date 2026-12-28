@@ -1,0 +1,393 @@
+'use strict';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const CLAVE = 'apuntamela-v1', DIA = 864e5;
+const PREVIA = !!window.APUNTAMELA_PREVIA;
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const num = (n, d = 0) => n.toLocaleString('es-ES', { maximumFractionDigits: d });
+const azar = a => a[Math.floor(Math.random() * a.length)];
+const pl = (n, uno, varios) => `${num(n)} ${n === 1 ? uno : varios}`;
+
+/* ---------- Estado ---------- */
+const NUEVO = () => ({ v: 1, tragos: [], agua: [], siempre: [...DE_SIEMPRE], formato: {}, mezcla: {}, propias: [], tope: 0, desde: Date.now(), copia: 0 });
+let S = cargar();
+function cargar() {
+  try { const o = JSON.parse(localStorage.getItem(CLAVE)); if (valido(o)) return { ...NUEVO(), ...o }; } catch {}
+  return window.APUNTAMELA_PREVIA ? { ...NUEVO(), ...window.APUNTAMELA_PREVIA() } : NUEVO();
+}
+// Solo se aceptan datos con la forma esperada (también al restaurar una copia)
+function valido(o) {
+  return !!o && Array.isArray(o.tragos) && o.tragos.every(t => t && typeof t.d === 'string' && Number.isFinite(t.t) && Number.isFinite(t.cl)) &&
+    (!o.agua || (Array.isArray(o.agua) && o.agua.every(Number.isFinite))) &&
+    (!o.siempre || (Array.isArray(o.siempre) && o.siempre.every(x => typeof x === 'string'))) &&
+    (!o.propias || (Array.isArray(o.propias) && o.propias.every(p => p && typeof p.id === 'string' && typeof p.n === 'string' && ['cerveza', 'cubata', 'otra'].includes(p.k))));
+}
+function guardar() {
+  try { localStorage.setItem(CLAVE, JSON.stringify(S)); return true; }
+  catch { avisar('No he podido guardar. Haz una copia desde Ajustes.'); return false; }
+}
+// Las bebidas propias se reconstruyen a partir de nombre y tipo, nunca de datos crudos
+const COLORES = ['#F06C4F', '#2D7DC1', '#0F6B3C', '#7C1E22', '#E3A11C', '#5B3A8C'];
+function propia(p) {
+  const c = COLORES[[...p.n].reduce((a, x) => a + x.charCodeAt(0), 0) % COLORES.length];
+  const l = p.n.trim().split(/\s+/).slice(0, 2).join('/').slice(0, 20);
+  const base = { id: p.id, n: p.n, l, o: 'De tu cosecha', k: p.k, propia: 1 };
+  if (p.k === 'cubata') return { ...base, b: '#DCEAEF', c, tx: '#fff', m: 'cola', f: JUEGOS.cub };
+  if (p.k === 'otra') return { ...base, liq: c, ad: 'hielo', v: 'vaso', f: JUEGOS.tin };
+  return { ...base, g: 'm', c, tx: '#fff', ch: c, e: 'corona', tono: 'r', f: JUEGOS.es };
+}
+const todas = () => [...S.propias.map(propia), ...CATALOGO];
+const DESCONOCIDA = id => ({ ...propia({ id, n: 'Misterio', k: 'cerveza' }) });
+const bebida = id => CATALOGO.find(d => d.id === id) || (p => p && propia(p))(S.propias.find(p => p.id === id)) || DESCONOCIDA(id);
+
+/* ---------- Fechas: la noche acaba a las 6, salvo Nochevieja ---------- */
+const anioDe = t => new Date(t).getFullYear();
+function diaDe(t) {
+  const d = new Date(t);
+  if (d.getHours() < 6 && !(d.getMonth() === 0 && d.getDate() === 1)) d.setDate(d.getDate() - 1);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+}
+const difDias = (a, b) => Math.round((b - a) / DIA);
+const lunes = t => { const d = new Date(diaDe(t)); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); };
+const delAnio = a => S.tragos.filter(t => anioDe(t.t) === a);
+const moja = t => !bebida(t.d).sin;
+const formatoDe = t => FORMATOS[t.f] ? { ...FORMATOS[t.f], cl: t.cl } : { n: 'A medida', cl: t.cl, v: bebida(t.d).k === 'cerveza' ? 'pinta' : 'vaso' };
+const elegido = d => { const g = S.formato[d.id]; return g && (d.f.includes(g.f) || g.f === 'medida') && Number.isFinite(g.cl) ? g : { f: d.f[0], cl: FORMATOS[d.f[0]].cl }; };
+
+/* ---------- Apuntar ---------- */
+const GRACIAS = {
+  cerveza: ['Marchando.', 'Apuntada. Y una tapita, ¿no?', 'Esta la pago yo. Mentira.', 'Pa’ dentro.', 'Fresquita, fresquita.', 'Oído, barra.', '¡Bote!'],
+  cubata: ['Cargadito, como te gusta.', 'Uy, la cosa se anima.', 'Uno y nos vamos, decías.', 'Apuntado. Mañana hablamos.'],
+  otra: ['Con mucho hielo, por favor.', 'Elegancia líquida.', 'Buena elección, oye.', 'Apuntado con cariño.'],
+};
+const UNICAS = { 'tinto-verano': ['Verano es un estado mental.', 'Tinto apuntado. Falta la playa.'], 'mahou-verde': ['Una verde, un clásico.'], 'mahou-roja': ['Cinco estrellas, como tú.'], 'eg-especial': ['¡Vaise á Galicia!', 'Boa escolla.'], 'alhambra-verde': ['Sin etiqueta y con clase.'], 'garrafon': ['Que Dios nos pille confesados.'] };
+function apuntar(d, { f, cl, m, n = 1, t = Date.now() }) {
+  const ids = [];
+  const antes = new Set(medallas(anioDe(t)).filter(x => x.ok).map(x => x.id));
+  for (let i = 0; i < n; i++) {
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    ids.push(id);
+    S.tragos.push({ id, d: d.id, f, cl, t: t + i, ...(m ? { m } : {}) });
+  }
+  S.tragos.sort((a, b) => a.t - b.t);
+  if (!guardar()) return;
+  const nueva = medallas(anioDe(t)).find(x => x.ok && !antes.has(x.id));
+  const hoy = S.tragos.filter(x => diaDe(x.t) === diaDe(Date.now()) && moja(x)).length;
+  let msg = azar(UNICAS[d.id] && Math.random() < .5 ? UNICAS[d.id] : GRACIAS[d.k]);
+  if (d.sin) msg = azar(['Cero coma cero remordimientos.', 'Tu yo de mañana te lo agradece.']);
+  if (hoy === 3 && !d.sin) msg = 'Hoy el coche duerme en la calle.';
+  if (hoy >= 4 && !d.sin) { msg = azar(['Un vasito de agua entre medias, anda.', '¿Has cenado? Come algo.', 'El agua es gratis, aprovecha.']); const a = $('#agua'); a.classList.remove('pide'); void a.offsetWidth; a.classList.add('pide'); }
+  if (nueva) msg = `Medalla: ${nueva.n}`;
+  pintar();
+  const b = $('.birra'); b.classList.remove('brinda'); void b.offsetWidth; b.classList.add('brinda');
+  avisar(msg, () => { S.tragos = S.tragos.filter(x => !ids.includes(x.id)); });
+}
+let reloj;
+function avisar(msg, deshacer) {
+  const a = $('#aviso'); a.hidden = true; void a.offsetWidth; a.hidden = false;
+  a.firstElementChild.textContent = msg;
+  const b = a.lastElementChild; b.hidden = !deshacer;
+  b.onclick = () => { deshacer(); guardar(); pintar(); a.hidden = true; };
+  clearTimeout(reloj); reloj = setTimeout(() => a.hidden = true, 5000);
+}
+
+/* ---------- La barra ---------- */
+function frase(n, a) {
+  const hoy = new Date();
+  if (hoy.getFullYear() === 2026) {
+    const q = difDias(new Date(2026, hoy.getMonth(), hoy.getDate()).getTime(), new Date(2027, 0, 1).getTime());
+    return `Pretemporada. ${q === 1 ? 'Mañana' : `En ${q} días`} empieza 2027 y el marcador se pone a cero.`;
+  }
+  const f = n === 0 ? ['Año nuevo, marcador a cero.'] : n === 1 ? ['La primera del año. Qué bonito es empezar.'] :
+    n < 10 ? ['Calentando el codo.', 'Esto acaba de empezar.', 'Ritmo de aperitivo.'] : n < 50 ? ['En el bar ya saben tu nombre.', 'Constancia, lo llaman.', 'El camarero te guarda el sitio.'] :
+    n < 100 ? ['Ya tienes taburete propio.', 'Tu médico prefiere no saberlo.', 'El camarero te pregunta por tu madre.'] : n < 200 ? ['Tres cifras. Toca reflexionar en la terraza.', 'Sales en la foto de la pared del bar.'] : ['Te van a poner una placa. Igual toca aflojar.', 'El bar te felicita la Navidad por escrito.'];
+  return f[Math.floor(diaDe(Date.now()) / DIA + n) % f.length];
+}
+const palotes = n => {
+  let h = '';
+  for (let r = Math.min(n, 20); r > 0; r -= 5) {
+    const k = Math.min(r, 5);
+    h += `<svg viewBox="0 0 ${k === 5 ? 42 : k * 9 + 3} 30" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" fill="none">${[0, 1, 2, 3].slice(0, k).map(i => `<path d="M${5 + i * 9} ${3 + i % 2}L${4 + i * 9} ${27 - i % 3}"/>`).join('')}${k === 5 ? '<path d="M1 23L40 7"/>' : ''}</svg>`;
+  }
+  return h;
+};
+function pintarBarra() {
+  const ahora = Date.now(), a = anioDe(ahora), t = delAnio(a), hoy = S.tragos.filter(x => diaDe(x.t) === diaDe(ahora));
+  const sem = S.tragos.filter(x => x.t >= lunes(ahora) && lunes(x.t) === lunes(ahora)).length;
+  $('#anio').textContent = a; $('#total').textContent = num(t.length); $('#frase').textContent = frase(t.length, a);
+  $('#palotes').innerHTML = palotes(hoy.length);
+  const semana = S.tope ? `${sem} de ${S.tope} esta semana` : `${sem} esta semana`;
+  $('#resumen').textContent = (hoy.length ? `Hoy ${hoy.length}, ` : 'Hoy nada, ') + semana + (S.tope && sem > S.tope ? '. Te has pasado.' : '');
+  $('#aguas').textContent = S.agua.filter(x => diaDe(x) === diaDe(ahora)).length;
+  $('#siempre').innerHTML = S.siempre.map(id => {
+    const d = bebida(id), g = elegido(d), f = { ...(FORMATOS[g.f] || { n: 'A medida', v: 'pinta' }), cl: g.cl };
+    return `<div class="trago"><button class="pon" data-pon="${esc(id)}" aria-label="Apuntar ${esc(d.n)}, ${num(g.cl)} centilitros">${dibuja(d, f, S.mezcla[id])}<b>${esc(d.n.replace(/ \(.*/, m => m === ' (verde)' || m === ' (roja)' ? m : ''))}</b></button><button class="cl" data-ficha="${esc(id)}" aria-label="Cambiar tamaño de ${esc(d.n)}">${esc(f.n)} ${num(g.cl)} cl</button></div>`;
+  }).join('') + `<button class="otra" id="abrir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="7"/><path d="M16 16L21.500 21.500"/></svg>Otra cosa</button>`;
+}
+
+/* ---------- La carta ---------- */
+const FILTROS = [['todo', 'Todo'], ['cerveza', 'Cervezas'], ['cubata', 'Cubatas'], ['otra', 'Tintos y más'], ['sin', 'Sin alcohol']];
+let filtro = 'todo';
+const llano = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const ESPANA = /Madrid|Galicia|Granada|Sevilla|Barcelona|Málaga|Zaragoza|Murcia|San Sebastián|Bilbao|Valencia|Gran Canaria|Tenerife|Mallorca|Ibiza|Burgos|Ourense|Jaén|España/;
+const TONOS = { r: 'rubia', t: 'tostada', n: 'negra', w: 'trigo' };
+function pintarCarta() {
+  $('#filtros').innerHTML = FILTROS.map(([k, n]) => `<button class="ficha-op" data-filtro="${k}" aria-pressed="${filtro === k}">${n}</button>`).join('');
+  const q = llano($('#buscar').value.trim()), pal = q.split(/\s+/);
+  const r = todas().filter(d => (filtro === 'todo' || (filtro === 'sin' ? d.sin : d.k === filtro)) &&
+    (!q || pal.every(p => llano([d.n, d.o, d.k, TONOS[d.tono] || '', d.sin ? 'sin alcohol' : '', d.id].join(' ')).includes(p))));
+  const g = {};
+  for (const d of r) (g[d.propia ? 'De tu cosecha' : d.k === 'cubata' ? d.o : d.k === 'otra' ? 'Tintos y más' : ESPANA.test(d.o) || /^otra-|Mercadona|Lidl/.test(d.id + d.o) ? 'Cervezas de aquí' : 'Cervezas de fuera'] ||= []).push(d);
+  const invento = q => `<div class="nada"><p>${r.length ? '¿No está la tuya?' : 'Esa no la tenemos. Ni en el almacén.'}</p>${q ? `<p>Apunta «${esc(q)}» como:</p><div class="fila">${[['cerveza', 'Cerveza'], ['cubata', 'Cubata'], ['otra', 'Otra cosa']].map(([k, n]) => `<button class="ficha-op" data-crear="${k}">${n}</button>`).join('')}</div>` : '<p>Escribe su nombre arriba y la creas en un segundo.</p>'}</div>`;
+  $('#lista').innerHTML = Object.entries(g).map(([n, ds]) => `<h3>${esc(n)}</h3>` + ds.map(d => `<div class="trago"><button class="pon" data-ficha="${esc(d.id)}">${dibuja(d)}<b>${esc(d.n)}</b><small>${esc(d.o)}</small></button></div>`).join('')).join('') + invento($('#buscar').value.trim());
+}
+
+/* ---------- La ficha ---------- */
+let F;
+const fechaLocal = t => { const d = new Date(t - new Date(t).getTimezoneOffset() * 6e4); return d.toISOString().slice(0, 16); };
+function abrirFicha(id) {
+  const d = bebida(id), g = elegido(d);
+  F = { d, f: g.f, cl: g.cl, m: d.k === 'cubata' ? S.mezcla[id] || d.m : '', n: 1, cuando: 'ahora', t: 0 };
+  pintarFicha(); $('#ficha').showModal(); $('#ficha').scrollTop = 0;
+}
+function pintarFicha() {
+  const { d } = F, fija = S.siempre.includes(d.id), ft = { ...(FORMATOS[F.f] || { n: 'A medida', v: d.k === 'cerveza' ? 'pinta' : 'vaso' }), cl: F.cl };
+  const pos = $$('#ficha .fila').map(x => x.scrollLeft);
+  const op = (at, v, on, tx) => `<button class="ficha-op" data-${at}="${v}" aria-pressed="${on}">${tx}</button>`;
+  $('#ficha').innerHTML = `<div class="asa"><h2>${d.k === 'cubata' ? 'Póngame un…' : 'Póngame una…'}</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
+  <div class="cabeza">${dibuja(d, ft, F.m)}<div><h2>${esc(d.n)}</h2><p>${esc(d.o)}${d.sin ? ', sin alcohol' : ''}</p><button class="enlace" data-fijar>${fija ? 'Quitar de las de siempre' : 'Poner en las de siempre'}</button></div></div>
+  <p class="campo">Tamaño</p><div class="fila">${d.f.map(k => op('tam', k, F.f === k, `${FORMATOS[k].n} <em>${FORMATOS[k].cl} cl</em>`)).join('')}${op('tam', 'medida', F.f === 'medida', 'A medida')}</div>
+  ${F.f === 'medida' ? `<input id="medida" type="number" inputmode="numeric" min="1" max="500" value="${F.cl}" aria-label="Centilitros">` : ''}
+  ${d.k === 'cubata' ? `<p class="campo">Con</p><div class="fila">${Object.entries(REFRESCOS).map(([k, r]) => op('mez', k, F.m === k, r.n)).join('')}</div>` : ''}
+  <p class="campo">¿Cuándo?</p><div class="fila">${op('cuando', 'ahora', F.cuando === 'ahora', 'Ahora')}${op('cuando', 'ayer', F.cuando === 'ayer', 'Anoche')}${op('cuando', 'otro', F.cuando === 'otro', 'Otro día')}</div>
+  ${F.cuando === 'otro' ? `<input id="fecha" type="datetime-local" value="${fechaLocal(F.t || Date.now())}" max="${fechaLocal(Date.now())}" aria-label="Fecha y hora">` : ''}
+  <div class="pie"><div class="paso"><button data-n="-1" aria-label="Una menos">−</button><span>${F.n}</span><button data-n="1" aria-label="Una más">+</button></div><button class="boton" data-dentro>${F.n > 1 ? `Apúntame ${F.n}` : d.k === 'cubata' || /^(tinto|vino|vermut)/.test(d.id) ? 'Apúntamelo' : 'Apúntamela'}</button></div>
+  ${d.propia ? '<button class="enlace" data-olvidar>Borrar esta bebida de la carta</button>' : ''}`;
+  $$('#ficha .fila').forEach((x, i) => { x.scrollLeft = pos[i] || 0; });
+}
+$('#ficha').addEventListener('input', e => {
+  if (e.target.id === 'medida') F.cl = Math.min(500, Math.max(0, Math.round(+e.target.value || 0)));
+  if (e.target.id === 'fecha') F.t = new Date(e.target.value).getTime() || 0;
+});
+$('#ficha').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const x = b.dataset;
+  if (x.tam) { F.f = x.tam; if (FORMATOS[x.tam]) F.cl = FORMATOS[x.tam].cl; }
+  else if (x.mez) F.m = x.mez;
+  else if (x.cuando) F.cuando = x.cuando;
+  else if (x.n) F.n = Math.min(12, Math.max(1, F.n + +x.n));
+  else if ('fijar' in x) {
+    const i = S.siempre.indexOf(F.d.id);
+    if (i >= 0) S.siempre.splice(i, 1); else if (S.siempre.length >= 8) { b.textContent = 'Ya hay 8. Quita alguna antes.'; return; } else S.siempre.push(F.d.id);
+    guardar(); pintarBarra();
+  }
+  else if ('olvidar' in x) {
+    if (S.tragos.some(t => t.d === F.d.id)) { b.textContent = 'No se puede: ya te has tomado alguna.'; return; }
+    S.propias = S.propias.filter(p => p.id !== F.d.id); S.siempre = S.siempre.filter(i => i !== F.d.id); guardar(); pintar(); pintarCarta(); $('#ficha').close(); return;
+  }
+  else if ('dentro' in x) {
+    if (!(F.cl > 0)) { $('#medida')?.focus(); return; }
+    let t = Date.now();
+    if (F.cuando === 'ayer') { const y = new Date(diaDe(t)); y.setDate(y.getDate() - 1); y.setHours(22); t = y.getTime(); }
+    if (F.cuando === 'otro') t = Math.min(F.t || t, t);
+    S.formato[F.d.id] = { f: F.f, cl: F.cl }; if (F.m) S.mezcla[F.d.id] = F.m;
+    $('#ficha').close(); $('#carta').close(); ir('barra');
+    apuntar(F.d, { f: F.f, cl: F.cl, m: F.m, n: F.n, t }); return;
+  } else return;
+  pintarFicha();
+  if (x.tam === 'medida') $('#medida').focus();
+});
+
+/* ---------- La cuenta ---------- */
+let anioVisto = anioDe(Date.now()), verTodo = false;
+function secos(a) {
+  // Días transcurridos del año (desde que se usa la app) y días con alcohol
+  const hoy = diaDe(Date.now()), ini = Math.max(new Date(a, 0, 1).getTime(), Math.min(diaDe(S.desde), ...S.tragos.map(t => diaDe(t.t))));
+  const fin = Math.min(hoy, new Date(a, 11, 31).getTime());
+  const mojados = [...new Set(delAnio(a).filter(moja).map(t => diaDe(t.t)))].sort((x, y) => x - y);
+  if (fin < ini) return { total: 0, mojados, secos: 0, racha: 0, mejor: 0 };
+  const total = difDias(ini, fin) + 1;
+  const mejor = [ini - DIA, ...mojados].reduce((m, d, i, l) => Math.max(m, difDias(d, l[i + 1] ?? fin + DIA) - 1), 0);
+  return { total, mojados, secos: Math.max(0, total - mojados.length), racha: mojados.length ? Math.max(0, difDias(mojados.at(-1), fin)) : total, mejor };
+}
+function comparar(l) {
+  const c = [[0, 'Aún no da ni para fregar un vaso.'], [1, `Como ${num(l / .33)} tercios en fila india.`], [5, `Una garrafa de agua de las gordas, pero sin agua.`], [10, `Llenas ${num(l / 10, 1)} cubos de fregar.`], [30, `Es un barril de bar de 30 litros${l >= 60 ? ` por ${num(Math.floor(l / 30))}` : ''}.`], [150, `Llenas ${num(l / 150, 1)} bañeras. Cleopatra lo hacía con leche.`]];
+  return c.filter(x => l >= x[0]).at(-1)[1];
+}
+function altura(n) {
+  const m = n * .2, c = [[0, 'una silla'], [1.7, 'una persona'], [3.05, 'una canasta de baloncesto'], [5.5, 'una jirafa'], [19.5, 'la Puerta de Alcalá'], [55, 'la Torre de Hércules']];
+  const x = c.filter(y => m >= y[0]).at(-1);
+  return x[0] ? `Un vaso encima de otro: ${num(m, 1)} metros, más que ${x[1]}.` : `Un vaso encima de otro: ${num(m, 1)} metros. De momento no molesta a los aviones.`;
+}
+function ranking(t) {
+  const c = {}; for (const x of t) c[x.d] = (c[x.d] || 0) + 1;
+  return Object.entries(c).sort((a, b) => b[1] - a[1]).map(([id, n]) => ({ d: bebida(id), n }));
+}
+function pintarCuenta() {
+  const a = anioVisto, t = delAnio(a), act = anioDe(Date.now()), min = Math.min(act, ...S.tragos.map(x => anioDe(x.t)));
+  const litros = t.reduce((s, x) => s + x.cl, 0) / 100, r = ranking(t), dias = secos(a);
+  const cab = `<div class="cab"><h2>La cuenta</h2><div class="anios"><button data-anio="-1" ${a <= min ? 'disabled' : ''} aria-label="Año anterior">‹</button>${a}<button data-anio="1" ${a >= act ? 'disabled' : ''} aria-label="Año siguiente">›</button></div></div>`;
+  const ios = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone && !PREVIA ? '<div class="instala"><b>Ponla en la pantalla de inicio</b>En Safari pulsa Compartir y luego «Añadir a pantalla de inicio». Hazlo antes de apuntar en serio: el icono guarda su propia cuenta, aparte de Safari.</div>' : '';
+  const ajustes = '<button class="boton flojo" data-ajustes>Ajustes y copia de seguridad</button>';
+  if (!t.length) { $('#cuenta').innerHTML = cab + ios + `<div class="vacio">${dibuja(bebida('mahou-roja'), FORMATOS.cana)}<h2>Aquí no debes nada</h2><p>Apunta la primera y empiezan los números.</p></div>${ajustes}`; return; }
+  const mes = MESES.map((_, i) => t.filter(x => new Date(x.t).getMonth() === i).length), mm = Math.max(...mes);
+  const k = q => t.filter(x => bebida(x.d).k === q).length;
+  const porDia = {}; for (const x of t) porDia[diaDe(x.t)] = (porDia[diaDe(x.t)] || 0) + 1;
+  let calor = ''; const p = new Date(a, 0, 1), hueco = (p.getDay() + 6) % 7, hoy = diaDe(Date.now());
+  for (let i = 0; i < hueco; i++) calor += '<i class="no"></i>';
+  for (let d = new Date(p); d.getFullYear() === a; d.setDate(d.getDate() + 1)) { const n = porDia[d.getTime()] || 0; calor += `<i class="${n ? 'n' + (n > 4 ? 3 : n > 2 ? 2 : 1) : d.getTime() > hoy ? 'fut' : ''}"></i>`; }
+  const sem = [0, 0, 0, 0, 0, 0, 0]; for (const x of t) sem[new Date(diaDe(x.t)).getDay()]++;
+  const fuerte = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'][sem.indexOf(Math.max(...sem))];
+  const rec = [...t].reverse(), ver = verTodo ? rec : rec.slice(0, 12); let dia = 0;
+  const lineas = ver.map(x => {
+    const d = bebida(x.d), f = formatoDe(x), q = diaDe(x.t), n = difDias(q, hoy);
+    const cabd = q !== dia ? `<p class="dia">${n === 0 ? 'Hoy' : n === 1 ? 'Ayer' : new Date(q).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</p>` : ''; dia = q;
+    return cabd + `<div class="linea">${dibuja(d, f, x.m)}<div><b>${esc(d.n)}</b><small>${esc(f.n)} ${num(x.cl)} cl${REFRESCOS[x.m] ? ', ' + REFRESCOS[x.m].n.toLowerCase() : ''}</small></div><time>${new Date(x.t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</time><button data-quitar="${esc(x.id)}" aria-label="Borrar ${esc(d.n)}">✕</button></div>`;
+  }).join('');
+  $('#cuenta').innerHTML = cab + ios + `<div class="litros"><strong>${num(litros, litros < 100 ? 1 : 0)} L</strong><p>${comparar(litros)}<br>${altura(t.length)}</p></div>
+  <div class="cifras"><div><b>${num(k('cerveza'))}</b><span>${k('cerveza') === 1 ? 'cerveza' : 'cervezas'}</span></div><div><b>${num(k('cubata'))}</b><span>${k('cubata') === 1 ? 'cubata' : 'cubatas'}</span></div><div><b>${num(k('otra'))}</b><span>tintos y más</span></div>
+  <div><b>${num(dias.secos)}</b><span>días sin beber</span></div><div><b>${num(dias.mejor)}</b><span>mejor racha seca</span></div><div><b>${num(r.length)}</b><span>${r.length === 1 ? 'bebida distinta' : 'bebidas distintas'}</span></div></div>
+  <section class="bloque"><h3>Las más queridas</h3>${r.slice(0, 5).map(x => `<div class="top">${dibuja(x.d)}<div><b>${esc(x.d.n)}</b><i style="width:${100 * x.n / r[0].n}%"></i></div><strong>${num(x.n)}</strong></div>`).join('')}</section>
+  <section class="bloque"><h3>Mes a mes</h3><div class="meses">${mes.map((n, i) => `<div><b>${n || ''}</b><i style="height:${mm ? 90 * n / mm : 0}px"></i>${MESES[i][0].toUpperCase()}</div>`).join('')}</div></section>
+  <section class="bloque"><h3>Lo tuyo son los ${fuerte}</h3><div class="calor" role="img" aria-label="Calendario del año: ${pl(Object.keys(porDia).length, 'día', 'días')} con algo apuntado">${calor}</div><p class="ley">Cada cuadrito es un día. Cuanto más rojo, más larga la tarde.</p></section>
+  <section class="bloque"><h3>El ticket</h3>${lineas}${rec.length > ver.length ? `<button class="enlace" data-todo>Ver ${pl(rec.length, 'apunte', 'apuntes')}</button>` : ''}</section>
+  <div class="acciones"><button class="boton" data-compartir>Compartir mi año</button>${ajustes}</div>`;
+}
+$('#cuenta').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const x = b.dataset;
+  if (x.anio) { anioVisto += +x.anio; verTodo = false; pintarCuenta(); }
+  if ('todo' in x) { verTodo = true; pintarCuenta(); }
+  if (x.quitar) { const q = S.tragos.find(t => t.id === x.quitar); S.tragos = S.tragos.filter(t => t !== q); guardar(); pintar(); avisar('Borrada. Aquí no ha pasado nada.', () => { S.tragos.push(q); S.tragos.sort((m, n) => m.t - n.t); }); }
+  if ('ajustes' in x) { pintarAjustes(); $('#ajustes').showModal(); }
+  if ('compartir' in x) compartir();
+});
+
+/* ---------- Medallas: premian variedad y descanso, nunca beber más en un día ---------- */
+function medallas(a) {
+  const t = delAnio(a), b = t.map(x => bebida(x.d)), ds = new Set(t.map(x => x.d)), s = secos(a), hoy = Date.now(), r = ranking(t);
+  const f = (fn) => t.some(x => fn(new Date(x.t), bebida(x.d)));
+  const zonas = new Set(b.filter(d => d.k === 'cerveza' && ESPANA.test(d.o) && d.o !== 'España').map(d => d.o));
+  const paises = new Set(b.filter(d => d.k === 'cerveza' && !d.propia && !ESPANA.test(d.o) && !/Mercadona|Lidl|Vete|súper|bar/.test(d.o)).map(d => d.o));
+  const agua = S.agua.filter(x => anioDe(x) === a).length, meses = new Set(t.map(x => new Date(x.t).getMonth()));
+  const eneroSeco = hoy >= new Date(a, 1, 1).getTime() && Math.min(S.desde, ...S.tragos.map(x => x.t)) < new Date(a, 0, 8).getTime() && !t.some(x => new Date(x.t).getMonth() === 0 && moja(x));
+  const veces = (n, m) => `${Math.min(n, m)} de ${m}`;
+  return [
+    ['primera', 'La primera', 'Estrenar el año', t.length > 0, 'estrella', '#C8102E'],
+    ['uvas', 'Doce uvas y una caña', 'Apuntar algo antes de las 6 el 1 de enero', f(d => d.getMonth() === 0 && d.getDate() === 1 && d.getHours() < 6), 'corona', '#1B2F7A'],
+    ['catador', 'Paladar curioso', `Bebidas distintas: ${veces(ds.size, 10)}`, ds.size >= 10, 'lupulo', '#2C8A4A'],
+    ['enciclopedia', 'Enciclopedia líquida', `Bebidas distintas: ${veces(ds.size, 30)}`, ds.size >= 30, 'escudo', '#5B3A8C'],
+    ['fiel', 'Amor verdadero', `Veces la misma: ${veces(r[0]?.n || 0, 20)}`, (r[0]?.n || 0) >= 20, 'flor', '#E26A8D'],
+    ['vuelta', 'La vuelta a España', `Cervezas de sitios: ${veces(zonas.size, 8)}`, zonas.size >= 8, 'sol', '#E07A1F'],
+    ['guiri', 'Pasaporte cervecero', `Cervezas de países: ${veces(paises.size, 6)}`, paises.size >= 6, 'barco', '#16407E'],
+    ['verano', 'Ha llegado el verano', 'Un tinto de verano entre junio y septiembre', f((d, x) => /^tinto-/.test(x.id) && d.getMonth() > 4 && d.getMonth() < 9), 'limon', '#A3183A'],
+    ['invierno', 'Negacionista del frío', 'Un tinto de verano en pleno invierno', f((d, x) => /^tinto-/.test(x.id) && (d.getMonth() < 2 || d.getMonth() === 11)), 'estrella8', '#3E8FB5'],
+    ['patricio', 'Irlandés por un día', 'Una cerveza negra el 17 de marzo', f((d, x) => x.tono === 'n' && d.getMonth() === 2 && d.getDate() === 17), 'arpa', '#0F6B3C'],
+    ['martes', 'Un martes cualquiera', 'Una caña en martes. Sin motivo', t.some(x => x.f === 'cana' && new Date(diaDe(x.t)).getDay() === 2), 'espiga', '#C99A2E'],
+    ['sin', 'Cero coma cero', `Cervezas sin: ${veces(b.filter(d => d.sin).length, 5)}`, b.filter(d => d.sin).length >= 5, 'cruz', '#1D74C4'],
+    ['camello', 'Camello honorífico', `Vasos de agua: ${veces(agua, 25)}`, agua >= 25, 'lupulo', '#28A0A8'],
+    ['semana', 'Semana de retiro', `Días seguidos sin beber: ${veces(s.mejor, 7)}`, s.mejor >= 7, 'sol', '#7E9B3A'],
+    ['mes', 'Monje de clausura', `Días seguidos sin beber: ${veces(s.mejor, 30)}`, s.mejor >= 30, 'cruz', '#6B4A2B'],
+    ['enero', 'Enero seco', 'Enero entero sin alcohol', eneroSeco, 'escudo', '#4C7F99'],
+    ['meses', 'Abono anual', `Meses con algo: ${veces(meses.size, 12)}`, meses.size >= 12, 'corona', '#B70F26'],
+    ['misterio', 'Valiente', 'Sobrevivir a un garrafón', ds.has('garrafon'), 'estrella8', '#4A4A4A'],
+  ].map(([id, n, d, ok, e, c]) => ({ id, n, d, ok, e, c }));
+}
+const chapa = m => `<svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="${puntas(21, 50, 50, 48, 43)}" fill="${m.c}"/><circle cx="50" cy="50" r="34" fill="none" stroke="#fff" stroke-width="2" opacity=".55"/>${emblema(m.e, 50, 50, 21, '#fff')}</svg>`;
+function pintarMedallas() {
+  const a = anioDe(Date.now()), m = medallas(a), si = m.filter(x => x.ok), no = m.filter(x => !x.ok);
+  const h = l => `<div class="chapas">${l.map(x => `<div class="chapa ${x.ok ? '' : 'no'}">${chapa(x)}<b>${x.n}</b>${x.d}</div>`).join('')}</div>`;
+  $('#medallas').innerHTML = `<div class="cab"><h2>Medallas ${a}</h2><strong>${si.length} de ${m.length}</strong></div>` + (si.length ? h(si) : '<p>Ninguna todavía. La primera es fácil.</p>') + (no.length ? `<h3 style="margin-top:30px">Por conseguir</h3>${h(no)}` : '');
+}
+
+/* ---------- Ajustes ---------- */
+let seguro = false;
+function pintarAjustes() {
+  $('#ajustes').innerHTML = `<div class="asa"><h2>Ajustes</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
+  <div class="ajuste"><div><b>Tope semanal</b><small>${S.tope ? 'Te aviso en la barra si te pasas.' : 'Sin tope. Ponlo si quieres vigilarte.'}</small></div><div class="paso"><button data-tope="-1" aria-label="Bajar tope">−</button><span>${S.tope || 'No'}</span><button data-tope="1" aria-label="Subir tope">+</button></div></div>
+  <p style="margin:18px 0 10px">Todo se guarda solo en este móvil. Si borras la app se pierde, así que haz una copia de vez en cuando.${S.copia ? ` Última copia: ${new Date(S.copia).toLocaleDateString('es-ES')}.` : ''}</p>
+  <div class="acciones" style="margin-top:0"><button class="boton" data-copia>Guardar una copia</button><label class="boton flojo" style="display:grid;place-items:center;cursor:pointer">Restaurar una copia<input id="restaurar" type="file" accept=".json,application/json" hidden></label><button class="enlace" data-borrar>${seguro ? 'Pulsa otra vez para borrarlo TODO' : 'Borrar todos mis apuntes'}</button></div><p id="nota" role="status" style="margin-top:12px;font-weight:600"></p>`;
+}
+const nota = m => { const n = $('#nota'); if (n) n.textContent = m; };
+$('#ajustes').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return; const x = b.dataset;
+  if (x.tope) { S.tope = Math.min(50, Math.max(0, S.tope + +x.tope)); guardar(); pintar(); pintarAjustes(); }
+  if ('copia' in x) {
+    const f = new File([JSON.stringify(S)], `apuntamela-${fechaLocal(Date.now()).slice(0, 10)}.json`, { type: 'application/json' });
+    if (await entregar(f)) { S.copia = Date.now(); guardar(); pintarAjustes(); }
+  }
+  if ('borrar' in x) { if (!seguro) { seguro = true; pintarAjustes(); return; } const v = S; S = NUEVO(); seguro = false; guardar(); pintar(); $('#ajustes').close(); avisar('Borrón y cuenta nueva.', () => { S = v; }); }
+});
+$('#ajustes').addEventListener('close', () => { seguro = false; });
+$('#ajustes').addEventListener('change', async e => {
+  if (e.target.id !== 'restaurar' || !e.target.files[0]) return;
+  try {
+    const o = JSON.parse(await e.target.files[0].text());
+    if (!valido(o)) throw 0;
+    const v = S; S = { ...NUEVO(), ...o }; S.tragos.forEach((t, i) => { t.id = String(t.id || 'r' + i); });
+    if (!guardar()) { S = v; return; }
+    pintar(); $('#ajustes').close(); avisar(`Recuperados ${pl(S.tragos.length, 'apunte', 'apuntes')}.`, () => { S = v; });
+  } catch { nota('Ese archivo no es una copia de Apúntamela.'); }
+});
+// Hoja de compartir del iPhone; en ordenador, descarga
+async function entregar(f) {
+  if (PREVIA) { avisar('En la vista previa no se puede. En la app instalada, sí.'); nota('En la vista previa no se puede. En la app instalada, sí.'); return false; }
+  try {
+    if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return true; }
+    const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 9e3); return true;
+  } catch (e) { if (e.name !== 'AbortError') avisar('No se ha podido compartir. Prueba otra vez.'); return false; }
+}
+async function tarjeta(a) {
+  const t = delAnio(a), r = ranking(t), c = document.createElement('canvas'), W = c.width = 1080, H = c.height = 1350, x = c.getContext('2d');
+  await Promise.all(['700 90px Oleo', '900 90px Sofia', '600 40px Figtree'].map(f => document.fonts.load(f)));
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#F9B71C'); g.addColorStop(1, '#F09A0A'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#FFFAEC'; x.fillRect(0, 0, W, 150); for (let i = 0; i < 10; i++) { x.beginPath(); x.arc(i * 120, 150, i % 2 ? 52 : 74, 0, 7); x.fill(); }
+  const tx = (s, px, py, f, col = '#2B1206', al = 'left') => { x.font = f; x.fillStyle = col; x.textAlign = al; x.fillText(s, px, py); };
+  tx('Apúntamela', 60, 125, '700 88px Oleo', '#B70F26'); tx(String(a), W - 60, 122, '800 70px Sofia', '#2B1206', 'right');
+  tx(num(t.length), W / 2, 590, '900 400px Sofia', '#2B1206', 'center');
+  const k = q => t.filter(z => bebida(z.d).k === q).length;
+  tx(`${pl(k('cerveza'), 'cerveza', 'cervezas')}, ${pl(k('cubata'), 'cubata', 'cubatas')} y ${pl(k('otra'), 'tinto o similar', 'tintos y demás')}`, W / 2, 690, '600 42px Figtree', '#2B1206', 'center');
+  tx(`${num(t.reduce((s, z) => s + z.cl, 0) / 100, 1)} litros y ${pl(secos(a).secos, 'día', 'días')} sin beber`, W / 2, 750, '600 42px Figtree', '#2B1206', 'center');
+  x.fillStyle = '#FFFAEC'; x.beginPath(); x.roundRect(50, 820, W - 100, 480, 50); x.fill();
+  const top = r.slice(0, 3);
+  for (let i = 0; i < top.length; i++) {
+    const s = dibuja(top[i].d).replace('<svg ', '<svg width="200" height="320" '), im = new Image();
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s); await im.decode();
+    const cx = W / 2 + (i - (top.length - 1) / 2) * 320;
+    x.drawImage(im, cx - 90, 845, 180, 288);
+    const n = top[i].d.n.replace(/ \(.*/, ''); let z = 42; do x.font = `800 ${z}px Sofia`; while (x.measureText(n).width > 300 && --z > 20);
+    tx(n, cx, 1190, x.font, '#2B1206', 'center'); tx(`${top[i].n}`, cx, 1262, '900 66px Sofia', '#C8102E', 'center');
+  }
+  return new Promise(res => c.toBlob(b => res(new File([b], `mi-${a}-en-cervezas.png`, { type: 'image/png' })), 'image/png'));
+}
+// Se prepara al abrir La cuenta: iOS exige compartir justo al pulsar
+let lista = null;
+async function compartir() {
+  const clave = anioVisto + ':' + S.tragos.map(t => t.id).join();
+  const f = lista?.clave === clave ? await lista.p : await tarjeta(anioVisto);
+  entregar(f);
+}
+function prepararTarjeta() { if (delAnio(anioVisto).length) { const p = tarjeta(anioVisto); p.catch(() => { lista = null; }); lista = { clave: anioVisto + ':' + S.tragos.map(t => t.id).join(), p }; } }
+
+/* ---------- Navegación ---------- */
+let vista = 'barra';
+function ir(v) { vista = v; $$('.vista').forEach(m => { m.hidden = m.id !== v; }); $$('nav button').forEach(b => b.dataset.ir === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); $('#' + v).scrollTop = 0; pintar(); }
+function pintar() { pintarBarra(); if (vista === 'cuenta') { pintarCuenta(); prepararTarjeta(); } if (vista === 'medallas') pintarMedallas(); }
+$('nav').addEventListener('click', e => { const b = e.target.closest('[data-ir]'); if (b) { if (b.dataset.ir === 'cuenta') { anioVisto = anioDe(Date.now()); verTodo = false; } ir(b.dataset.ir); } });
+$('#agua').addEventListener('click', () => { const t = Date.now(); S.agua.push(t); guardar(); pintar(); avisar(azar(['Agüita. Qué madurez.', 'Tu hígado manda un beso.', 'Hidratación nivel camello.']), () => { S.agua = S.agua.filter(x => x !== t); }); });
+$('#siempre').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'abrir') { $('#buscar').value = ''; filtro = 'todo'; pintarCarta(); $('#carta').showModal(); $('#lista').scrollTop = 0; $('#buscar').blur(); return; }
+  if (b.dataset.pon) { const d = bebida(b.dataset.pon), g = elegido(d); apuntar(d, { ...g, m: d.k === 'cubata' ? S.mezcla[d.id] || d.m : '' }); }
+  if (b.dataset.ficha) abrirFicha(b.dataset.ficha);
+});
+$('#buscar').addEventListener('input', () => { pintarCarta(); $('#lista').scrollTop = 0; });
+$('#carta').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const x = b.dataset;
+  if (x.filtro) { filtro = x.filtro; pintarCarta(); $('#lista').scrollTop = 0; }
+  if (x.ficha) abrirFicha(x.ficha);
+  if (x.crear) { const n = $('#buscar').value.trim().slice(0, 40); if (!n) return; const p = { id: 'p-' + Date.now().toString(36), n, k: x.crear }; S.propias.push(p); guardar(); pintarCarta(); abrirFicha(p.id); }
+});
+$$('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d && e.clientY < d.getBoundingClientRect().top || e.target.closest('.cerrar')) d.close(); }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pintar(); });
+$('.burbujas').innerHTML = Array.from({ length: 14 }, (_, i) => { const r = 4 + i * 5 % 9; return `<i style="left:${(i * 37 + 9) % 100}%;width:${r}px;height:${r}px;animation-duration:${5 + i * 3 % 7}s;animation-delay:-${i * 1.7 % 9}s"></i>`; }).join('');
+ir('barra');
+navigator.storage?.persist?.().catch(() => {});
+if (!PREVIA && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
