@@ -36,7 +36,7 @@ async function detectarSitio(ids) {
   } catch (e) { if (e.code === 1) { S.donde = false; guardar(); avisar(SIN_PERMISO); } }
 }
 async function activarSitios() {
-  S.donde = true; guardar(); let m = 'Hecho. Al apuntar, el sitio se guarda solo.';
+  S.donde = true; if (!guardar()) return 'No he podido guardarlo.'; let m = 'Hecho. Al apuntar, el sitio se guarda solo.';
   try { await ubicacion(); }
   catch (e) { if (e.code === 1) { S.donde = false; guardar(); m = SIN_PERMISO; } else m = 'Activado, aunque ahora mismo no encuentro dónde estás.'; }
   if (vista === 'mapa') pintarMapa();
@@ -206,12 +206,15 @@ $('#donde').addEventListener('click', e => {
   if ('quitarSitio' in x) guardarSitio(null);
 });
 function guardarSitio(s) {
-  const antes = S.tragos.map(t => ({ ...t })), quita = s === null;
+  const antes = new Map(S.tragos.map(t => [t.id, [t.p, t.s]])), quita = s === null;
   for (const t of S.tragos) {
     if (quita ? t.id !== D.id : !D.grupo.includes(t.id)) continue;
     if (quita) { delete t.p; delete t.s; continue; }
     if (s) t.s = s; else delete t.s;
     if (D.p && (D.movido || !t.p)) t.p = D.p;
   }
-  guardar(); $('#donde').close(); pintar(); avisar(quita ? 'Sitio quitado.' : 'Sitio apuntado.', () => { S.tragos = antes; });
+  $('#donde').close(); if (!guardar()) return;
+  pintar(); avisar(quita ? 'Sitio quitado.' : 'Sitio apuntado.', () => {
+    for (const t of S.tragos) if (antes.has(t.id)) { const [p, n] = antes.get(t.id); delete t.p; delete t.s; if (p) t.p = p; if (n) t.s = n; }
+  });
 }

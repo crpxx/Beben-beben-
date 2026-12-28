@@ -16,4 +16,8 @@ Las ilustraciones son propias y no usan logotipos. Las marcas pertenecen a sus d
 
 El mapa usa [Leaflet](https://leafletjs.com) (licencia en `leaflet/LICENSE`) y datos de © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright).
 
+**Seguridad:** `index.html` lleva una política que solo deja ejecutar los archivos de la app y conectar con el mapa y los dos buscadores. Si se añade otro servicio, hay que añadirlo ahí. Todo lo que se lee del móvil o de una copia pasa por `normal()`, en `app.js`, que lo rehace campo a campo: un dato nuevo que no se añada allí se pierde al recargar.
+
+**Probar:** `node herramientas/pruebas.cjs` recorre la app entera en un navegador (necesita Playwright con Chromium).
+
 **La penúltima:** el resumen del año en pantallas animadas (`resumen.js`). Está siempre en La cuenta y se anuncia en la barra del 15 de diciembre al 31 de enero.
