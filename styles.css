@@ -28,14 +28,13 @@ h2{font:800 26px/1 Sofia,sans-serif}
 .brinda .espuma::after{animation:bota .6s}
 @keyframes bota{35%{transform:scaleY(1.8)}70%{transform:scaleY(.7)}}
 .conteo{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 24px 0;position:relative}
-#total{font:900 clamp(104px,16.5dvh,170px)/.8 Sofia,sans-serif;font-variant-numeric:tabular-nums}
+#total{font:900 clamp(116px,20dvh,185px)/.8 Sofia,sans-serif;font-variant-numeric:tabular-nums}
 .brinda #total{animation:salta .45s cubic-bezier(.3,1.8,.5,1)}
 @keyframes salta{40%{transform:scale(1.16) rotate(-3deg)}}
 #frase{margin-top:10px;font-weight:600;font-size:17px;line-height:1.25;max-width:19em;text-wrap:balance}
 .hoy{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 20px 10px;min-height:40px}
 #palotes{display:flex;gap:8px;flex-wrap:wrap}#palotes svg{height:26px;display:block}
 #resumen{font-size:14px;font-weight:600;text-align:right;margin-left:auto}
-#aqui{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:8px;padding:0 16px;max-width:100%;border-radius:22px;background:light-dark(#2B120618,#FBEBD024);font-weight:700;font-size:15px}#aqui svg{height:19px;flex:none}#aqui span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .burbujas i{position:absolute;bottom:-14px;border-radius:50%;background:#fff;opacity:.35;animation:sube linear infinite}
 @keyframes sube{to{transform:translateY(-70dvh)}}
 .mostrador{background:var(--papel);border-radius:24px 24px 0 0;padding:16px 14px 14px}
