@@ -1,23 +1,151 @@
-# Apúntamela
+<p align="center">
+  <a href="https://crpxx.github.io/Beben-beben-/"><img src="docs/cabecera.png" alt="Apúntamela: las cañas, los cubatas y los tintos del año, contados por tu móvil" width="100%"></a>
+</p>
 
-Contador de cervezas, cubatas y tintos del año. Web estática, sin compilación ni servidor: los apuntes se guardan solo en el móvil.
+<p align="center">
+  <a href="https://crpxx.github.io/Beben-beben-/"><img src="docs/abrir.png" alt="Abrir Apúntamela" width="260"></a>
+</p>
 
-**Instalar en el iPhone:** abre la web en Safari, pulsa Compartir y luego «Añadir a pantalla de inicio».
+Pides una, tocas el botón y queda apuntada. A final de año, la app te cuenta cómo ha ido: cuántas, cuáles, dónde y cuántos días supiste parar.
+
+Es gratis, no hay que registrarse y funciona sin cobertura, que en los bares nunca se sabe.
+
+**[Instalarla](#instalarla-en-el-móvil)** · **[Usarla](#cómo-se-usa)** · **[La penúltima](#la-penúltima)** · **[Tus datos](#qué-pasa-con-tus-datos)** · **[Dudas](#dudas-de-barra)**
+
+## Instalarla en el móvil
+
+No está en la App Store ni hace falta descargar nada de esta página. Se abre en el navegador y se guarda como un icono más.
+
+<img src="docs/qr.png" alt="Código QR que abre Apúntamela" width="150" align="right">
+
+### En iPhone
+
+1. Abre **[crpxx.github.io/Beben-beben-](https://crpxx.github.io/Beben-beben-/)** en **Safari**. Si estás leyendo esto en un ordenador, apunta al código con la cámara.
+2. Toca **Compartir**, el cuadrado con una flecha hacia arriba. Si no lo ves, está dentro de los **tres puntos** que hay junto a la dirección.
+3. Baja y elige **Añadir a pantalla de inicio**.
+4. Si aparece **Abrir como app web**, déjalo activado. Toca **Añadir**.
+
+Ya tienes el icono. **Entra siempre por él:** Safari y el icono llevan cuentas separadas, y lo que apuntes en uno no sale en el otro.
+
+### En Android
+
+Abre el mismo enlace en Chrome, toca el menú de los tres puntos y elige **Añadir a pantalla de inicio** o **Instalar aplicación**. La app está pensada para iPhone y en Android todavía no la hemos probado.
+
+## Cómo se usa
+
+<img src="docs/apuntar.png" alt="Tres pantallas: una cerveza recién apuntada, la elección de tamaño y día, y la carta completa" width="100%">
+
+| Quiero… | Se hace así |
+| --- | --- |
+| **Apuntar lo de siempre** | En La barra, toca la bebida. Con un toque está. |
+| **Cambiar el tamaño** | Toca la medida que sale debajo de la bebida: caña, tercio, jarra… |
+| **Pedir otra cosa** | Toca **Otra cosa** y busca. Hay cervezas, cubatas con su refresco, tintos y más. Si falta la tuya, puedes crearla. |
+| **Elegir mis favoritas** | Toca **Cambiar**, al lado de «Las de siempre». Caben hasta ocho. |
+| **Apuntar la de anoche** | Toca su medida y elige **Anoche** u **Otro día**. |
+| **Corregir un error** | Toca **Deshacer** nada más apuntar, o bórrala después en el ticket de La cuenta. |
+| **Guardar el sitio** | Si das permiso, se guarda solo al apuntar en el momento. Si no, o si es de otro día, lo pones a mano. |
+
+### Y luego, a mirar los números
+
+<img src="docs/mirar.png" alt="Tres pantallas: La cuenta con los litros y el ranking, El mapa con los bares y las Medallas" width="100%">
+
+- **La cuenta:** litros, bebidas más queridas, meses, calendario y el ticket con todo lo apuntado. También puedes llevártelo a Excel.
+- **El mapa:** tus bares, y cuántas han caído en cada uno.
+- **Medallas:** se ganan por probar cosas distintas y por descansar, no por beber más.
+
+De día la app es rubia y de noche, negra: sigue el modo claro u oscuro de tu móvil.
+
+## La penúltima
+
+<img src="docs/penultima.png" alt="Cuatro pantallas de La penúltima: tu amor del año, el podio, el mapa de España y la imagen para compartir" width="100%">
+
+El resumen de tu año, pantalla a pantalla: tu bebida del alma, el podio, tu mes, tu segunda casa y qué clase de cliente eres. Termina con una imagen para mandar al grupo, que **no enseña los sitios** donde has estado.
+
+La tienes todo el año en **La cuenta**, a partir de tres bebidas. Del 15 de diciembre al 31 de enero también te avisa en La barra.
+
+## Qué pasa con tus datos
+
+**Lo que apuntas se queda en tu móvil.** No hay cuentas ni publicidad, y quien te pasó la app no puede ver lo que bebes.
+
+Solo salen dos cosas, y solo si usas el mapa o el buscador de sitios:
+
+- **La zona del mapa que miras**, que se pide a OpenStreetMap para poder dibujarla.
+- **Lo que escribes al buscar un sitio**, que va a OpenStreetMap y, si no encuentra nada, a Photon.
+
+La ubicación que detecta el móvil no se envía a ningún buscador. Puedes apagarla cuando quieras en Ajustes.
+
+> [!IMPORTANT]
+> Si borras la app, se borran tus apuntes. Guarda una copia de vez en cuando en **La cuenta → Ajustes y copia de seguridad**. La copia y el Excel incluyen tus sitios, así que cuidado a quién se los pasas.
+
+## Dudas de barra
+
+<details>
+<summary><b>¿Cómo se la paso a alguien?</b></summary>
+<br>
+
+Mándale este enlace: `https://crpxx.github.io/Beben-beben-/`. Cada persona lleva su propia cuenta en su móvil.
+</details>
+
+<details>
+<summary><b>Me cambio de móvil, ¿pierdo todo?</b></summary>
+<br>
+
+No, si antes guardas una copia. En el móvil viejo ve a **La cuenta → Ajustes y copia de seguridad → Guardar una copia**. Instala la app en el nuevo y, en el mismo sitio, elige **Restaurar una copia**.
+</details>
+
+<details>
+<summary><b>Dicen que hay novedades y yo no las veo</b></summary>
+<br>
+
+Se actualiza sola. Con internet, cierra la app del todo y vuelve a abrirla un par de veces. Tus apuntes no se tocan.
+</details>
+
+<details>
+<summary><b>He apuntado cosas y no aparecen</b></summary>
+<br>
+
+Seguramente las apuntaste en Safari y ahora estás en el icono, o al revés. Guarda una copia donde estén y restáurala en el otro. Ojo: la copia sustituye lo que haya allí.
+</details>
+
+<details>
+<summary><b>Son las dos de la mañana, ¿qué día cuenta?</b></summary>
+<br>
+
+El de la noche anterior. Para la app, la noche acaba a las seis.
+</details>
+
+<details>
+<summary><b>¿Y si quiero controlarme?</b></summary>
+<br>
+
+En Ajustes puedes poner un tope semanal y la app te avisa si te pasas. También hay un botón para apuntar el agua.
+</details>
+
+## Para quien quiera tocar el código
+
+<details>
+<summary><b>Abrir la trastienda</b></summary>
+<br>
+
+Web estática, sin compilación ni servidor.
 
 **Añadir una cerveza al catálogo:** una línea más en `CERVEZAS`, dentro de `catalogo.js`. El dibujo se genera solo a partir de los colores.
 
-**Publicar:** GitHub Pages desde la rama `main`, carpeta raíz. En cada cambio hay que subir el número de `CACHE` en `sw.js`: así los móviles que ya la tienen se actualizan solos sin perder sus apuntes.
-
-**Privacidad:** bebidas y sitios se guardan solo en cada móvil. El fondo del mapa se descarga de OpenStreetMap, que recibe la zona que se está mirando, nunca los apuntes. Quien da permiso guarda el sitio aproximado al apuntar, y esa ubicación no sale del móvil. Si el sitio se escribe a mano, al pulsar Buscar ese texto (y nada más) va al buscador [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) de OpenStreetMap y, si falla o no encuentra nada, a [Photon](https://photon.komoot.io). Ambos son gratuitos y para uso ocasional: Nominatim prohíbe buscar en cada tecla y limita a una consulta por segundo entre todos los usuarios de la app.
-
-Los contornos de los países de `mundo.json` salen de [Natural Earth](https://www.naturalearthdata.com), de dominio público, con `herramientas/mundo.cjs`.
-
-Las ilustraciones son propias y no usan logotipos. Las marcas pertenecen a sus dueños.
-
-El mapa usa [Leaflet](https://leafletjs.com) (licencia en `leaflet/LICENSE`) y datos de © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright).
-
-**Seguridad:** `index.html` lleva una política que solo deja ejecutar los archivos de la app y conectar con el mapa y los dos buscadores. Si se añade otro servicio, hay que añadirlo ahí. Todo lo que se lee del móvil o de una copia pasa por `normal()`, en `app.js`, que lo rehace campo a campo: un dato nuevo que no se añada allí se pierde al recargar.
+**Publicar:** GitHub Pages desde la rama `main`, carpeta raíz. En cada cambio de la app hay que subir el número de `CACHE` en `sw.js`: así los móviles que ya la tienen se actualizan solos sin perder sus apuntes. Si solo cambian esta página o `docs/`, no hace falta.
 
 **Probar:** `node herramientas/pruebas.cjs` recorre la app entera en un navegador (necesita Playwright con Chromium).
 
-**La penúltima:** el resumen del año en pantallas animadas (`resumen.js`). Está siempre en La cuenta y se anuncia en la barra del 15 de diciembre al 31 de enero.
+**Seguridad:** `index.html` lleva una política que solo deja ejecutar los archivos de la app y conectar con el mapa y los dos buscadores. Si se añade otro servicio, hay que añadirlo ahí. Todo lo que se lee del móvil o de una copia pasa por `normal()`, en `app.js`, que lo rehace campo a campo: un dato nuevo que no se añada allí se pierde al recargar.
+
+**Buscadores de sitios:** al pulsar Buscar, el texto (y nada más) va a [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) y, si falla o no encuentra nada, a [Photon](https://photon.komoot.io). Ambos son gratuitos y para uso ocasional: Nominatim prohíbe buscar en cada tecla y limita a una consulta por segundo entre todos los usuarios de la app.
+
+**La penúltima:** está en `resumen.js`. Los contornos de los países de `mundo.json` se generan con `herramientas/mundo.cjs`.
+</details>
+
+## Créditos
+
+Mapa con [Leaflet](https://leafletjs.com) ([licencia](leaflet/LICENSE)) y datos de © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright). Contornos de países de [Natural Earth](https://www.naturalearthdata.com), de dominio público.
+
+Las ilustraciones son propias y no usan logotipos. Las marcas pertenecen a sus dueños. Los datos de las capturas son inventados.
+
+<p align="center"><b>Bebe con cabeza. Y si has bebido, no conduzcas.</b></p>
