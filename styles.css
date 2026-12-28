@@ -211,3 +211,8 @@ input:focus-visible{outline-offset:-3px}
 .chapon{width:min(62vw,34dvh);animation:sella .6s .5s cubic-bezier(.3,1.5,.5,1) backwards!important}@keyframes sella{from{transform:scale(3) rotate(40deg);opacity:0}}
 .lamina{flex:1;min-height:0;aspect-ratio:9/16;max-width:100%;border-radius:20px;overflow:hidden;display:grid;place-items:center;background:#ffffff1a}.lamina img{width:100%;height:100%;object-fit:contain;display:block;-webkit-touch-callout:default}
 .p-final .boton{max-width:320px;flex:none}.p-final .enlace{color:#FFC83D;flex:none}
+
+/* La puerta: código de invitación */
+#puerta{width:100%;max-width:none;height:100dvh;max-height:none;border-radius:0;margin:0;padding:env(safe-area-inset-top) max(24px,calc(50% - 200px)) calc(env(safe-area-inset-bottom) + 24px);overflow-y:auto}
+#puerta .vacio p{margin-top:10px;text-wrap:balance}#puerta input{text-align:center;margin-bottom:12px}
+#portero{min-height:1.4em;margin-top:14px;text-align:center;font-weight:600}.pista{margin-top:20px;text-align:center;color:var(--suave);font-size:15px;text-wrap:pretty}

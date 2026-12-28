@@ -369,7 +369,7 @@ $('#ajustes').addEventListener('click', async e => {
   if ('gps' in x) { let m = ''; if (S.donde) { S.donde = false; guardar(); } else m = await activarSitios(); pintarAjustes(); nota(m); }
   if ('amigos' in x) {
     const url = location.origin + location.pathname;
-    try { if (navigator.share) await navigator.share({ title: 'Apúntamela', text: 'Apúntate las cañas del año. Ábrelo en Safari y añádelo a la pantalla de inicio.', url }); else { await navigator.clipboard.writeText(url); nota('Enlace copiado.'); } }
+    try { if (navigator.share) await navigator.share({ title: 'Apúntamela', text: 'Apúntate las cañas del año. Ábrelo en Safari y añádelo a la pantalla de inicio. Es con invitación: pídeme el código.', url }); else { await navigator.clipboard.writeText(url); nota('Enlace copiado.'); } }
     catch (er) { if (er.name !== 'AbortError') nota(url); }
   }
   if ('copia' in x) {

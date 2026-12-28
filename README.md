@@ -8,6 +8,8 @@
 
 Pides una, tocas el botón y queda apuntada. A final de año, la app te cuenta cómo ha ido: cuántas, cuáles, dónde y cuántos días supiste parar.
 
+**Se entra con invitación:** la primera vez te pide un código. Pídeselo a quien te haya pasado la app.
+
 Es gratis, no hay que registrarse y funciona sin cobertura, que en los bares nunca se sabe.
 
 **[Instalarla](#instalarla-en-el-móvil)** · **[Usarla](#cómo-se-usa)** · **[La penúltima](#la-penúltima)** · **[Tus datos](#qué-pasa-con-tus-datos)** · **[Dudas](#dudas-de-barra)**
@@ -22,6 +24,7 @@ No está en la App Store ni hace falta descargar nada de esta página. Se abre e
 2. Toca **Compartir**, el cuadrado con una flecha hacia arriba. Si no lo ves, está dentro de los **tres puntos** que hay junto a la dirección.
 3. Baja y elige **Añadir a pantalla de inicio**.
 4. Si aparece **Abrir como app web**, déjalo activado. Toca **Añadir**.
+5. Abre el icono nuevo y escribe tu **código de invitación**. Solo te lo pide la primera vez.
 
 Ya tienes el icono. **Entra siempre por él:** Safari y el icono llevan cuentas separadas, y lo que apuntes en uno no sale en el otro.
 
@@ -86,14 +89,21 @@ La ubicación que detecta el móvil no se envía a ningún buscador. Puedes apag
 <summary><b>¿Cómo se la paso a alguien?</b></summary>
 <br>
 
-Mándale este enlace: `https://crpxx.github.io/Beben-beben-/`. Cada persona lleva su propia cuenta en su móvil.
+Mándale este enlace: `https://crpxx.github.io/Beben-beben-/`. Dale también el código de invitación, que no viene en el enlace. Cada persona lleva su propia cuenta en su móvil.
+</details>
+
+<details>
+<summary><b>Me pide un código y no lo tengo</b></summary>
+<br>
+
+Pídeselo a quien te pasó la app. Da igual si lo escribes con mayúsculas, tildes o guiones. Si ya lo pusiste en Safari, el icono te lo pedirá otra vez, porque van por separado.
 </details>
 
 <details>
 <summary><b>Me cambio de móvil, ¿pierdo todo?</b></summary>
 <br>
 
-No, si antes guardas una copia. En el móvil viejo ve a **La cuenta → Ajustes y copia de seguridad → Guardar una copia**. Instala la app en el nuevo y, en el mismo sitio, elige **Restaurar una copia**.
+No, si antes guardas una copia. En el móvil viejo ve a **La cuenta → Ajustes y copia de seguridad → Guardar una copia**. Instala la app en el nuevo, escribe tu código de invitación y, en el mismo sitio, elige **Restaurar una copia**.
 </details>
 
 <details>
@@ -139,6 +149,8 @@ Web estática, sin compilación ni servidor.
 **Probar:** `node herramientas/pruebas.cjs` recorre la app entera en un navegador (necesita Playwright con Chromium).
 
 **Seguridad:** `index.html` lleva una política que solo deja ejecutar los archivos de la app y conectar con el mapa y los dos buscadores. Si se añade otro servicio, hay que añadirlo ahí. Todo lo que se lee del móvil o de una copia pasa por `normal()`, en `app.js`, que lo rehace campo a campo: un dato nuevo que no se añada allí se pierde al recargar.
+
+**Código de invitación:** está en `puerta.js`, que solo guarda su huella. Se cambia con `node herramientas/invitacion.cjs "codigo-nuevo"`; no lo escribas nunca en el repositorio. Quien ya entró sigue dentro. Frena a quien llega por casualidad, pero no es un candado: con el código de la app a la vista, alguien con conocimientos puede saltárselo.
 
 **Buscadores de sitios:** al pulsar Buscar, el texto (y nada más) va a [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) y, si falla o no encuentra nada, a [Photon](https://photon.komoot.io). Ambos son gratuitos y para uso ocasional: Nominatim prohíbe buscar en cada tecla y limita a una consulta por segundo entre todos los usuarios de la app.
 

@@ -5,6 +5,8 @@ const { chromium, devices } = require('playwright'), http = require('http'), fs 
 const raiz = path.resolve(process.argv[2] || path.join(__dirname, '..')), CLAVE = 'apuntamela-v1', DIA = 864e5;
 const TIPO = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webmanifest: 'application/manifest+json', png: 'image/png', woff2: 'font/woff2' };
 const [parte, partes] = (process.argv[3] || '1/1').split('/').map(Number); let turno = 0;
+// El código de verdad no está en el repositorio: aquí se prueba con otro
+const PUERTA = `const SAL = '00ff', HUELLA = '${require('crypto').pbkdf2Sync('canadeprueba1', Buffer.from('00ff', 'hex'), 600000, 32, 'sha256').toString('hex')}';`;
 let bien = 0; const mal = [];
 const ok = (n, c, extra) => { if (c) bien++; else { mal.push(n); console.log('  FALLA', n, extra === undefined ? '' : JSON.stringify(extra).slice(0, 700)); } };
 const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale: a, espero: b });
@@ -13,13 +15,13 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
   const srv = http.createServer((q, r) => {
     const p = path.join(raiz, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
     if (caido || !p.startsWith(raiz) || !fs.existsSync(p)) { r.writeHead(404); return r.end(); }
-    let b = fs.readFileSync(p); if (swViejo && p.endsWith('sw.js')) b = String(b).replace(/apuntamela-\d+/, swViejo);
+    let b = fs.readFileSync(p); if (p.endsWith('puerta.js')) b = String(b).replace(/const SAL = .*/, PUERTA); if (swViejo && p.endsWith('sw.js')) b = String(b).replace(/apuntamela-\d+/, swViejo);
     r.writeHead(200, { 'content-type': TIPO[p.split('.').pop()] || 'text/plain', 'cache-control': 'no-store' }); r.end(b);
   }).listen(0);
   const url = `http://localhost:${srv.address().port}/`, nav = await chromium.launch();
   const PNG = fs.readFileSync(path.join(raiz, 'icons/icon-192.png'));
   const abiertos = [];
-  async function abrir({ datos, crudo, ahora, permiso, sw = false, mov = 'reduce', prep } = {}) {
+  async function abrir({ datos, crudo, ahora, permiso, sw = false, mov = 'reduce', prep, pase = true } = {}) {
     const c = await nav.newContext({ ...devices['iPhone 15'], defaultBrowserType: undefined, locale: 'es-ES', timezoneId: 'Europe/Madrid', reducedMotion: mov, acceptDownloads: true, serviceWorkers: sw ? 'allow' : 'block', permissions: permiso ? ['geolocation'] : [], geolocation: { latitude: 40.41678, longitude: -3.70379, accuracy: 40 } });
     const p = await c.newPage(); p.setDefaultTimeout(4000); p.err = []; p.fuera = [];
     p.on('pageerror', e => { if (sw || !/reading 'update'/.test(e.message)) p.err.push(e.message); }); // sin service worker, Playwright devuelve un registro vacío
@@ -30,6 +32,7 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
     if (ahora) await p.clock.install({ time: new Date(ahora) });
     const s = crudo ?? (datos && JSON.stringify(datos));
     if (s) await p.addInitScript(([k, v]) => { if (!sessionStorage.puesto) { sessionStorage.puesto = 1; localStorage.setItem(k, v); } }, [CLAVE, s]);
+    if (pase) await p.addInitScript(() => localStorage.setItem('apuntamela-pase', '1'));
     if (prep) await p.addInitScript(prep);
     // Sin hoja de compartir: así todo sale como descarga y se puede mirar
     await p.addInitScript(() => { Object.defineProperty(navigator, 'canShare', { value: undefined }); Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); });
@@ -47,6 +50,7 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
     try { await fn(); } catch (e) { ok(n + ': se atasca', false, e.message.split('\n').slice(0, 9).join(' ')); }
     for (const p of abiertos) { igual(n + ': sin errores', p.err, []); await p.context().close(); }
   }
+  const ANIO = [T('a', 'mahou-verde', '2026-05-01T20:00'), T('b', 'mahou-verde', '2027-01-01T01:30'), T('c', 'eg-especial', '2027-06-12T21:00', { p: [40.4155, -3.7074], s: 'Bar Uno' }), T('d', 'tinto-verano', '2027-06-13T03:00', { p: [40.4155, -3.7074], s: 'Bar Uno' }), T('e', 'mahou-sin', '2027-07-01T14:00', { p: [41.38, 2.17] }), T('g', 'garrafon', '2027-07-13T23:00', { cl: 30, f: 'tubo', m: 'cola' })];
   const J = '2027-07-14T20:00:00';
 
   await caso('Bienvenida', async () => {
@@ -62,6 +66,19 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
     const s = await p.est(); igual('típicas', [s.siempre.length, s.donde, s.paso], [5, false, 1]);
     p = await abrir({}); await p.click('[data-tipicas]'); await p.click('[data-si]'); await p.waitForTimeout(400);
     igual('permiso denegado apaga', (await p.est()).donde, false); ok('y lo explica', /permiso/.test(await p.aviso()));
+  });
+  await caso('Código de invitación', async () => {
+    let p = await abrir({ pase: false }); const mira = () => p.isVisible('#puerta[open]');
+    ok('lo pide', await mira()); ok('no saluda aún', !(await p.isVisible('#hola[open]')));
+    await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await p.waitForTimeout(100); ok('Escape no la quita', await mira());
+    await p.click('#puerta .boton'); ok('vacío no entra', /Sin código/.test(await p.tx('#portero')));
+    await p.fill('#codigo', 'otra-cosa-1234'); await p.click('#puerta .boton'); await p.waitForFunction(() => /Ese no es/.test(document.querySelector('#portero').textContent)); ok('malo no entra', await mira());
+    await p.reload(); ok('recargar no lo salta', await mira());
+    await p.fill('#codigo', ' Caña de PRUEBA-1 '); await p.press('#codigo', 'Enter'); await p.waitForSelector('#hola[open]'); ok('bueno entra, sin mirar tildes ni mayúsculas', !(await mira()));
+    await p.reload(); ok('no lo vuelve a pedir', !(await mira()) && await p.isVisible('#hola[open]'));
+    p = await abrir({ pase: false, datos: base(ANIO) }); ok('quien ya la usaba entra directo', !(await mira())); igual('con lo suyo intacto', (await p.est()).tragos.length, ANIO.length);
+    p = await abrir({ pase: false, crudo: '{roto' }); ok('con datos dañados también', !(await mira()));
+    ok('los buscadores no la muestran', /noindex/.test(await p.getAttribute('meta[name=robots]', 'content')));
   });
   await caso('Apuntar y deshacer', async () => {
     const p = await abrir({ datos: base(), ahora: J });
@@ -109,7 +126,6 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
     await p.click('#ficha .cerrar'); await p.click('#abrir'); await p.fill('#buscar', 'Zurito raro'); await p.click('[data-crear=otra]'); await p.click('[data-olvidar]'); igual('borra la no usada', (await p.est()).propias.length, 1);
     await p.click('#carta .cerrar'); await p.click('#elegir'); igual('marcadas las actuales', await p.locator('#lista .trago.si').count() >= 4, true); await p.click('#carta .cerrar'); igual('cerrar sin guardar no cambia', (await p.est()).siempre.length, 4);
   });
-  const ANIO = [T('a', 'mahou-verde', '2026-05-01T20:00'), T('b', 'mahou-verde', '2027-01-01T01:30'), T('c', 'eg-especial', '2027-06-12T21:00', { p: [40.4155, -3.7074], s: 'Bar Uno' }), T('d', 'tinto-verano', '2027-06-13T03:00', { p: [40.4155, -3.7074], s: 'Bar Uno' }), T('e', 'mahou-sin', '2027-07-01T14:00', { p: [41.38, 2.17] }), T('g', 'garrafon', '2027-07-13T23:00', { cl: 30, f: 'tubo', m: 'cola' })];
   await caso('La cuenta', async () => {
     const p = await abrir({ datos: base(ANIO, { desde: new Date('2026-05-01').getTime() }), ahora: J }); await p.ir('cuenta');
     igual('cifras', await p.locator('.cifras b').allInnerTexts(), ['3', '1', '1', '192', '161', '5']);
