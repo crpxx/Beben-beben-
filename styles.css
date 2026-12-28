@@ -218,3 +218,11 @@ input:focus-visible{outline-offset:-3px}
 #portero{min-height:1.4em;margin-top:14px;text-align:center;font-weight:600}.pista{margin-top:20px;text-align:center;color:var(--suave);font-size:15px;text-wrap:pretty}
 .botones{display:flex;gap:8px;flex:none}#gente h3{font:800 19px/1 Sofia,sans-serif;margin-top:26px}#gente .ajuste b{overflow-wrap:anywhere}
 #timbre{width:100%;min-height:48px;margin-bottom:14px;padding:0 16px;border-radius:16px;background:var(--logo);color:#fff;font:800 18px/1.1 Sofia,sans-serif;overflow-wrap:anywhere}
+
+/* La botella del fondo de la cámara */
+.espuma h1{touch-action:manipulation}.tiembla{animation:tiembla .3s}
+@keyframes tiembla{25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+#creador{overflow:hidden}#creador .asa{background:none}#creador .vacio{position:relative;padding-top:0}#creador .vacio svg{height:210px}#creador .vacio p{margin-top:10px;text-wrap:balance}
+#creador .boton{position:relative}.chapitas i{pointer-events:none;position:absolute;top:-30px;width:22px;height:22px;border-radius:50%;border:3px dotted var(--papel);opacity:.75;animation:llueve 2.8s linear infinite backwards}
+@keyframes llueve{from{transform:none}to{transform:translateY(100dvh) rotate(500deg)}}
+@media(prefers-reduced-motion:reduce){.chapitas{display:none}}

@@ -122,6 +122,12 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
     await p.reload(); igual('sigue al recargar', await p.tx('#total'), '2');
     await p.click('[data-pon=mahou-verde]'); await p.clock.runFor(5100); ok('el aviso se va', !(await p.isVisible('#aviso')));
   });
+  await caso('La botella escondida', async () => {
+    const p = await abrir({ datos: base(ANIO) }), h = p.locator('.espuma h1');
+    for (let i = 0; i < 6; i++) await h.click(); await p.waitForTimeout(1000); await h.click(); ok('seis toques no bastan', !(await p.isVisible('#creador[open]')));
+    await p.waitForTimeout(1000); for (let i = 0; i < 7; i++) await h.click(); ok('siete la sacan', /Pablo Crespo/.test(await p.tx('#creador')));
+    await p.click('.cerrar-ya'); ok('se cierra', !(await p.isVisible('#creador[open]'))); igual('no apunta nada', (await p.est()).tragos.length, ANIO.length);
+  });
   await caso('Ficha', async () => {
     const p = await abrir({ datos: base(), ahora: J });
     await p.click('[data-ficha=mahou-verde]');

@@ -1,0 +1,22 @@
+Apúntamela
+Copyright © 2026 Pablo Crespo. Todos los derechos reservados.
+
+Puedes usar la app desde su web oficial. Sin permiso previo y por escrito de Pablo Crespo no se permite copiar,
+modificar, redistribuir ni publicar este código, sus textos o sus ilustraciones, salvo en lo que ya permitan la ley
+o las condiciones de uso de GitHub (ver el repositorio y hacer copias dentro de GitHub).
+
+Este aviso cubre solo lo propio de este proyecto. Lo siguiente es de terceros y conserva sus condiciones:
+
+- Leaflet (carpeta leaflet/): licencia BSD de 2 cláusulas, en leaflet/LICENSE.
+- Tipografías Oleo Script, Sofia Sans y Figtree (carpeta fonts/): SIL Open Font License 1.1, en fonts/LICENSE.
+- Mapas y búsqueda de sitios: © colaboradores de OpenStreetMap, https://www.openstreetmap.org/copyright
+- Contornos de países de mundo.json: Natural Earth, dominio público.
+- Los nombres y las marcas de las bebidas pertenecen a sus dueños. Este proyecto no tiene relación con ellos.
+
+La app se ofrece tal cual, sin garantías.
+
+---
+
+Copyright © 2026 Pablo Crespo. All rights reserved.
+No permission is granted to copy, modify, redistribute or publish this work, except as allowed by law or by
+GitHub's Terms of Service. Third-party components listed above keep their own licenses.

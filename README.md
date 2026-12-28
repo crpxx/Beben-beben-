@@ -167,7 +167,9 @@ Web estática, sin compilación ni servidor.
 
 ## Créditos
 
-Mapa con [Leaflet](https://leafletjs.com) ([licencia](leaflet/LICENSE)) y datos de © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright). Contornos de países de [Natural Earth](https://www.naturalearthdata.com), de dominio público.
+Creada por **Pablo Crespo**. © 2026 Pablo Crespo, [todos los derechos reservados](LICENSE). Puedes usar la app, pero no copiar ni publicar su código sin permiso. Dicen que dentro hay una botella escondida.
+
+Mapa con [Leaflet](https://leafletjs.com) ([licencia](leaflet/LICENSE)) y datos de © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright). Contornos de países de [Natural Earth](https://www.naturalearthdata.com), de dominio público. Tipografías Oleo Script, Sofia Sans y Figtree ([licencia](fonts/LICENSE)).
 
 Las ilustraciones son propias y no usan logotipos. Las marcas pertenecen a sus dueños. Los datos de las capturas son inventados.
 
