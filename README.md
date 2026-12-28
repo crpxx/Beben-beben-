@@ -16,11 +16,9 @@ Es gratis, no hay que registrarse y funciona sin cobertura, que en los bares nun
 
 No está en la App Store ni hace falta descargar nada de esta página. Se abre en el navegador y se guarda como un icono más.
 
-<img src="docs/qr.png" alt="Código QR que abre Apúntamela" width="150" align="right">
-
 ### En iPhone
 
-1. Abre **[crpxx.github.io/Beben-beben-](https://crpxx.github.io/Beben-beben-/)** en **Safari**. Si estás leyendo esto en un ordenador, apunta al código con la cámara.
+1. Abre **[la app](https://crpxx.github.io/Beben-beben-/)** en **Safari**.
 2. Toca **Compartir**, el cuadrado con una flecha hacia arriba. Si no lo ves, está dentro de los **tres puntos** que hay junto a la dirección.
 3. Baja y elige **Añadir a pantalla de inicio**.
 4. Si aparece **Abrir como app web**, déjalo activado. Toca **Añadir**.
@@ -30,6 +28,12 @@ Ya tienes el icono. **Entra siempre por él:** Safari y el icono llevan cuentas 
 ### En Android
 
 Abre el mismo enlace en Chrome, toca el menú de los tres puntos y elige **Añadir a pantalla de inicio** o **Instalar aplicación**. La app está pensada para iPhone y en Android todavía no la hemos probado.
+
+### ¿Estás leyendo esto en un ordenador?
+
+Apunta aquí con la cámara del móvil y sigue los pasos de arriba.
+
+<img src="docs/qr.png" alt="Código QR que abre Apúntamela" width="150">
 
 ## Cómo se usa
 
@@ -51,7 +55,7 @@ Abre el mismo enlace en Chrome, toca el menú de los tres puntos y elige **Añad
 
 - **La cuenta:** litros, bebidas más queridas, meses, calendario y el ticket con todo lo apuntado. También puedes llevártelo a Excel.
 - **El mapa:** tus bares, y cuántas han caído en cada uno.
-- **Medallas:** se ganan por probar cosas distintas y por descansar, no por beber más.
+- **Medallas:** por probar cosas distintas, por ser fiel a la tuya y también por descansar.
 
 De día la app es rubia y de noche, negra: sigue el modo claro u oscuro de tu móvil.
 
@@ -70,12 +74,11 @@ La tienes todo el año en **La cuenta**, a partir de tres bebidas. Del 15 de dic
 Solo salen dos cosas, y solo si usas el mapa o el buscador de sitios:
 
 - **La zona del mapa que miras**, que se pide a OpenStreetMap para poder dibujarla.
-- **Lo que escribes al buscar un sitio**, que va a OpenStreetMap y, si no encuentra nada, a Photon.
+- **Lo que escribes al buscar un sitio**, que va a OpenStreetMap y, si falla o no encuentra nada, a Photon.
 
 La ubicación que detecta el móvil no se envía a ningún buscador. Puedes apagarla cuando quieras en Ajustes.
 
-> [!IMPORTANT]
-> Si borras la app, se borran tus apuntes. Guarda una copia de vez en cuando en **La cuenta → Ajustes y copia de seguridad**. La copia y el Excel incluyen tus sitios, así que cuidado a quién se los pasas.
+> **Ojo:** si borras la app, se borran tus apuntes. Guarda una copia de vez en cuando en **La cuenta → Ajustes y copia de seguridad**. La copia y el Excel incluyen tus sitios, así que cuidado a quién se los pasas.
 
 ## Dudas de barra
 
