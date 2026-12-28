@@ -277,7 +277,7 @@ function pintarCuenta() {
   const litros = t.reduce((s, x) => s + x.cl, 0) / 100, r = ranking(t), dias = secos(a);
   const cab = `<div class="cab"><h2>La cuenta</h2><div class="anios"><button data-anio="-1" ${a <= min ? 'disabled' : ''} aria-label="Año anterior">‹</button>${a}<button data-anio="1" ${a >= act ? 'disabled' : ''} aria-label="Año siguiente">›</button></div></div>`;
   const ios = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone && !PREVIA ? '<div class="instala"><b>Ponla en la pantalla de inicio</b>En Safari pulsa Compartir y luego «Añadir a pantalla de inicio». Hazlo antes de apuntar en serio: el icono guarda su propia cuenta, aparte de Safari.</div>' : '';
-  const ajustes = '<button class="boton flojo" data-ajustes>Ajustes y copia de seguridad</button>';
+  const ajustes = (mandoYo() ? `<button class="boton flojo" data-gente style="margin-bottom:10px">${esc(botonGente())}</button>` : '') + '<button class="boton flojo" data-ajustes>Ajustes y copia de seguridad</button>';
   if (!t.length) { $('#cuenta').innerHTML = cab + ios + `<div class="vacio">${dibuja(bebida('mahou-roja'), FORMATOS.cana)}<h2>Aquí no debes nada</h2><p>Apunta la primera y empiezan los números.</p></div>${ajustes}`; return; }
   const mes = MESES.map((_, i) => t.filter(x => new Date(x.t).getMonth() === i).length), mm = Math.max(...mes);
   const k = q => t.filter(x => bebida(x.d).k === q).length;
@@ -359,7 +359,7 @@ function pintarAjustes() {
   $('#ajustes').innerHTML = `<div class="asa"><h2>Ajustes</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
   <div class="ajuste"><div><b>Tope semanal</b><small>${S.tope ? 'Te aviso en la barra si te pasas.' : 'Sin tope. Ponlo si quieres vigilarte.'}</small></div><div class="paso"><button data-tope="-1" aria-label="Bajar tope">−</button><span>${S.tope || 'No'}</span><button data-tope="1" aria-label="Subir tope">+</button></div></div>
   <div class="ajuste"><div><b>Detectar dónde bebo</b><small>${S.donde ? 'Al apuntar algo en el momento se guarda el sitio solo.' : 'Apagado. Puedes poner el sitio a mano desde el ticket.'}</small></div><button class="ficha-op" data-gps aria-pressed="${!!S.donde}">${S.donde ? 'Sí' : 'No'}</button></div>
-  <p style="margin:18px 0 10px">Todo se guarda solo en este móvil. Fuera solo salen la zona del mapa que miras (a OpenStreetMap) y lo que escribes al buscar un sitio (a OpenStreetMap y Photon). Si borras la app se pierde, así que haz una copia de vez en cuando. La copia y el Excel llevan también tus sitios: cuidado a quién se los pasas.${S.copia ? ` Última copia: ${new Date(S.copia).toLocaleDateString('es-ES')}.` : ''}</p>
+  <p style="margin:18px 0 10px">Lo que apuntas se guarda solo en este móvil. Fuera solo salen tu nombre y si tienes acceso (a Supabase, donde está la lista de quién entra), la zona del mapa que miras (a OpenStreetMap) y lo que escribes al buscar un sitio (a OpenStreetMap y Photon). Si borras la app se pierde, así que haz una copia de vez en cuando. La copia y el Excel llevan también tus sitios: cuidado a quién se los pasas.${S.copia ? ` Última copia: ${new Date(S.copia).toLocaleDateString('es-ES')}.` : ''}</p>
   <div class="acciones" style="margin-top:0"><button class="boton" data-copia>Guardar una copia</button><label class="boton flojo" style="display:grid;place-items:center;cursor:pointer">Restaurar una copia<input id="restaurar" type="file" accept=".json,application/json" hidden></label><button class="boton flojo" data-amigos>Pasar la app a alguien</button><button class="enlace" data-borrar>${seguro ? 'Pulsa otra vez para borrarlo TODO' : 'Borrar todos mis apuntes'}</button></div><p id="nota" role="status" style="margin-top:12px;font-weight:600"></p>`;
 }
 const nota = m => { const n = $('#nota'); if (n) n.textContent = m; };
@@ -369,7 +369,7 @@ $('#ajustes').addEventListener('click', async e => {
   if ('gps' in x) { let m = ''; if (S.donde) { S.donde = false; guardar(); } else m = await activarSitios(); pintarAjustes(); nota(m); }
   if ('amigos' in x) {
     const url = location.origin + location.pathname;
-    try { if (navigator.share) await navigator.share({ title: 'Apúntamela', text: 'Apúntate las cañas del año. Ábrelo en Safari y añádelo a la pantalla de inicio. Es con invitación: pídeme el código.', url }); else { await navigator.clipboard.writeText(url); nota('Enlace copiado.'); } }
+    try { if (navigator.share) await navigator.share({ title: 'Apúntamela', text: 'Apúntate las cañas del año. Ábrelo en Safari y añádelo a la pantalla de inicio. Pon tu nombre y te dejo pasar.', url }); else { await navigator.clipboard.writeText(url); nota('Enlace copiado.'); } }
     catch (er) { if (er.name !== 'AbortError') nota(url); }
   }
   if ('copia' in x) {

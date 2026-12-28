@@ -2,8 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<!-- Solo se ejecuta código de la propia app, y solo se puede hablar con el mapa y los dos buscadores de sitios -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; font-src 'self'; connect-src 'self' https://nominatim.openstreetmap.org https://photon.komoot.io; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<!-- Solo se ejecuta código de la propia app, y solo se puede hablar con el mapa, los dos buscadores de sitios y la lista de quién entra -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; font-src 'self'; connect-src 'self' https://nominatim.openstreetmap.org https://photon.komoot.io https://ztzxjxhannuwkkginyqv.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Apúntamela</title>
@@ -29,6 +29,7 @@
     <div class="hoy"><div id="palotes"></div><p id="resumen"></p></div>
   </section>
   <section class="mostrador">
+    <button id="timbre" hidden></button>
     <div class="titulo"><h2>Las de siempre</h2><button id="elegir" class="enlace">Cambiar</button><button id="agua" class="agua" aria-label="Apuntar un vaso de agua">Agua <b id="aguas">0</b></button></div>
     <div id="siempre" class="rejilla"></div>
   </section>
@@ -54,7 +55,8 @@
 <dialog id="ficha" aria-label="Apuntar bebida"></dialog>
 <dialog id="donde" aria-label="Sitio"></dialog>
 <dialog id="penultima" aria-label="La penúltima, resumen del año"></dialog>
-<dialog id="puerta" aria-label="Código de invitación"></dialog>
+<dialog id="puerta" aria-label="Pedir acceso"></dialog>
+<dialog id="gente" class="alta" aria-label="Quién entra"></dialog>
 <dialog id="hola" aria-label="Bienvenida"></dialog>
 <dialog id="ajustes" class="alta" aria-label="Ajustes"></dialog>
 <script src="catalogo.js"></script>

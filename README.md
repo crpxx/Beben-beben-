@@ -8,9 +8,9 @@
 
 Pides una, tocas el botón y queda apuntada. A final de año, la app te cuenta cómo ha ido: cuántas, cuáles, dónde y cuántos días supiste parar.
 
-**Se entra con invitación:** la primera vez te pide un código. Pídeselo a quien te haya pasado la app.
+**Se entra con permiso:** la primera vez escribes tu nombre y quien te pasó la app te deja entrar.
 
-Es gratis, no hay que registrarse y funciona sin cobertura, que en los bares nunca se sabe.
+Es gratis, no pide correo ni contraseña y, una vez dentro, funciona sin cobertura, que en los bares nunca se sabe.
 
 **[Instalarla](#instalarla-en-el-móvil)** · **[Usarla](#cómo-se-usa)** · **[La penúltima](#la-penúltima)** · **[Tus datos](#qué-pasa-con-tus-datos)** · **[Dudas](#dudas-de-barra)**
 
@@ -24,7 +24,7 @@ No está en la App Store ni hace falta descargar nada de esta página. Se abre e
 2. Toca **Compartir**, el cuadrado con una flecha hacia arriba. Si no lo ves, está dentro de los **tres puntos** que hay junto a la dirección.
 3. Baja y elige **Añadir a pantalla de inicio**.
 4. Si aparece **Abrir como app web**, déjalo activado. Toca **Añadir**.
-5. Abre el icono nuevo y escribe tu **código de invitación**. Solo te lo pide la primera vez.
+5. Abre el icono nuevo, escribe **tu nombre** y toca **Pedir entrar**. Avisa a quien te pasó la app: en cuanto te dé paso, se abre sola.
 
 Ya tienes el icono. **Entra siempre por él:** Safari y el icono llevan cuentas separadas, y lo que apuntes en uno no sale en el otro.
 
@@ -72,10 +72,11 @@ La tienes todo el año en **La cuenta**, a partir de tres bebidas. Del 15 de dic
 
 ## Qué pasa con tus datos
 
-**Lo que apuntas se queda en tu móvil.** No hay cuentas ni publicidad, y quien te pasó la app no puede ver lo que bebes.
+**Lo que apuntas se queda en tu móvil.** No hay publicidad, y quien te pasó la app no puede ver lo que bebes.
 
-Solo salen dos cosas, y solo si usas el mapa o el buscador de sitios:
+Solo salen estas cosas:
 
+- **Tu nombre y si tienes acceso**, que se guardan en Supabase, en la lista de quién puede entrar. Solo la ve quien la lleva. Si quieres que te borren, pídeselo.
 - **La zona del mapa que miras**, que se pide a OpenStreetMap para poder dibujarla.
 - **Lo que escribes al buscar un sitio**, que va a OpenStreetMap y, si falla o no encuentra nada, a Photon.
 
@@ -89,21 +90,28 @@ La ubicación que detecta el móvil no se envía a ningún buscador. Puedes apag
 <summary><b>¿Cómo se la paso a alguien?</b></summary>
 <br>
 
-Mándale este enlace: `https://crpxx.github.io/Beben-beben-/`. Dale también el código de invitación, que no viene en el enlace. Cada persona lleva su propia cuenta en su móvil.
+Mándale este enlace: `https://crpxx.github.io/Beben-beben-/`. Tendrá que pedir entrar con su nombre. Cada persona lleva su propia cuenta en su móvil.
 </details>
 
 <details>
-<summary><b>Me pide un código y no lo tengo</b></summary>
+<summary><b>He pedido entrar y no pasa nada</b></summary>
 <br>
 
-Pídeselo a quien te pasó la app. Da igual si lo escribes con mayúsculas, tildes o guiones. Si ya lo pusiste en Safari, el icono te lo pedirá otra vez, porque van por separado.
+Díselo a quien te pasó la app, porque tiene que darte paso a mano. Si lo pediste en Safari, vuelve a pedirlo desde el icono: van por separado.
+</details>
+
+<details>
+<summary><b>Me han cerrado el acceso, ¿pierdo lo mío?</b></summary>
+<br>
+
+No. Tus apuntes siguen en el móvil y puedes guardar una copia desde esa misma pantalla.
 </details>
 
 <details>
 <summary><b>Me cambio de móvil, ¿pierdo todo?</b></summary>
 <br>
 
-No, si antes guardas una copia. En el móvil viejo ve a **La cuenta → Ajustes y copia de seguridad → Guardar una copia**. Instala la app en el nuevo, escribe tu código de invitación y, en el mismo sitio, elige **Restaurar una copia**.
+No, si antes guardas una copia. En el móvil viejo ve a **La cuenta → Ajustes y copia de seguridad → Guardar una copia**. Instala la app en el nuevo, pide entrar otra vez y, en el mismo sitio, elige **Restaurar una copia**.
 </details>
 
 <details>
@@ -148,9 +156,9 @@ Web estática, sin compilación ni servidor.
 
 **Probar:** `node herramientas/pruebas.cjs` recorre la app entera en un navegador (necesita Playwright con Chromium).
 
-**Seguridad:** `index.html` lleva una política que solo deja ejecutar los archivos de la app y conectar con el mapa y los dos buscadores. Si se añade otro servicio, hay que añadirlo ahí. Todo lo que se lee del móvil o de una copia pasa por `normal()`, en `app.js`, que lo rehace campo a campo: un dato nuevo que no se añada allí se pierde al recargar.
+**Seguridad:** `index.html` lleva una política que solo deja ejecutar los archivos de la app y conectar con el mapa, los dos buscadores y la lista de acceso. Si se añade otro servicio, hay que añadirlo ahí. Todo lo que se lee del móvil o de una copia pasa por `normal()`, en `app.js`, que lo rehace campo a campo: un dato nuevo que no se añada allí se pierde al recargar.
 
-**Código de invitación:** está en `puerta.js`, que solo guarda su huella. Se cambia con `node herramientas/invitacion.cjs "codigo-nuevo"`; no lo escribas nunca en el repositorio. Quien ya entró sigue dentro. Frena a quien llega por casualidad, pero no es un candado: con el código de la app a la vista, alguien con conocimientos puede saltárselo.
+**Lista de acceso:** `puerta.js` habla con un proyecto de Supabase creado con `herramientas/supabase.sql`. Las tablas están cerradas y solo se llega a ellas por cuatro funciones que comprueban quién pregunta. La clave que aparece en `puerta.js` es la pública, pensada para estar a la vista: la secreta (`sb_secret_…`) y el código de quien manda no deben escribirse nunca en el repositorio. Si Supabase no contesta, quien ya estaba dentro sigue dentro. Protege la lista, pero no el programa: con el código a la vista, alguien con conocimientos puede abrir una copia vacía.
 
 **Buscadores de sitios:** al pulsar Buscar, el texto (y nada más) va a [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) y, si falla o no encuentra nada, a [Photon](https://photon.komoot.io). Ambos son gratuitos y para uso ocasional: Nominatim prohíbe buscar en cada tecla y limita a una consulta por segundo entre todos los usuarios de la app.
 

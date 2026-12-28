@@ -5,8 +5,20 @@ const { chromium, devices } = require('playwright'), http = require('http'), fs 
 const raiz = path.resolve(process.argv[2] || path.join(__dirname, '..')), CLAVE = 'apuntamela-v1', DIA = 864e5;
 const TIPO = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webmanifest: 'application/manifest+json', png: 'image/png', woff2: 'font/woff2' };
 const [parte, partes] = (process.argv[3] || '1/1').split('/').map(Number); let turno = 0;
-// El código de verdad no está en el repositorio: aquí se prueba con otro
-const PUERTA = `const SAL = '00ff', HUELLA = '${require('crypto').pbkdf2Sync('canadeprueba1', Buffer.from('00ff', 'hex'), 600000, 32, 'sha256').toString('hex')}';`;
+// La lista de quién entra, de mentira: hace lo mismo que herramientas/supabase.sql sin tocar la de verdad
+let gente = [], cortado = false; const MANDO = 'codigo-de-prueba', LLAVE = 'a'.repeat(64);
+function lista(que, q) {
+  const yo = gente.find(p => p.llave === q.secreto), mal = message => ({ status: 400, json: { code: 'P0001', message } }), nueva = mas => gente.push({ id: 'id-' + gente.length + '-' + Date.now(), llave: q.secreto, nombre: q.nombre, estado: 'espera', jefe: false, pedido: '2027-07-01T10:00:00Z', ...mas });
+  if (que === 'pedir' && !yo) nueva();
+  if (que === 'mandar') { if (q.codigo !== MANDO) return mal('codigo'); if (yo) Object.assign(yo, { estado: 'dentro', jefe: true }); else nueva({ estado: 'dentro', jefe: true }); }
+  if (que === 'lista') {
+    if (!yo?.jefe) return mal('permiso'); const p = gente.find(x => x.id === q.quien && x !== yo);
+    if (p && q.que === 'olvidar') gente = gente.filter(x => x !== p); else if (p && q.que !== 'mirar') p.estado = q.que;
+    return { json: gente.map(({ llave, ...x }) => ({ ...x, yo: llave === q.secreto })) };
+  }
+  const p = gente.find(x => x.llave === q.secreto);
+  return { json: !p ? { estado: 'nada' } : p.jefe ? { estado: p.estado, jefe: true, esperan: gente.filter(x => x.estado === 'espera').map(x => x.nombre) } : { estado: p.estado } };
+}
 let bien = 0; const mal = [];
 const ok = (n, c, extra) => { if (c) bien++; else { mal.push(n); console.log('  FALLA', n, extra === undefined ? '' : JSON.stringify(extra).slice(0, 700)); } };
 const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale: a, espero: b });
@@ -15,24 +27,24 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
   const srv = http.createServer((q, r) => {
     const p = path.join(raiz, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
     if (caido || !p.startsWith(raiz) || !fs.existsSync(p)) { r.writeHead(404); return r.end(); }
-    let b = fs.readFileSync(p); if (p.endsWith('puerta.js')) b = String(b).replace(/const SAL = .*/, PUERTA); if (swViejo && p.endsWith('sw.js')) b = String(b).replace(/apuntamela-\d+/, swViejo);
+    let b = fs.readFileSync(p); if (swViejo && p.endsWith('sw.js')) b = String(b).replace(/apuntamela-\d+/, swViejo);
     r.writeHead(200, { 'content-type': TIPO[p.split('.').pop()] || 'text/plain', 'cache-control': 'no-store' }); r.end(b);
   }).listen(0);
   const url = `http://localhost:${srv.address().port}/`, nav = await chromium.launch();
   const PNG = fs.readFileSync(path.join(raiz, 'icons/icon-192.png'));
-  const abiertos = [];
+  const abiertos = [], CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
   async function abrir({ datos, crudo, ahora, permiso, sw = false, mov = 'reduce', prep, pase = true } = {}) {
     const c = await nav.newContext({ ...devices['iPhone 15'], defaultBrowserType: undefined, locale: 'es-ES', timezoneId: 'Europe/Madrid', reducedMotion: mov, acceptDownloads: true, serviceWorkers: sw ? 'allow' : 'block', permissions: permiso ? ['geolocation'] : [], geolocation: { latitude: 40.41678, longitude: -3.70379, accuracy: 40 } });
-    const p = await c.newPage(); p.setDefaultTimeout(4000); p.err = []; p.fuera = [];
+    const p = await c.newPage(); p.setDefaultTimeout(4000); p.err = []; p.fuera = []; p.lista = [];
     p.on('pageerror', e => { if (sw || !/reading 'update'/.test(e.message)) p.err.push(e.message); }); // sin service worker, Playwright devuelve un registro vacío
     p.on('console', m => { if (/Content Security Policy|Refused/.test(m.text())) p.err.push(m.text()); });
-    c.on('request', q => { if (/^https?:/.test(q.url()) && !q.url().startsWith(url)) p.fuera.push(q.url()); });
+    c.on('request', q => { if (q.url().includes('supabase.co')) p.lista.push(q.postData()); else if (/^https?:/.test(q.url()) && !q.url().startsWith(url)) p.fuera.push(q.url()); });
     p.lugares = [{ name: 'Bar <b>Pepe</b>', address: { road: 'Calle Mayor', city: 'Madrid', country: 'España' }, lat: '40.4155', lon: '-3.7074' }, { name: 'Bar Pepe', address: { city: 'Sevilla' }, lat: '37.38', lon: '-5.98' }];
-    await c.route(/^https:\/\//, r => { const u = r.request().url(); if (u.includes('tile.')) return r.fulfill({ contentType: 'image/png', body: PNG }); if (u.includes('nominatim')) return p.lugares ? r.fulfill({ json: p.lugares, headers: { 'access-control-allow-origin': '*' } }) : r.abort(); if (u.includes('photon')) return p.photon ? r.fulfill({ json: p.photon, headers: { 'access-control-allow-origin': '*' } }) : r.abort(); return r.abort(); });
+    await c.route(/^https:\/\//, r => { const u = r.request().url(); if (u.includes('supabase.co')) return cortado ? r.abort() : r.request().method() === 'OPTIONS' ? r.fulfill({ status: 204, headers: CORS }) : r.fulfill({ headers: CORS, ...lista(u.split('acceso_')[1], r.request().postDataJSON()) }); if (u.includes('tile.')) return r.fulfill({ contentType: 'image/png', body: PNG }); if (u.includes('nominatim')) return p.lugares ? r.fulfill({ json: p.lugares, headers: { 'access-control-allow-origin': '*' } }) : r.abort(); if (u.includes('photon')) return p.photon ? r.fulfill({ json: p.photon, headers: { 'access-control-allow-origin': '*' } }) : r.abort(); return r.abort(); });
     if (ahora) await p.clock.install({ time: new Date(ahora) });
     const s = crudo ?? (datos && JSON.stringify(datos));
     if (s) await p.addInitScript(([k, v]) => { if (!sessionStorage.puesto) { sessionStorage.puesto = 1; localStorage.setItem(k, v); } }, [CLAVE, s]);
-    if (pase) await p.addInitScript(() => localStorage.setItem('apuntamela-pase', '1'));
+    if (pase) { if (!gente.some(g => g.llave === LLAVE)) gente.push({ id: 'yo', llave: LLAVE, nombre: 'Prueba', estado: 'dentro', jefe: false, pedido: '2027-01-01' }); await p.addInitScript(k => localStorage.setItem('apuntamela-acceso', JSON.stringify({ secreto: k, estado: 'dentro' })), LLAVE); }
     if (prep) await p.addInitScript(prep);
     // Sin hoja de compartir: así todo sale como descarga y se puede mirar
     await p.addInitScript(() => { Object.defineProperty(navigator, 'canShare', { value: undefined }); Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); });
@@ -46,7 +58,7 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
   const T = (id, d, t, mas = {}) => ({ id, d, f: 'tercio', cl: 33, t: new Date(t).getTime(), ...mas });
   async function caso(n, fn) {
     if (turno++ % partes !== parte - 1) return;
-    abiertos.length = 0; console.log('·', n);
+    abiertos.length = 0; gente = []; cortado = false; console.log('·', n);
     try { await fn(); } catch (e) { ok(n + ': se atasca', false, e.message.split('\n').slice(0, 9).join(' ')); }
     for (const p of abiertos) { igual(n + ': sin errores', p.err, []); await p.context().close(); }
   }
@@ -67,18 +79,39 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
     p = await abrir({}); await p.click('[data-tipicas]'); await p.click('[data-si]'); await p.waitForTimeout(400);
     igual('permiso denegado apaga', (await p.est()).donde, false); ok('y lo explica', /permiso/.test(await p.aviso()));
   });
-  await caso('Código de invitación', async () => {
-    let p = await abrir({ pase: false }); const mira = () => p.isVisible('#puerta[open]');
-    ok('lo pide', await mira()); ok('no saluda aún', !(await p.isVisible('#hola[open]')));
-    await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await p.waitForTimeout(100); ok('Escape no la quita', await mira());
-    await p.click('#puerta .boton'); ok('vacío no entra', /Sin código/.test(await p.tx('#portero')));
-    await p.fill('#codigo', 'otra-cosa-1234'); await p.click('#puerta .boton'); await p.waitForFunction(() => /Ese no es/.test(document.querySelector('#portero').textContent)); ok('malo no entra', await mira());
-    await p.reload(); ok('recargar no lo salta', await mira());
-    await p.fill('#codigo', ' Caña de PRUEBA-1 '); await p.press('#codigo', 'Enter'); await p.waitForSelector('#hola[open]'); ok('bueno entra, sin mirar tildes ni mayúsculas', !(await mira()));
-    await p.reload(); ok('no lo vuelve a pedir', !(await mira()) && await p.isVisible('#hola[open]'));
-    p = await abrir({ pase: false, datos: base(ANIO) }); ok('quien ya la usaba entra directo', !(await mira())); igual('con lo suyo intacto', (await p.est()).tragos.length, ANIO.length);
-    p = await abrir({ pase: false, crudo: '{roto' }); ok('con datos dañados también', !(await mira()));
-    ok('los buscadores no la muestran', /noindex/.test(await p.getAttribute('meta[name=robots]', 'content')));
+  const puerta = p => p.isVisible('#puerta[open]'), acceso = p => p.evaluate(() => JSON.parse(localStorage.getItem('apuntamela-acceso')));
+  const pedirA = async (p, n) => { await p.fill('#quien', n); await p.click('[data-pide]'); };
+  await caso('Pedir entrar y decidir', async () => {
+    const ana = await abrir({ pase: false }); ok('pide el nombre', await puerta(ana)); ok('no saluda aún', !(await ana.isVisible('#hola[open]')));
+    await ana.keyboard.press('Escape'); await ana.keyboard.press('Escape'); await ana.waitForTimeout(100); ok('Escape no la quita', await puerta(ana));
+    await ana.click('[data-pide]'); ok('sin nombre no', /Pon tu nombre/.test(await ana.tx('#portero')));
+    cortado = true; await pedirA(ana, 'Ana'); await ana.waitForFunction(() => /No me contestan/.test(document.querySelector('#portero').textContent)); cortado = false;
+    await pedirA(ana, '<b>Ana</b>'); await ana.waitForSelector('[data-mira]'); igual('en la puerta, una sola vez', gente.map(g => g.estado), ['espera']);
+    await ana.reload(); await ana.waitForSelector('[data-mira]'); await ana.click('[data-mira]'); await ana.waitForFunction(() => /Todavía no/.test(document.querySelector('#portero').textContent));
+    const jefe = await abrir({ pase: false }); await jefe.click('[data-mando]'); await jefe.fill('#mando', 'mal'); await pedirA(jefe, 'Jefa'); await jefe.waitForFunction(() => /no es/.test(document.querySelector('#portero').textContent)); ok('código malo no manda', !gente.some(g => g.jefe));
+    await jefe.fill('#mando', MANDO); await jefe.press('#mando', 'Enter'); await jefe.click('[data-tipicas]'); await jefe.click('[data-no]');
+    igual('el timbre avisa, sin ejecutar el nombre', await jefe.tx('#timbre'), '<b>Ana</b> llama a la puerta');
+    await jefe.ir('cuenta'); await jefe.click('[data-gente]'); await jefe.click('[data-que=dentro]'); await jefe.waitForFunction(() => document.querySelector('#timbre').hidden);
+    await ana.click('[data-mira]'); await ana.waitForSelector('#hola[open]'); ok('se le abre', !(await puerta(ana))); await ana.click('[data-tipicas]'); await ana.click('[data-no]'); await ana.click('[data-pon=mahou-verde]');
+    ok('no ve la lista', await ana.locator('[data-gente]').count() === 0 && !(await ana.isVisible('#timbre')));
+    cortado = true; await ana.reload(); await ana.waitForTimeout(200); ok('sin respuesta entra igual', !(await puerta(ana)) && await ana.tx('#total') === '1'); cortado = false;
+    await jefe.click('[data-que=fuera]'); igual('quitar pide confirmar', gente.find(g => !g.jefe).estado, 'dentro'); await jefe.click('[data-que=fuera]'); await jefe.waitForSelector('[data-que=olvidar]');
+    await ana.reload(); await ana.waitForSelector('#puerta[open]'); ok('quitada: se cierra', /no puedes pasar/.test(await ana.tx('#puerta'))); igual('sin borrarle nada', (await ana.est()).tragos.length, 1);
+    const [d] = await Promise.all([ana.waitForEvent('download'), ana.click('[data-llevar]')]); igual('puede llevarse lo suyo', JSON.parse(fs.readFileSync(await d.path(), 'utf8')).tragos.length, 1);
+    cortado = true; await ana.reload(); await ana.waitForTimeout(200); ok('quitada: sin red tampoco', await puerta(ana)); cortado = false;
+    await jefe.click('[data-que=olvidar]'); await jefe.waitForFunction(() => !document.querySelector('[data-que=olvidar]')); await ana.reload(); await ana.waitForSelector('#quien'); await pedirA(ana, 'Ana'); await ana.waitForSelector('[data-mira]'); ok('olvidada: puede pedirlo, pero espera fuera', await puerta(ana));
+    ok('nunca viaja lo que se bebe', ana.lista.length > 5 && ana.lista.every(x => !x || Object.keys(JSON.parse(x)).every(k => ['secreto', 'nombre'].includes(k))), ana.lista);
+    ok('los buscadores no la muestran', /noindex/.test(await ana.getAttribute('meta[name=robots]', 'content')));
+  });
+  await caso('Quien ya la usaba', async () => {
+    let p = await abrir({ pase: false, datos: base(ANIO) }); ok('se le pregunta el nombre', /Ahora hay lista/.test(await p.tx('#puerta')));
+    await pedirA(p, 'Luis'); await p.waitForFunction(() => !document.querySelector('#puerta').open); igual('entra mientras espera', [gente[0].estado, await p.tx('#total')], ['espera', '1']);
+    await p.click('[data-pon=mahou-verde]'); await p.reload(); await p.waitForTimeout(200); ok('sigue dentro al recargar', !(await puerta(p))); igual('con lo suyo intacto', (await p.est()).tragos.length, ANIO.length + 1);
+    gente[0].estado = 'fuera'; await p.reload(); await p.waitForSelector('#puerta[open]'); ok('si se le dice que no, se cierra', /no puedes pasar/.test(await p.tx('#puerta')));
+    gente = []; cortado = true; p = await abrir({ pase: false, datos: base(ANIO) }); await pedirA(p, 'Eva'); await p.waitForFunction(() => !document.querySelector('#puerta').open); igual('lista caída: entra igual', (await p.est()).tragos.length, ANIO.length);
+    cortado = false; await p.reload(); ok('y se le pregunta otro día', /Ahora hay lista/.test(await p.tx('#puerta'))); await pedirA(p, 'Eva'); await p.waitForFunction(() => !document.querySelector('#puerta').open); igual('apuntada', gente.map(g => g.nombre), ['Eva']);
+    p = await abrir({ pase: false, prep: () => localStorage.setItem('apuntamela-pase', '1') }); ok('vale el código de antes', /Ahora hay lista/.test(await p.tx('#puerta')));
+    p = await abrir({ pase: false, crudo: '{roto' }); ok('datos dañados cuentan como de antes', /Ahora hay lista/.test(await p.tx('#puerta')));
   });
   await caso('Apuntar y deshacer', async () => {
     const p = await abrir({ datos: base(), ahora: J });
