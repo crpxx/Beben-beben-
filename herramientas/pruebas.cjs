@@ -1,0 +1,212 @@
+// Prueba la app entera en un navegador, pulsando como una persona. Uso: node herramientas/pruebas.cjs [carpeta] [parte/partes, por ejemplo 1/4]
+// Necesita Playwright con Chromium. Los servicios de mapas se simulan: no se molesta a OpenStreetMap.
+process.env.TZ = 'Europe/Madrid'; // la misma hora que el navegador de prueba
+const { chromium, devices } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+const raiz = path.resolve(process.argv[2] || path.join(__dirname, '..')), CLAVE = 'apuntamela-v1', DIA = 864e5;
+const TIPO = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webmanifest: 'application/manifest+json', png: 'image/png', woff2: 'font/woff2' };
+const [parte, partes] = (process.argv[3] || '1/1').split('/').map(Number); let turno = 0;
+let bien = 0; const mal = [];
+const ok = (n, c, extra) => { if (c) bien++; else { mal.push(n); console.log('  FALLA', n, extra === undefined ? '' : JSON.stringify(extra).slice(0, 700)); } };
+const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale: a, espero: b });
+(async () => {
+  let swViejo = null, caido = false;
+  const srv = http.createServer((q, r) => {
+    const p = path.join(raiz, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
+    if (caido || !p.startsWith(raiz) || !fs.existsSync(p)) { r.writeHead(404); return r.end(); }
+    let b = fs.readFileSync(p); if (swViejo && p.endsWith('sw.js')) b = String(b).replace(/apuntamela-\d+/, swViejo);
+    r.writeHead(200, { 'content-type': TIPO[p.split('.').pop()] || 'text/plain', 'cache-control': 'no-store' }); r.end(b);
+  }).listen(0);
+  const url = `http://localhost:${srv.address().port}/`, nav = await chromium.launch();
+  const PNG = fs.readFileSync(path.join(raiz, 'icons/icon-192.png'));
+  const abiertos = [];
+  async function abrir({ datos, crudo, ahora, permiso, sw = false, mov = 'reduce', prep } = {}) {
+    const c = await nav.newContext({ ...devices['iPhone 15'], defaultBrowserType: undefined, locale: 'es-ES', timezoneId: 'Europe/Madrid', reducedMotion: mov, acceptDownloads: true, serviceWorkers: sw ? 'allow' : 'block', permissions: permiso ? ['geolocation'] : [], geolocation: { latitude: 40.41678, longitude: -3.70379, accuracy: 40 } });
+    const p = await c.newPage(); p.setDefaultTimeout(4000); p.err = []; p.fuera = [];
+    p.on('pageerror', e => { if (sw || !/reading 'update'/.test(e.message)) p.err.push(e.message); }); // sin service worker, Playwright devuelve un registro vacío
+    p.on('console', m => { if (/Content Security Policy|Refused/.test(m.text())) p.err.push(m.text()); });
+    c.on('request', q => { if (/^https?:/.test(q.url()) && !q.url().startsWith(url)) p.fuera.push(q.url()); });
+    p.lugares = [{ name: 'Bar <b>Pepe</b>', address: { road: 'Calle Mayor', city: 'Madrid', country: 'España' }, lat: '40.4155', lon: '-3.7074' }, { name: 'Bar Pepe', address: { city: 'Sevilla' }, lat: '37.38', lon: '-5.98' }];
+    await c.route(/^https:\/\//, r => { const u = r.request().url(); if (u.includes('tile.')) return r.fulfill({ contentType: 'image/png', body: PNG }); if (u.includes('nominatim')) return p.lugares ? r.fulfill({ json: p.lugares, headers: { 'access-control-allow-origin': '*' } }) : r.abort(); if (u.includes('photon')) return p.photon ? r.fulfill({ json: p.photon, headers: { 'access-control-allow-origin': '*' } }) : r.abort(); return r.abort(); });
+    if (ahora) await p.clock.install({ time: new Date(ahora) });
+    const s = crudo ?? (datos && JSON.stringify(datos));
+    if (s) await p.addInitScript(([k, v]) => { if (!sessionStorage.puesto) { sessionStorage.puesto = 1; localStorage.setItem(k, v); } }, [CLAVE, s]);
+    if (prep) await p.addInitScript(prep);
+    // Sin hoja de compartir: así todo sale como descarga y se puede mirar
+    await p.addInitScript(() => { Object.defineProperty(navigator, 'canShare', { value: undefined }); Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); });
+    await p.goto(url); abiertos.push(p);
+    p.est = () => p.evaluate(k => JSON.parse(localStorage.getItem(k)), CLAVE);
+    p.ir = v => p.click(`nav [data-ir=${v}]`); p.tx = s => p.locator(s).first().innerText();
+    p.aviso = () => p.locator('#aviso span').textContent(); p.deshacer = () => p.click('#aviso button');
+    return p;
+  }
+  const base = (tragos = [], mas = {}) => ({ v: 1, tragos, agua: [], siempre: ['mahou-verde', 'mahou-roja', 'eg-especial'], formato: {}, mezcla: {}, propias: [], tope: 0, desde: Date.now() - 40 * DIA, copia: 0, donde: false, paso: 1, ...mas });
+  const T = (id, d, t, mas = {}) => ({ id, d, f: 'tercio', cl: 33, t: new Date(t).getTime(), ...mas });
+  async function caso(n, fn) {
+    if (turno++ % partes !== parte - 1) return;
+    abiertos.length = 0; console.log('·', n);
+    try { await fn(); } catch (e) { ok(n + ': se atasca', false, e.message.split('\n').slice(0, 9).join(' ')); }
+    for (const p of abiertos) { igual(n + ': sin errores', p.err, []); await p.context().close(); }
+  }
+  const J = '2027-07-14T20:00:00';
+
+  await caso('Bienvenida', async () => {
+    let p = await abrir({ permiso: true });
+    ok('saluda', await p.isVisible('#hola[open]')); await p.click('[data-mias]');
+    ok('listo apagado sin elegir', await p.isDisabled('[data-listo]'));
+    const b = p.locator('[data-elige]'); for (let i = 0; i < 9; i++) await b.nth(i).click();
+    ok('máximo 8', /Caben 8/.test(await p.tx('[data-listo]'))); await b.nth(0).click(); await p.click('[data-listo]');
+    igual('7 elegidas', (await p.est()).siempre.length, 7);
+    await p.click('[data-si]'); await p.waitForTimeout(200); igual('GPS activado', (await p.est()).donde, true);
+    await p.reload(); ok('no vuelve a preguntar', !(await p.isVisible('#hola[open]')));
+    p = await abrir({}); await p.click('[data-tipicas]'); await p.click('[data-no]'); await p.waitForTimeout(100);
+    const s = await p.est(); igual('típicas', [s.siempre.length, s.donde, s.paso], [5, false, 1]);
+    p = await abrir({}); await p.click('[data-tipicas]'); await p.click('[data-si]'); await p.waitForTimeout(400);
+    igual('permiso denegado apaga', (await p.est()).donde, false); ok('y lo explica', /permiso/.test(await p.aviso()));
+  });
+  await caso('Apuntar y deshacer', async () => {
+    const p = await abrir({ datos: base(), ahora: J });
+    await p.click('[data-pon=mahou-verde]'); igual('total 1', await p.tx('#total'), '1');
+    await p.click('[data-pon=mahou-verde]'); await p.click('[data-pon=eg-especial]'); igual('total 3', await p.tx('#total'), '3');
+    ok('hoy 3', /Hoy 3, 3 esta semana/.test(await p.tx('#resumen')));
+    await p.deshacer(); igual('deshacer quita solo la última', (await p.est()).tragos.map(t => t.d), ['mahou-verde', 'mahou-verde']);
+    await p.click('#agua'); await p.click('#agua'); igual('agua 2', await p.tx('#aguas'), '2'); await p.deshacer(); igual('agua 1', (await p.est()).agua.length, 1);
+    await p.reload(); igual('sigue al recargar', await p.tx('#total'), '2');
+    await p.click('[data-pon=mahou-verde]'); await p.clock.runFor(5100); ok('el aviso se va', !(await p.isVisible('#aviso')));
+  });
+  await caso('Ficha', async () => {
+    const p = await abrir({ datos: base(), ahora: J });
+    await p.click('[data-ficha=mahou-verde]');
+    await p.click('[data-n="-1"]'); igual('mínimo 1', await p.tx('.pie .paso span'), '1');
+    for (let i = 0; i < 14; i++) await p.click('[data-n="1"]'); igual('máximo 12', await p.tx('.pie .paso span'), '12');
+    for (let i = 0; i < 9; i++) await p.click('[data-n="-1"]');
+    await p.click('[data-tam=cana]'); await p.click('[data-dentro]');
+    let s = await p.est(); igual('3 cañas', s.tragos.map(t => [t.f, t.cl]), Array(3).fill(['cana', 20])); igual('recuerda tamaño', s.formato['mahou-verde'], { f: 'cana', cl: 20 });
+    igual('ids únicos', new Set(s.tragos.map(t => t.id)).size, 3); await p.deshacer(); igual('deshace las 3', (await p.est()).tragos.length, 0);
+    await p.click('[data-ficha=mahou-verde]'); await p.click('[data-tam=medida]');
+    await p.fill('#medida', '0'); await p.click('[data-dentro]'); ok('0 cl no entra', await p.isVisible('#ficha[open]'));
+    await p.fill('#medida', '9999'); await p.click('[data-dentro]'); igual('tope 500 cl', (await p.est()).tragos[0].cl, 500);
+    await p.click('[data-ficha=mahou-verde]'); await p.click('[data-tam=tercio]'); await p.click('[data-cuando=ayer]'); await p.click('[data-dentro]');
+    ok('pasada pregunta sitio', await p.isVisible('#donde[open]')); await p.click('[data-luego]');
+    igual('anoche a las 22', (await p.est()).tragos[0].t, new Date('2027-07-13T22:00:00+02:00').getTime());
+    await p.click('[data-ficha=mahou-verde]'); await p.click('[data-cuando=otro]'); await p.fill('#fecha', '2027-03-02T13:30'); await p.click('[data-dentro]'); await p.click('[data-luego]');
+    igual('otro día', (await p.est()).tragos[0].t, new Date('2027-03-02T13:30:00+01:00').getTime());
+    await p.click('[data-ficha=mahou-verde]'); await p.click('[data-cuando=otro]'); await p.fill('#fecha', '2030-01-01T10:00'); await p.click('[data-dentro]');
+    ok('futuro no', (await p.est()).tragos.every(t => t.t <= new Date('2027-07-14T20:10:00+02:00').getTime()));
+    if (await p.isVisible('#donde[open]')) await p.click('#donde .cerrar');
+    await p.click('[data-ficha=mahou-verde]'); await p.click('[data-fijar]'); await p.click('#ficha .cerrar'); igual('quitar de siempre', (await p.est()).siempre, ['mahou-roja', 'eg-especial']);
+  });
+  await caso('Carta, filtros y bebida propia', async () => {
+    const p = await abrir({ datos: base(), ahora: J }); await p.click('#abrir');
+    await p.fill('#buscar', 'MÁLAGA tostada'); ok('busca sin acentos y por varias palabras', await p.locator('#lista .trago').count() > 0);
+    await p.fill('#buscar', ''); for (const f of ['cerveza', 'cubata', 'otra', 'sin', 'todo']) { await p.click(`[data-filtro=${f}]`); ok('filtro ' + f, await p.locator('#lista .trago').count() > 5); }
+    await p.click('[data-filtro=cubata]'); await p.locator('#lista .pon').first().click(); await p.click('[data-mez=limon]').catch(() => p.locator('[data-mez]').nth(1).click()); await p.click('[data-dentro]');
+    ok('cubata con refresco', !!(await p.est()).tragos[0].m);
+    await p.click('#abrir'); const malo = '<img src=x onerror=window.PWN=1>'; await p.fill('#buscar', malo); await p.click('[data-crear=cerveza]');
+    await p.click('[data-fijar]'); await p.click('[data-dentro]'); await p.ir('cuenta'); await p.waitForTimeout(100);
+    igual('nombre con HTML no se ejecuta', [await p.evaluate(() => window.PWN), await p.locator('img[src=x]').count()], [undefined, 0]);
+    ok('se ve tal cual', (await p.tx('#cuenta')).includes('<img src=x'));
+    await p.ir('barra'); const id = (await p.est()).propias[0].id; await p.click(`[data-ficha=${id}]`); await p.click('[data-olvidar]'); ok('no borra una ya bebida', (await p.est()).propias.length === 1);
+    await p.click('#ficha .cerrar'); await p.click('#abrir'); await p.fill('#buscar', 'Zurito raro'); await p.click('[data-crear=otra]'); await p.click('[data-olvidar]'); igual('borra la no usada', (await p.est()).propias.length, 1);
+    await p.click('#carta .cerrar'); await p.click('#elegir'); igual('marcadas las actuales', await p.locator('#lista .trago.si').count() >= 4, true); await p.click('#carta .cerrar'); igual('cerrar sin guardar no cambia', (await p.est()).siempre.length, 4);
+  });
+  const ANIO = [T('a', 'mahou-verde', '2026-05-01T20:00'), T('b', 'mahou-verde', '2027-01-01T01:30'), T('c', 'eg-especial', '2027-06-12T21:00', { p: [40.4155, -3.7074], s: 'Bar Uno' }), T('d', 'tinto-verano', '2027-06-13T03:00', { p: [40.4155, -3.7074], s: 'Bar Uno' }), T('e', 'mahou-sin', '2027-07-01T14:00', { p: [41.38, 2.17] }), T('g', 'garrafon', '2027-07-13T23:00', { cl: 30, f: 'tubo', m: 'cola' })];
+  await caso('La cuenta', async () => {
+    const p = await abrir({ datos: base(ANIO, { desde: new Date('2026-05-01').getTime() }), ahora: J }); await p.ir('cuenta');
+    igual('cifras', await p.locator('.cifras b').allInnerTexts(), ['3', '1', '1', '192', '161', '5']);
+    igual('litros', await p.tx('.litros strong'), '1,6 L');
+    ok('año siguiente apagado', await p.isDisabled('[data-anio="1"]')); await p.click('[data-anio="-1"]'); igual('2026', await p.locator('.cifras b').first().innerText(), '1'); ok('tope de año', await p.isDisabled('[data-anio="-1"]')); await p.click('[data-anio="1"]');
+    await p.click('[data-quitar=c]'); igual('borra una', (await p.est()).tragos.map(t => t.id).join(''), 'abdeg'); await p.deshacer(); igual('vuelve en orden', (await p.est()).tragos.map(t => t.id).join(''), 'abcdeg');
+    let [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-csv]')]); const csv = fs.readFileSync(await d.path(), 'utf8');
+    ok('csv', csv.startsWith('\ufeffFecha;') && csv.trim().split('\r\n').length === 6 && csv.includes('12/06/2027;21:00;Cerveza;Estrella Galicia;Galicia;Tercio;33;;No;Bar Uno;40,4155;-3,7074'), csv);
+    [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-compartir]')]); ok('imagen', fs.readFileSync(await d.path()).subarray(1, 4).toString() === 'PNG');
+    await p.ir('medallas'); igual('medallas', await p.locator('.chapa:not(.no) b').allInnerTexts(), ['La primera', 'Doce uvas y una caña', 'Ha llegado el verano', 'Semana de retiro', 'Monje de clausura', 'Valiente']);
+  });
+  await caso('Ver ticket completo', async () => {
+    const p = await abrir({ datos: base(Array.from({ length: 30 }, (_, i) => T('x' + i, 'mahou-verde', `2027-06-${String(i % 28 + 1).padStart(2, '0')}T20:00`))), ahora: J }); await p.ir('cuenta');
+    igual('12 líneas', await p.locator('.linea').count(), 12); await p.click('[data-todo]'); igual('30 líneas', await p.locator('.linea').count(), 30);
+  });
+  await caso('Excel no ejecuta fórmulas', async () => {
+    const p = await abrir({ datos: base(['=1+1', ' =HYPERLINK("http://x")', '+1', '@a', '-1', 'a;b"c'].map((s, i) => T('x' + i, 'mahou-verde', J, { s }))), ahora: '2027-07-14T21:00' }); await p.ir('cuenta');
+    const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-csv]')]); const f = fs.readFileSync(await d.path(), 'utf8').trim().split('\r\n').slice(1).map(l => l.split(';No;')[1]);
+    ok('ninguna fórmula', f.slice(0, 5).every(x => /^"?'/.test(x)), f); ok('comillas y punto y coma', f[5].startsWith('"a;b""c"'), f[5]);
+  });
+  await caso('Sitios', async () => {
+    const p = await abrir({ datos: base(ANIO), ahora: J, permiso: true });
+    igual('sin abrir el mapa no sale nada', p.fuera, []); await p.click('[data-pon=mahou-verde]'); await p.waitForTimeout(200); ok('GPS apagado no guarda sitio', !(await p.est()).tragos.at(-1).p);
+    await p.ir('cuenta'); await p.locator('[data-donde]').first().click(); await p.fill('#sitio-nombre', 'bar pepe'); await p.waitForTimeout(100); igual('no busca al teclear', p.fuera.filter(u => !u.includes('tile')), []);
+    await p.clock.runFor(1200); await p.click('[data-seguir]'); await p.clock.runFor(1200); await p.waitForSelector('.hallado');
+    igual('solo manda el texto', p.fuera.filter(u => !u.includes('tile')), ['https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=15&accept-language=es&q=bar%20pepe']);
+    igual('HTML del buscador como texto', await p.locator('.hallado b b').count(), 0); await p.locator('.hallado').nth(1).click(); await p.click('[data-seguir]');
+    let u = (await p.est()).tragos.at(-1); igual('guardado', [u.s, u.p], ['Bar Pepe', [37.38, -5.98]]); await p.deshacer(); u = (await p.est()).tragos.at(-1); igual('deshecho', [u.s, u.p], [undefined, undefined]);
+    igual('los demás intactos', (await p.est()).tragos.filter(t => t.s).length, 2);
+    await p.locator('[data-donde]').first().click(); await p.locator('[data-conocido]').first().click(); await p.click('[data-seguir]'); igual('conocido', (await p.est()).tragos.at(-1).s, 'Bar Uno');
+    await p.locator('[data-donde]').first().click(); await p.click('[data-quitar-sitio]'); ok('quitar', !(await p.est()).tragos.at(-1).s && (await p.est()).tragos.filter(t => t.s).length === 2);
+    await p.locator('[data-donde]').first().click(); await p.click('#mini', { position: { x: 60, y: 60 } }); await p.fill('#sitio-nombre', 'Mi rincón'); await p.click('[data-seguir]'); u = (await p.est()).tragos.at(-1); ok('a dedo en el mapa', u.s === 'Mi rincón' && u.p.length === 2, u);
+    p.lugares = null; await p.locator('[data-donde]').nth(1).click(); await p.click('[data-quitar-sitio]').catch(() => p.click('#donde .cerrar')); await p.locator('[data-donde]').nth(1).click(); await p.fill('#sitio-nombre', 'Sin red'); await p.click('[data-seguir]'); await p.clock.runFor(1200); await p.waitForSelector('[data-sin-mapa]:visible'); await p.click('[data-sin-mapa]'); ok('sin buscador guarda el nombre', (await p.est()).tragos.some(t => t.s === 'Sin red' && !t.p));
+  });
+  await caso('Photon de reserva', async () => {
+    const p = await abrir({ datos: base([T('a', 'mahou-verde', J)]), ahora: '2027-07-14T21:00' }); p.lugares = []; p.photon = { features: [{ properties: { name: 'Bar Foton', city: 'Cádiz' }, geometry: { coordinates: [-6.29, 36.53] } }] };
+    await p.ir('cuenta'); await p.click('[data-donde]'); await p.fill('#sitio-nombre', 'foton'); await p.press('#sitio-nombre', 'Enter'); await p.clock.runFor(1200); await p.waitForSelector('.hallado'); await p.click('[data-seguir]'); igual('coordenadas en su orden', (await p.est()).tragos[0].p, [36.53, -6.29]);
+  });
+  await caso('GPS y mapa', async () => {
+    const p = await abrir({ datos: base(ANIO, { donde: true }), ahora: J, permiso: true });
+    await p.click('[data-pon=mahou-verde]'); await p.waitForFunction(k => JSON.parse(localStorage.getItem(k)).tragos.at(-1).p, CLAVE); igual('detecta', (await p.est()).tragos.at(-1).p, [40.41678, -3.70379]); igual('la ubicación no sale', p.fuera, []);
+    await p.ir('mapa'); await p.waitForTimeout(300); igual('sitios', await p.locator('#mapa-pie [data-sitio]').count(), 3); await p.locator('[data-sitio]').first().click(); await p.click('[data-nombrar]'); await p.fill('#sitio-nombre', 'Otro nombre'); await p.click('[data-seguir]'); igual('renombra todo el sitio', (await p.est()).tragos.filter(t => t.s === 'Otro nombre').length, 2);
+    await p.clock.runFor(5100); await p.click('#mapa-cab [data-anio="-1"]'); ok('2026 vacío', /seco/.test(await p.tx('#mapa-pie'))); ok('solo fondo de mapa', p.fuera.every(u => u.startsWith('https://tile.openstreetmap.org/')));
+  });
+  await caso('Ajustes, copia y borrado', async () => {
+    const p = await abrir({ datos: base(ANIO, { siempre: ['eg-especial'] }), ahora: J, permiso: true }); await p.ir('cuenta'); await p.click('[data-ajustes]');
+    await p.click('[data-tope="-1"]'); await p.click('[data-tope="1"]'); await p.click('[data-tope="1"]'); igual('tope 2', (await p.est()).tope, 2);
+    await p.click('[data-gps]'); await p.waitForTimeout(200); igual('gps sí', (await p.est()).donde, true); await p.click('[data-gps]'); igual('gps no', (await p.est()).donde, false);
+    const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-copia]')]); const f = path.join(require('os').tmpdir(), `copia-prueba-${process.pid}.json`); await d.saveAs(f); await p.waitForTimeout(100); ok('fecha de copia', (await p.est()).copia > 0);
+    const antes = (await p.est()).tragos;
+    await p.click('[data-borrar]'); igual('primer toque no borra', (await p.est()).tragos.length, 6); await p.click('[data-borrar]'); igual('borra', (await p.est()).tragos.length, 0); await p.deshacer(); igual('deshacer borrado', (await p.est()).tragos, antes);
+    await p.click('[data-ajustes]'); await p.click('[data-borrar]'); await p.click('[data-borrar]'); await p.click('[data-ajustes]'); await p.setInputFiles('#restaurar', f); await p.waitForTimeout(200); igual('copia idéntica', (await p.est()).tragos, antes);
+    await p.ir('barra'); await p.click('[data-pon=eg-especial]'); await p.ir('cuenta'); await p.click('[data-ajustes]'); await p.setInputFiles('#restaurar', f); await p.waitForTimeout(200);
+    igual('restaurar avisa si se pierde algo', (await p.est()).tragos.length, 7); await p.click('[data-sustituir]'); igual('y sustituye al confirmar', (await p.est()).tragos.length, 6);
+    await p.click('[data-ajustes]'); for (const [n, x] of [['texto', 'hola'], ['otro json', '{"a":1}'], ['apunte roto', '{"tragos":[{"d":1}]}'], ['null', 'null']]) { await p.setInputFiles('#restaurar', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(x) }); await p.waitForTimeout(80); ok('rechaza ' + n, /no es una copia/.test(await p.tx('#nota')) && (await p.est()).tragos.length === 6); }
+  });
+  await caso('Copia maliciosa', async () => {
+    const X = '"><img src=x onerror=window.PWN=1>';
+    const malo = JSON.stringify(base([T(X, X, J, { m: 'constructor', f: 'toString', s: X }), T('q', '__proto__', J, { m: X, f: X })], { tope: X, desde: X, copia: X, donde: true, siempre: [X, 'constructor', '__proto__'], formato: { [X]: { f: X, cl: 5 } }, mezcla: { [X]: X }, propias: [{ id: X, n: X, k: 'cerveza', l: X, c: X }], vistas: X }));
+    const p = await abrir({ datos: base(), ahora: '2027-07-14T21:00' }); await p.ir('cuenta'); await p.click('[data-ajustes]'); await p.setInputFiles('#restaurar', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(malo) }); await p.waitForTimeout(200);
+    igual('no enciende el GPS', (await p.est()).donde, false);
+    for (const v of ['barra', 'cuenta', 'mapa', 'medallas']) { await p.ir(v); await p.waitForTimeout(80); }
+    await p.ir('cuenta'); await p.click('[data-ajustes]'); await p.waitForTimeout(150); igual('no se cuela HTML', [await p.locator('img[src=x]').count(), await p.evaluate(() => window.PWN)], [0, undefined]);
+    await p.reload(); ok('sigue arrancando', /\d/.test(await p.tx('#total')));
+  });
+  await caso('Datos rotos o antiguos', async () => {
+    for (const [n, c, esp] of [['campos nulos', JSON.stringify({ tragos: [T('a', 'mahou-verde', J)], agua: null, siempre: null, formato: null, mezcla: null, propias: null, paso: 1, donde: false }), 1], ['un apunte roto entre buenos', JSON.stringify(base([T('a', 'mahou-verde', J), { d: 3 }, T('b', 'mahou-verde', J)])), 2], ['v1 sin paso ni sitios', JSON.stringify({ v: 1, tragos: [T('a', 'mahou-verde', J)], agua: [], siempre: ['mahou-verde'], formato: {}, mezcla: {}, propias: [], tope: 5, desde: 1, copia: 0 }), 1], ['cortado', '{"tragos":[{"d":', 0]]) {
+      const p = await abrir({ crudo: c, ahora: '2027-07-14T21:00' }); igual(n, await p.tx('#total').catch(() => 'no arranca'), String(esp));
+      if (/roto|cortado/.test(n)) ok(n + ': guarda el original', await p.evaluate(v => Object.keys(localStorage).some(k => k.includes('rescate') && localStorage[k] === v), c));
+      await p.click('#hola [data-no], #hola [data-tipicas]', { timeout: 400 }).catch(() => {});
+    }
+  });
+  await caso('Móvil sin espacio', async () => {
+    const p = await abrir({ datos: base(ANIO), ahora: J }); await p.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('x', 'QuotaExceededError'); }; });
+    await p.click('[data-pon=mahou-verde]'); ok('avisa', /No he podido/.test(await p.aviso())); igual('no cuenta lo que no guarda', await p.evaluate(() => S.tragos.length), 6);
+    await p.click('#agua'); ok('agua avisa', /No he podido/.test(await p.aviso())); await p.ir('cuenta'); await p.click('[data-quitar=c]'); ok('borrar avisa', /No he podido/.test(await p.aviso()));
+  });
+  await caso('Dos pestañas', async () => {
+    const p = await abrir({ datos: base() }), q = await p.context().newPage(); await q.goto(url); await p.click('[data-pon=mahou-verde]'); await q.waitForTimeout(150); await q.click('[data-pon=eg-especial]'); await p.waitForTimeout(150); igual('no se pisan', (await p.est()).tragos.length, 2); igual('las dos lo ven', await p.tx('#total'), '2');
+  });
+  await caso('Cambio de año y madrugada', async () => {
+    const p = await abrir({ datos: base([T('a', 'mahou-verde', '2026-12-31T23:00')]), ahora: '2026-12-31T23:58' }); igual('2026', await p.tx('#anio'), '2026'); await p.clock.setFixedTime(new Date('2027-01-01T00:05')); await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); igual('2027 a cero', [await p.tx('#anio'), await p.tx('#total')], ['2027', '0']);
+    const q = await abrir({ datos: base([T('a', 'mahou-verde', '2027-07-14T23:00')]), ahora: '2027-07-15T02:00' }); ok('la noche sigue', /Hoy 1/.test(await q.tx('#resumen')));
+  });
+  await caso('La penúltima', async () => {
+    let p = await abrir({ datos: base(ANIO, { tope: 1 }), ahora: '2027-12-20T12:00' }); ok('se anuncia', await p.isVisible('#estreno')); await p.click('#estreno'); const vistas = [];
+    for (let i = 0; i < 14; i++) { const id = await p.getAttribute('#penultima', 'data-p'); if (vistas.at(-1) !== id) vistas.push(id); if (id === 'final') break; await p.waitForTimeout(30); await p.mouse.click(300, 400); }
+    igual('pantallas', vistas, ['portada', 'total', 'torre', 'amor', 'podio', 'mes', 'hora', 'sitio', 'seco', 'alma', 'final']);
+    await p.waitForSelector('[data-envia]:enabled'); const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-envia]')]); ok('imagen', fs.statSync(await d.path()).size > 5e4); await p.mouse.click(30, 400); igual('atrás', await p.getAttribute('#penultima', 'data-p'), 'alma'); await p.click('#penultima .cerrar'); await p.waitForTimeout(100); ok('no se vuelve a anunciar', !(await p.isVisible('#estreno'))); igual('nada sale a internet', p.fuera, []);
+    p = await abrir({ datos: base(ANIO.slice(1, 3)), ahora: J }); await p.ir('cuenta'); ok('con 2 está apagada', await p.isDisabled('[data-penultima]'));
+  });
+  await caso('Sin cobertura y actualización', async () => {
+    swViejo = 'apuntamela-1'; const p = await abrir({ datos: base(ANIO), sw: true }); await p.waitForFunction(() => navigator.serviceWorker.controller); await p.waitForTimeout(300);
+    caido = true; await p.reload(); await p.click('[data-pon=mahou-verde]'); igual('sin red apunta', (await p.est()).tragos.length, 7); caido = false;
+    swViejo = null; await p.evaluate(() => navigator.serviceWorker.getRegistration().then(r => r.update())); await p.waitForTimeout(1500);
+    const k = await p.evaluate(() => caches.keys()); ok('caché nueva y solo una', k.length === 1 && k[0] !== 'apuntamela-1', k); igual('actualizar conserva apuntes', (await p.est()).tragos.length, 7);
+  });
+  await nav.close(); srv.close();
+  console.log(`\n${bien} comprobaciones bien, ${mal.length} mal`); process.exit(mal.length ? 1 : 0);
+})();
