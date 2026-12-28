@@ -27,14 +27,15 @@ h2{font:800 26px/1 Sofia,sans-serif}
 #anio{font:800 19px/1 Sofia,sans-serif}
 .brinda .espuma::after{animation:bota .6s}
 @keyframes bota{35%{transform:scaleY(1.8)}70%{transform:scaleY(.7)}}
-.conteo{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:26px 24px 0;position:relative}
-#total{font:900 clamp(120px,21dvh,190px)/.8 Sofia,sans-serif;font-variant-numeric:tabular-nums}
+.conteo{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 24px 0;position:relative}
+#total{font:900 clamp(104px,16.5dvh,170px)/.8 Sofia,sans-serif;font-variant-numeric:tabular-nums}
 .brinda #total{animation:salta .45s cubic-bezier(.3,1.8,.5,1)}
 @keyframes salta{40%{transform:scale(1.16) rotate(-3deg)}}
-#frase{margin-top:16px;font-weight:600;font-size:17px;line-height:1.25;max-width:19em;text-wrap:balance}
-.hoy{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 20px 14px;min-height:50px}
+#frase{margin-top:10px;font-weight:600;font-size:17px;line-height:1.25;max-width:19em;text-wrap:balance}
+.hoy{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 20px 10px;min-height:40px}
 #palotes{display:flex;gap:8px;flex-wrap:wrap}#palotes svg{height:26px;display:block}
 #resumen{font-size:14px;font-weight:600;text-align:right;margin-left:auto}
+#aqui{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:8px;padding:0 16px;max-width:100%;border-radius:22px;background:light-dark(#2B120618,#FBEBD024);font-weight:700;font-size:15px}#aqui svg{height:19px;flex:none}#aqui span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .burbujas i{position:absolute;bottom:-14px;border-radius:50%;background:#fff;opacity:.35;animation:sube linear infinite}
 @keyframes sube{to{transform:translateY(-70dvh)}}
 .mostrador{background:var(--papel);border-radius:24px 24px 0 0;padding:16px 14px 14px}
@@ -46,7 +47,7 @@ h2{font:800 26px/1 Sofia,sans-serif}
 .trago{background:var(--plato);border-radius:18px;display:flex;flex-direction:column}
 .trago .pon{flex:1;display:flex;flex-direction:column;align-items:center;padding:8px 6px 0;border-radius:18px;transition:transform .12s;width:100%}
 .trago .pon:active{transform:scale(.93)}
-.trago svg{height:clamp(66px,10.500dvh,96px);width:100%;display:block}
+.trago svg{height:clamp(60px,9dvh,92px);width:100%;display:block}
 .trago b{font:700 16px/1.05 Sofia,sans-serif;margin-top:4px;min-height:2.1em;display:grid;place-items:center;text-align:center;text-wrap:balance}
 .trago small{font-size:13px;color:var(--suave);text-align:center;line-height:1.2;padding-bottom:9px}
 .trago .cl{min-height:38px;font-weight:700;font-size:13px;border-top:1.500px solid var(--raya);white-space:nowrap}
@@ -117,7 +118,9 @@ input::placeholder{color:var(--suave);opacity:1}
 .globo .enlace{font-size:15px}
 input:focus-visible{outline-offset:-3px}
 .linea .que{text-align:left;font-weight:500;color:inherit;height:auto;padding:8px 0;min-height:44px}.que u{text-underline-offset:2px}
-#nota-sitio{font-size:14px;color:var(--suave)}
+.hallado{display:block;width:100%;text-align:left;padding:9px 12px;min-height:48px;border-radius:12px;border:2px solid transparent;border-bottom-color:var(--raya)}
+.hallado[aria-pressed=true]{border-color:var(--rojo);background:var(--plato)}.hallado b{display:block;line-height:1.2}.hallado small{color:var(--suave);font-size:14px}
+#hallados{margin-top:8px}
 
 /* La cuenta */
 #cuenta,#medallas{padding:calc(env(safe-area-inset-top) + 14px) 18px 30px}

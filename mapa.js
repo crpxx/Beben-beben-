@@ -16,33 +16,52 @@ function sitios(tragos) {
   }
   return l;
 }
-const nombreCerca = p => { let m = CERCA, n = ''; for (const t of S.tragos) if (t.p && t.s) { const d = metros(t.p, p); if (d < m) { m = d; n = t.s; } } return n; };
+// «Dónde estás» se escribe a mano y vale para toda la ronda: caduca a las 5 horas sin apuntar o al cambiar de día
+const dondeEstas = () => S.aqui && Date.now() - S.aqui.t < 5 * 36e5 && diaDe(S.aqui.t) === diaDe(Date.now()) ? S.aqui : null;
 
-let avisadoGPS = false;
-const FALLO_GPS = 'El iPhone no deja ver la ubicación. Mira en Ajustes, Privacidad, Localización, Sitios web de Safari.';
-function dondeEstoy() {
-  return new Promise((si, no) => {
-    if (!navigator.geolocation) return no({ code: 2 });
-    navigator.geolocation.getCurrentPosition(g => g.coords.accuracy > 1000 ? no({ code: 2 }) : si([+g.coords.latitude.toFixed(5), +g.coords.longitude.toFixed(5)]), no, { enableHighAccuracy: true, timeout: 15000, maximumAge: 120000 });
-  });
+// Buscador de OpenStreetMap (Nominatim) y, si falla o no encuentra nada, Photon, que perdona erratas.
+// Solo reciben el texto escrito, y solo al pulsar Buscar. Las normas de Nominatim prohíben buscar en cada tecla
+// y piden como mucho una consulta por segundo: https://operations.osmfoundation.org/policies/nominatim/
+const buscados = new Map(); let ultima = 0;
+async function pedir(url) {
+  const c = new AbortController(), r = setTimeout(() => c.abort(), 8000);
+  try { const x = await fetch(url, { signal: c.signal, credentials: 'omit', referrerPolicy: 'strict-origin-when-cross-origin' }); if (!x.ok) throw new Error(x.status); return await x.json(); }
+  finally { clearTimeout(r); }
 }
-// El apunte se guarda al instante; el sitio se añade cuando llega el GPS
-async function ponerSitio(ids) {
-  if (!S.donde) return;
-  try {
-    const p = await dondeEstoy(), s = nombreCerca(p);
-    let n = 0;
-    for (const t of S.tragos) if (ids.includes(t.id) && !t.p) { t.p = p; if (s && !t.s) t.s = s; n++; }
-    if (n) { guardar(); if (vista !== 'barra') pintar(); }
-  } catch (e) {
-    if (e.code === 1 && !avisadoGPS) { avisadoGPS = true; avisar(FALLO_GPS); }
+const BUSCADORES = [
+  async q => (await pedir('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=15&accept-language=es&q=' + q)).map(z => {
+    const a = z.address || {};
+    return { n: z.name, calle: [a.road, a.house_number], zona: [a.city || a.town || a.village || a.municipality || a.county, a.state, a.country], p: [z.lat, z.lon] };
+  }),
+  async q => ((await pedir('https://photon.komoot.io/api?limit=15&q=' + q)).features || []).map(f => {
+    const a = f.properties || {}, g = f.geometry?.coordinates || [];
+    return { n: a.name, calle: [a.street, a.housenumber], zona: [a.city || a.county, a.state, a.country], p: [g[1], g[0]] };
+  }),
+];
+async function buscarSitio(q) {
+  const k = llano(q); if (buscados.has(k)) return buscados.get(k);
+  const espera = ultima + 1100 - Date.now(); if (espera > 0) await new Promise(r => setTimeout(r, espera));
+  ultima = Date.now();
+  let l = null;
+  for (const b of BUSCADORES) {
+    try { l = limpiar(await b(encodeURIComponent(q))); if (l.length) break; } catch { /* se prueba el siguiente */ }
   }
+  if (!l) throw new Error('sin buscador');
+  buscados.set(k, l); return l;
 }
-async function activarSitios() {
-  S.donde = true; guardar();
-  try { await dondeEstoy(); avisar('Hecho. Desde ahora apunto también dónde.'); }
-  catch (e) { if (e.code === 1) { S.donde = false; guardar(); avisar(FALLO_GPS); } else avisar('Activado, aunque ahora mismo no encuentro dónde estás.'); }
-  if (vista === 'mapa') pintarMapa();
+function limpiar(bruto) {
+  const vistos = new Set(), l = [];
+  for (const z of bruto) {
+    const p = z.p.map(v => +(+v).toFixed(5)); if (!esPunto(p)) continue;
+    const calle = z.calle.filter(Boolean).join(' '), n = z.n || calle; if (!n) continue;
+    const det = [...new Set([z.n ? calle : '', ...z.zona])].filter(v => v && v !== n).slice(0, 3).join(', ');
+    if (vistos.has(n + det)) continue; vistos.add(n + det);
+    l.push({ n: String(n).slice(0, 60), det, p });
+  }
+  // Lo que cae cerca de tus sitios de siempre va primero. Se ordena aquí, sin contárselo al buscador
+  const mios = sitios(S.tragos).map(g => g.p), cerca = p => mios.some(m => metros(m, p) < 25000) ? 0 : 1;
+  l.sort((a, b) => cerca(a.p) - cerca(b.p));
+  return l.slice(0, 6);
 }
 
 /* ---------- Mapa ---------- */
@@ -58,8 +77,7 @@ function pintarMapa() {
   const a = anioVisto, t = delAnio(a), l = sitios(t), act = anioDe(Date.now()), min = Math.min(act, ...S.tragos.map(x => anioDe(x.t)));
   const orden = [...l].sort((x, y) => y.ts.length - x.ts.length);
   $('#mapa-cab').innerHTML = `<h2>El mapa</h2><div class="anios"><button data-anio="-1" ${a <= min ? 'disabled' : ''} aria-label="Año anterior">‹</button>${a}<button data-anio="1" ${a >= act ? 'disabled' : ''} aria-label="Año siguiente">›</button></div>`;
-  $('#mapa-pie').innerHTML = !S.donde ? '<p><b>¿Apunto también dónde?</b>Cada bebida se guarda con el sitio donde estás. Solo en tu móvil.</p><button class="boton" data-activar>Activar los sitios</button>' :
-    !l.length ? '<p><b>El mapa está seco</b>Apunta algo y saldrá aquí. Para lo que ya tenías, toca la bebida en el ticket de La cuenta y ponle sitio.</p>' :
+  $('#mapa-pie').innerHTML = !l.length ? `<p><b>El mapa está seco</b>Di en qué bar estás y lo que apuntes saldrá aquí. Para lo que ya tenías, toca la bebida en el ticket de La cuenta.</p>${a === act ? '<button class="boton" data-poner>¿En qué bar estás?</button>' : ''}` :
     `<div class="fila">${orden.slice(0, 20).map(g => `<button class="ficha-op" data-sitio="${l.indexOf(g)}">${esc(g.s || 'Sin nombre')} <em>${g.ts.length}</em></button>`).join('')}</div>`;
   if (!mapa) {
     mapa = crearMapa('lienzo'); chinchetas = L.layerGroup().addTo(mapa);
@@ -83,9 +101,13 @@ function clavar(l) {
     const m = L.marker(gs[0].p, { icon: chincheta(n, junta ? 'junta' : ''), title: junta ? `${gs.length} sitios` : gs[0].s || 'Sin nombre' }).addTo(chinchetas);
     m.on('click', () => {
       if (junta && mapa.getZoom() < 19) mapa.fitBounds(gs.map(g => g.p), { padding: [60, 60], maxZoom: 19 });
-      else abrirSitio(gs[0]);
+      else if (junta) abrirVarios(gs, l); else abrirSitio(gs[0]);
     });
   }
+}
+// Bares en el mismo punto exacto: ni con todo el zoom se separan
+function abrirVarios(gs, l) {
+  L.popup({ className: 'globo', minWidth: 210, maxWidth: 260 }).setLatLng(gs[0].p).setContent(gs.map(g => `<button class="enlace" style="display:block" data-sitio="${l.indexOf(g)}">${esc(g.s || 'Sin nombre')}, ${pl(g.ts.length, 'apunte', 'apuntes')}</button>`).join('')).openOn(mapa);
 }
 function abrirSitio(g) {
   const r = ranking(g.ts), u = g.ts.at(-1), id = esc(u.id);
@@ -94,53 +116,86 @@ function abrirSitio(g) {
 $('#mapa').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const x = b.dataset;
   if (x.anio) { anioVisto += +x.anio; mapa.closePopup(); pintarMapa(); }
-  if ('activar' in x) activarSitios();
+  if ('poner' in x) abrirDonde();
   if (x.sitio) { const g = sitios(delAnio(anioVisto))[+x.sitio]; if (g) { mapa.setView(g.p, Math.max(mapa.getZoom(), 16), { animate: false }); abrirSitio(g); } }
   if (x.nombrar) { mapa.closePopup(); abrirDonde(x.nombrar); }
 });
 
-/* ---------- Hoja «¿Dónde fue?» ---------- */
+/* ---------- Hoja del sitio: con id corrige un apunte; sin id dice dónde estás ahora ---------- */
 let D, mini;
 function abrirDonde(id) {
-  const t = S.tragos.find(x => x.id === id); if (!t) return;
-  D = { id, p: t.p || null, s: t.s || '', movido: false };
-  const grupo = sitios(S.tragos).find(g => g.ts.includes(t));
-  const conocidos = sitios(S.tragos).filter(g => g.s && g.s !== t.s).sort((a, b) => b.ts.length - a.ts.length).slice(0, 12);
-  D.conocidos = conocidos; D.grupo = grupo ? grupo.ts.map(x => x.id) : [id];
-  $('#donde').innerHTML = `<div class="asa"><h2>¿Dónde fue?</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
-  <input id="sitio-nombre" maxlength="60" placeholder="Bar Manolo, casa de Ana…" value="${esc(D.s)}" autocomplete="off" aria-label="Nombre del sitio">
-  ${conocidos.length ? `<div class="fila">${conocidos.map((g, i) => `<button class="ficha-op" data-conocido="${i}">${esc(g.s)}</button>`).join('')}</div>` : ''}
-  <p class="campo">Toca el mapa para colocarlo</p><div id="mini"></div>
-  <button class="enlace" data-aqui>Estoy ahí ahora mismo</button><p id="nota-sitio" role="status"></p>
-  <div class="acciones" style="margin-top:6px"><button class="boton" data-guardar>${D.grupo.length > 1 ? `Guardar para las ${D.grupo.length} de este sitio` : 'Guardar'}</button>${t.p || t.s ? '<button class="enlace" data-quitar-sitio>Quitar el sitio de esta bebida</button>' : ''}</div>`;
+  const t = id ? S.tragos.find(x => x.id === id) : dondeEstas() || {}; if (!t) return;
+  const todos = sitios(S.tragos), grupo = id && todos.find(g => g.ts.includes(t));
+  D = { id, p: t.p || null, s: t.s || '', movido: false, hecho: t.s || '', res: null, grupo: grupo ? grupo.ts.map(x => x.id) : [id],
+    conocidos: todos.filter(g => g.s && g.s !== t.s).sort((a, b) => b.ts.at(-1).t - a.ts.at(-1).t) };
+  $('#donde').innerHTML = `<div class="asa"><h2>${id ? '¿Dónde fue?' : '¿En qué bar estás?'}</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
+  <input id="sitio-nombre" type="search" maxlength="60" placeholder="Bar, calle o ciudad" value="${esc(D.s)}" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="Nombre del sitio">
+  <div id="conocidos"></div><div id="hallados" aria-live="polite"></div>
+  <div id="mini"></div><p class="ley">Si no aparece, toca el mapa para colocarlo. Al buscar se envía solo lo que escribes al buscador de OpenStreetMap y, si hace falta, al de Photon.</p>
+  <div class="acciones" style="margin-top:10px"><button class="boton" data-seguir></button><button class="enlace" data-sin-mapa hidden>Guardar solo el nombre, sin mapa</button>${t.p || t.s ? `<button class="enlace" data-quitar-sitio>${id ? 'Quitar el sitio de esta bebida' : 'Ya no estoy ahí'}</button>` : ''}</div>`;
   $('#donde').showModal();
-  mini?.m.remove();
-  mini = { m: crearMapa('mini') };
+  mini?.m.remove(); mini = { m: crearMapa('mini') };
   const ult = [...S.tragos].reverse().find(x => x.p);
-  if (D.p || ult) mini.m.setView(D.p || ult.p, D.p ? 16 : 13, { animate: false });
-  marcar(D.p);
-  mini.m.on('click', e => { D.movido = true; marcar([+e.latlng.lat.toFixed(5), +e.latlng.wrap().lng.toFixed(5)]); });
+  if (D.p || ult) mini.m.setView(D.p || ult.p, D.p ? 16 : 12, { animate: false });
+  marcar(D.p); pintarDonde();
+  mini.m.on('click', e => { D.movido = true; D.hecho = $('#sitio-nombre').value.trim(); marcar([+e.latlng.lat.toFixed(5), +e.latlng.wrap().lng.toFixed(5)]); pintarDonde(); });
 }
 function marcar(p) {
   D.p = p; mini.c?.remove(); mini.c = null;
   if (p) mini.c = L.marker(p, { icon: chincheta(0) }).addTo(mini.m);
 }
-$('#donde').addEventListener('click', async e => {
-  const b = e.target.closest('button'); if (!b) return; const x = b.dataset;
-  if (x.conocido) { const g = D.conocidos[+x.conocido]; $('#sitio-nombre').value = g.s; D.movido = true; marcar(g.p); mini.m.setView(g.p, 16, { animate: false }); }
-  if ('aqui' in x) {
-    $('#nota-sitio').textContent = 'Buscándote…'; const d = D;
-    try { const p = await dondeEstoy(); if (D !== d || !$('#donde').open) return; D.movido = true; marcar(p); mini.m.setView(p, 16, { animate: false }); $('#nota-sitio').textContent = ''; }
-    catch (er) { const n = $('#nota-sitio'); if (n) n.textContent = er.code === 1 ? FALLO_GPS : 'No te encuentro. Toca el mapa.'; }
-  }
-  if ('guardar' in x || 'quitarSitio' in x) {
-    const antes = S.tragos.map(t => ({ ...t })), quita = 'quitarSitio' in x, s = $('#sitio-nombre').value.trim();
+// D.hecho es el texto ya resuelto: si cambia, el botón vuelve a ser Buscar
+function pintarDonde() {
+  const s = $('#sitio-nombre').value.trim(), q = llano(s), falta = s && s !== D.hecho, b = $('#donde [data-seguir]');
+  const c = D.conocidos.map((g, i) => [g, i]).filter(([g]) => !falta || llano(g.s).includes(q)).slice(0, 10);
+  $('#conocidos').innerHTML = c.length && !D.res ? `<div class="fila">${c.map(([g, i]) => `<button class="ficha-op" data-conocido="${i}">${esc(g.s)}</button>`).join('')}</div>` : '';
+  $('#hallados').innerHTML = D.buscando ? '<p class="ley">Buscando…</p>' : D.fallo ? `<p class="ley">${D.fallo}</p>` : D.res ? D.res.map((r, i) => `<button class="hallado" data-hallado="${i}" aria-pressed="${D.p === r.p}"><b>${esc(r.n)}</b><small>${esc(r.det)}</small></button>`).join('') : '';
+  b.disabled = !!D.buscando || (!s && !D.p);
+  b.textContent = falta ? 'Buscar' : D.id ? D.grupo.length > 1 ? `Guardar para las ${D.grupo.length} de este sitio` : 'Guardar' : 'Estoy aquí';
+  $('#donde [data-sin-mapa]').hidden = !s || !!D.p || !!D.buscando || !(D.res || D.fallo);
+}
+async function reconocer() {
+  const s = $('#sitio-nombre').value.trim(), d = D; if (!s || d.buscando) return;
+  d.buscando = true; d.fallo = ''; d.res = null; pintarDonde();
+  let r = null;
+  try { r = await buscarSitio(s); } catch { r = null; }
+  if (D !== d || !$('#donde').open) return;
+  d.buscando = false;
+  if ($('#sitio-nombre').value.trim() !== s) { pintarDonde(); return; }
+  if (!r) d.fallo = 'No llego al buscador. Prueba otra vez, toca el mapa o guarda solo el nombre.';
+  else if (!r.length) d.fallo = 'No lo encuentro. Añade la ciudad, por ejemplo «Bar Manolo Sevilla», o toca el mapa.';
+  else { $('#sitio-nombre').value = d.hecho = r[0].n; d.res = r; d.movido = true; marcar(r[0].p); mini.m.setView(r[0].p, 16, { animate: false }); }
+  pintarDonde();
+}
+$('#donde').addEventListener('input', e => { if (e.target.id === 'sitio-nombre') { D.res = null; D.fallo = ''; pintarDonde(); } });
+$('#donde').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'sitio-nombre') { e.preventDefault(); e.target.blur(); if (e.target.value.trim() !== D.hecho) reconocer(); } });
+$('#donde').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const x = b.dataset, inp = $('#sitio-nombre');
+  const poner = (s, p) => { inp.value = s; D.hecho = s; D.movido = true; marcar(p); mini.m.setView(p, 16, { animate: false }); pintarDonde(); };
+  if (x.conocido) { const g = D.conocidos[+x.conocido]; poner(g.s, g.p); }
+  if (x.hallado) { const r = D.res[+x.hallado]; poner(r.n, r.p); }
+  if ('seguir' in x) { const s = inp.value.trim(); if (s && s !== D.hecho) reconocer(); else guardarSitio(s); }
+  if ('sinMapa' in x) guardarSitio(inp.value.trim());
+  if ('quitarSitio' in x) guardarSitio(null);
+});
+function guardarSitio(s) {
+  const antes = S.tragos.map(t => ({ ...t })), aquiAntes = S.aqui, quita = s === null;
+  let msg;
+  if (!D.id) {
+    S.aqui = quita ? null : { s, p: D.p, t: Date.now() };
+    // Lo apuntado hace un rato sin sitio también era de aquí
+    const n = quita ? [] : S.tragos.filter(t => !t.p && !t.s && Date.now() - t.t < 2 * 36e5 && t.t <= Date.now() && diaDe(t.t) === diaDe(Date.now()));
+    for (const t of n) { if (s) t.s = s; if (D.p) t.p = D.p; }
+    msg = quita ? 'Vale, ya no estás ahí.' : n.length ? `Hecho. Y ${n.length === 1 ? 'la última también' : `las ${n.length} últimas también`}.` : 'Hecho. Lo que apuntes ahora sale aquí.';
+  } else {
     for (const t of S.tragos) {
       if (quita ? t.id !== D.id : !D.grupo.includes(t.id)) continue;
       if (quita) { delete t.p; delete t.s; continue; }
       if (s) t.s = s; else delete t.s;
       if (D.p && (D.movido || !t.p)) t.p = D.p;
     }
-    guardar(); $('#donde').close(); pintar(); avisar(quita ? 'Sitio quitado.' : 'Sitio apuntado.', () => { S.tragos = antes; });
+    msg = quita ? 'Sitio quitado.' : 'Sitio apuntado.';
   }
-});
+  guardar(); $('#donde').close(); pintar(); avisar(msg, () => { S.tragos = antes; S.aqui = aquiAntes; });
+}
+$('#aqui').addEventListener('click', () => abrirDonde());

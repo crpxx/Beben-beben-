@@ -8,7 +8,7 @@ Contador de cervezas, cubatas y tintos del año. Web estática, sin compilación
 
 **Publicar:** GitHub Pages desde la rama `main`, carpeta raíz. En cada cambio hay que subir el número de `CACHE` en `sw.js`: así los móviles que ya la tienen se actualizan solos sin perder sus apuntes.
 
-**Privacidad:** bebidas y sitios se guardan solo en cada móvil. El fondo del mapa se descarga de OpenStreetMap, que recibe la zona que se está mirando, nunca los apuntes.
+**Privacidad:** bebidas y sitios se guardan solo en cada móvil. El fondo del mapa se descarga de OpenStreetMap, que recibe la zona que se está mirando, nunca los apuntes. La app no usa la ubicación del móvil: el sitio se escribe a mano y, al pulsar Buscar, ese texto (y nada más) va al buscador [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) de OpenStreetMap y, si falla o no encuentra nada, a [Photon](https://photon.komoot.io). Ambos son gratuitos y para uso ocasional: Nominatim prohíbe buscar en cada tecla y limita a una consulta por segundo entre todos los usuarios de la app.
 
 Las ilustraciones son propias y no usan logotipos. Las marcas pertenecen a sus dueños.
 
