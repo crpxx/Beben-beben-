@@ -216,5 +216,5 @@ input:focus-visible{outline-offset:-3px}
 #puerta{width:100%;max-width:none;height:100dvh;max-height:none;border-radius:0;margin:0;padding:env(safe-area-inset-top) max(24px,calc(50% - 200px)) calc(env(safe-area-inset-bottom) + 24px);overflow-y:auto}
 #puerta .vacio p{margin-top:10px;text-wrap:balance}#puerta input{text-align:center;margin-bottom:12px}
 #portero{min-height:1.4em;margin-top:14px;text-align:center;font-weight:600}.pista{margin-top:20px;text-align:center;color:var(--suave);font-size:15px;text-wrap:pretty}
-#mando{margin-top:-2px}.botones{display:flex;gap:8px;flex:none}#gente h3{font:800 19px/1 Sofia,sans-serif;margin-top:26px}#gente .ajuste b{overflow-wrap:anywhere}
+.botones{display:flex;gap:8px;flex:none}#gente h3{font:800 19px/1 Sofia,sans-serif;margin-top:26px}#gente .ajuste b{overflow-wrap:anywhere}
 #timbre{width:100%;min-height:48px;margin-bottom:14px;padding:0 16px;border-radius:16px;background:var(--logo);color:#fff;font:800 18px/1.1 Sofia,sans-serif;overflow-wrap:anywhere}

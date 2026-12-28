@@ -1,6 +1,5 @@
 -- Lista de quién puede usar la app. Se ejecuta una vez en el proyecto de Supabase.
--- Aquí no hay ningún secreto: el código de quien manda se guarda aparte, solo como huella (ver el final).
--- Las tablas están cerradas: desde la app solo se llega a ellas por las cuatro funciones del final, abiertas a «anon», que comprueban quién pregunta.
+-- Las tablas están cerradas: desde la app solo se llega a ellas por las tres funciones del final, abiertas a «anon», que comprueban quién pregunta.
 
 create table public.personas (
   id uuid primary key default gen_random_uuid(),
@@ -10,10 +9,8 @@ create table public.personas (
   jefe boolean not null default false,
   pedido timestamptz not null default now()
 );
-create table public.mando (uno boolean primary key default true check (uno), huella bytea not null);
 alter table public.personas enable row level security;
-alter table public.mando enable row level security;
-revoke all on public.personas, public.mando from public, anon, authenticated;
+revoke all on public.personas from public, anon, authenticated;
 
 create function public.acceso_llave(secreto text) returns bytea language plpgsql immutable set search_path = '' as $$
 begin
@@ -49,14 +46,6 @@ begin
   return public.acceso_estado(secreto);
 end $$;
 
-create function public.acceso_mandar(secreto text, nombre text, codigo text) returns json language plpgsql security definer set search_path = '' as $$
-begin
-  if not exists (select 1 from public.mando m where m.huella = sha256(convert_to(coalesce(codigo, ''), 'UTF8'))) then raise exception 'codigo'; end if;
-  insert into public.personas as p (nombre, llave, estado, jefe) values (public.acceso_nombre(acceso_mandar.nombre), public.acceso_llave(secreto), 'dentro', true)
-    on conflict (llave) do update set nombre = excluded.nombre, estado = 'dentro', jefe = true;
-  return public.acceso_estado(secreto);
-end $$;
-
 -- La lista entera, y de paso cambiarla. que: 'mirar', 'dentro', 'fuera' u 'olvidar'
 create function public.acceso_lista(secreto text, que text default 'mirar', quien uuid default null) returns json language plpgsql security definer set search_path = '' as $$
 begin
@@ -69,8 +58,8 @@ begin
   return (select coalesce(json_agg(json_build_object('id', p.id, 'nombre', p.nombre, 'estado', p.estado, 'jefe', p.jefe, 'pedido', p.pedido, 'yo', p.llave = public.acceso_llave(secreto)) order by p.pedido), '[]') from public.personas p);
 end $$;
 
-revoke execute on function public.acceso_llave(text), public.acceso_nombre(text), public.acceso_estado(text), public.acceso_pedir(text, text), public.acceso_mandar(text, text, text), public.acceso_lista(text, text, uuid) from public, anon, authenticated;
-grant execute on function public.acceso_estado(text), public.acceso_pedir(text, text), public.acceso_mandar(text, text, text), public.acceso_lista(text, text, uuid) to anon;
+revoke execute on function public.acceso_llave(text), public.acceso_nombre(text), public.acceso_estado(text), public.acceso_pedir(text, text), public.acceso_lista(text, text, uuid) from public, anon, authenticated;
+grant execute on function public.acceso_estado(text), public.acceso_pedir(text, text), public.acceso_lista(text, text, uuid) to anon;
 
--- Código de quien manda: largo y al azar, sin escribirlo en el repositorio. Vale también para recuperar el mando desde otro móvil.
--- insert into public.mando (huella) values (sha256(convert_to('EL-CODIGO', 'UTF8'))) on conflict (uno) do update set huella = excluded.huella;
+-- Quien manda: que pida entrar desde su móvil y después darle el mando a mano, comprobando antes que la fila es la suya.
+-- update public.personas set estado = 'dentro', jefe = true where id = '…';

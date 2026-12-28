@@ -6,11 +6,10 @@ const raiz = path.resolve(process.argv[2] || path.join(__dirname, '..')), CLAVE 
 const TIPO = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webmanifest: 'application/manifest+json', png: 'image/png', woff2: 'font/woff2' };
 const [parte, partes] = (process.argv[3] || '1/1').split('/').map(Number); let turno = 0;
 // La lista de quién entra, de mentira: hace lo mismo que herramientas/supabase.sql sin tocar la de verdad
-let gente = [], cortado = false; const MANDO = 'codigo-de-prueba', LLAVE = 'a'.repeat(64);
+let gente = [], cortado = false; const LLAVE = 'a'.repeat(64);
 function lista(que, q) {
   const yo = gente.find(p => p.llave === q.secreto), mal = message => ({ status: 400, json: { code: 'P0001', message } }), nueva = mas => gente.push({ id: 'id-' + gente.length + '-' + Date.now(), llave: q.secreto, nombre: q.nombre, estado: 'espera', jefe: false, pedido: '2027-07-01T10:00:00Z', ...mas });
   if (que === 'pedir' && !yo) nueva();
-  if (que === 'mandar') { if (q.codigo !== MANDO) return mal('codigo'); if (yo) Object.assign(yo, { estado: 'dentro', jefe: true }); else nueva({ estado: 'dentro', jefe: true }); }
   if (que === 'lista') {
     if (!yo?.jefe) return mal('permiso'); const p = gente.find(x => x.id === q.quien && x !== yo);
     if (p && q.que === 'olvidar') gente = gente.filter(x => x !== p); else if (p && q.que !== 'mirar') p.estado = q.que;
@@ -88,8 +87,8 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
     cortado = true; await pedirA(ana, 'Ana'); await ana.waitForFunction(() => /No me contestan/.test(document.querySelector('#portero').textContent)); cortado = false;
     await pedirA(ana, '<b>Ana</b>'); await ana.waitForSelector('[data-mira]'); igual('en la puerta, una sola vez', gente.map(g => g.estado), ['espera']);
     await ana.reload(); await ana.waitForSelector('[data-mira]'); await ana.click('[data-mira]'); await ana.waitForFunction(() => /Todavía no/.test(document.querySelector('#portero').textContent));
-    const jefe = await abrir({ pase: false }); await jefe.click('[data-mando]'); await jefe.fill('#mando', 'mal'); await pedirA(jefe, 'Jefa'); await jefe.waitForFunction(() => /no es/.test(document.querySelector('#portero').textContent)); ok('código malo no manda', !gente.some(g => g.jefe));
-    await jefe.fill('#mando', MANDO); await jefe.press('#mando', 'Enter'); await jefe.click('[data-tipicas]'); await jefe.click('[data-no]');
+    const jefe = await abrir({ pase: false }); ok('no se ofrece el mando', !/manda/i.test((await jefe.tx('#puerta')) + (await ana.tx('#puerta')))); await pedirA(jefe, 'Jefa');
+    Object.assign(gente.find(g => g.nombre === 'Jefa'), { estado: 'dentro', jefe: true }); await jefe.click('[data-mira]'); await jefe.click('[data-tipicas]'); await jefe.click('[data-no]');
     igual('el timbre avisa, sin ejecutar el nombre', await jefe.tx('#timbre'), '<b>Ana</b> llama a la puerta');
     await jefe.ir('cuenta'); await jefe.click('[data-gente]'); await jefe.click('[data-que=dentro]'); await jefe.waitForFunction(() => document.querySelector('#timbre').hidden);
     await ana.click('[data-mira]'); await ana.waitForSelector('#hola[open]'); ok('se le abre', !(await puerta(ana))); await ana.click('[data-tipicas]'); await ana.click('[data-no]'); await ana.click('[data-pon=mahou-verde]');
@@ -112,17 +111,6 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
     cortado = false; await p.reload(); ok('y se le pregunta otro día', /Ahora hay lista/.test(await p.tx('#puerta'))); await pedirA(p, 'Eva'); await p.waitForFunction(() => !document.querySelector('#puerta').open); igual('apuntada', gente.map(g => g.nombre), ['Eva']);
     p = await abrir({ pase: false, prep: () => localStorage.setItem('apuntamela-pase', '1') }); ok('vale el código de antes', /Ahora hay lista/.test(await p.tx('#puerta')));
     p = await abrir({ pase: false, crudo: '{roto' }); ok('datos dañados cuentan como de antes', /Ahora hay lista/.test(await p.tx('#puerta')));
-  });
-  await caso('Ponerse al mando más tarde', async () => {
-    const p = await abrir({ pase: false }); await pedirA(p, 'Jefa'); await p.click('#puerta [data-almando]'); await p.click('[data-volver]'); await p.click('#puerta [data-almando]');
-    await p.evaluate(() => revisar()); ok('la espera no borra lo que se escribe', await p.isVisible('#mando'));
-    await p.fill('#mando', 'mal'); await pedirA(p, 'Jefa'); await p.waitForFunction(() => /no es/.test(document.querySelector('#portero').textContent));
-    await p.fill('#mando', MANDO); await p.click('[data-pide]'); await p.waitForSelector('#hola[open]'); igual('desde la puerta', gente.map(g => [g.estado, g.jefe]), [['dentro', true]]);
-    gente = []; const q = await abrir({ pase: false, datos: base(ANIO) }); await pedirA(q, 'Luis'); await q.waitForFunction(() => !document.querySelector('#puerta').open);
-    await q.ir('cuenta'); await q.click('[data-ajustes]'); await q.click('#ajustes [data-almando]'); await q.click('[data-volver]'); ok('volver no echa', !(await puerta(q)));
-    await q.click('#ajustes [data-almando]'); await q.fill('#mando', MANDO); await pedirA(q, 'Luis'); await q.click('[data-gente]'); await q.waitForSelector('#gente .ajuste');
-    igual('desde Ajustes, la misma persona', gente.map(g => [g.estado, g.jefe]), [['dentro', true]]); igual('sin perder apuntes', (await q.est()).tragos.length, ANIO.length);
-    await q.click('#gente .cerrar'); await q.click('[data-ajustes]'); ok('ya no lo ofrece', await q.locator('#ajustes [data-almando]').count() === 0);
   });
   await caso('Apuntar y deshacer', async () => {
     const p = await abrir({ datos: base(), ahora: J });
