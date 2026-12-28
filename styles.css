@@ -38,7 +38,8 @@ h2{font:800 26px/1 Sofia,sans-serif}
 .burbujas i{position:absolute;bottom:-14px;border-radius:50%;background:#fff;opacity:.35;animation:sube linear infinite}
 @keyframes sube{to{transform:translateY(-70dvh)}}
 .mostrador{background:var(--papel);border-radius:24px 24px 0 0;padding:16px 14px 14px}
-.titulo{display:flex;justify-content:space-between;align-items:center;padding:0 4px 10px}
+.titulo{display:flex;gap:14px;align-items:center;padding:0 4px 10px}
+#agua{margin-left:auto}
 .agua{color:var(--agua);font-weight:700;font-size:15px;min-height:44px;padding:0 14px;margin:-8px 0;border-radius:22px;border:2px solid}
 .agua.pide{animation:late 1s 3}@keyframes late{50%{background:var(--agua);color:var(--papel)}}
 .rejilla{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -53,7 +54,7 @@ h2{font:800 26px/1 Sofia,sans-serif}
 .otra{background:var(--rojo);color:#fff;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:130px;font:800 21px/1 Sofia,sans-serif}
 .otra svg{width:38px;height:38px}
 nav{display:flex;background:var(--papel);border-top:1.500px solid var(--raya);padding-bottom:max(env(safe-area-inset-bottom) - 10px,0px)}
-nav button{flex:1;min-height:52px;font:700 18px/1 Sofia,sans-serif;color:var(--suave);position:relative}
+nav button{flex:1;white-space:nowrap;min-height:52px;font:700 18px/1 Sofia,sans-serif;color:var(--suave);position:relative}
 nav button[aria-current]{color:var(--rojo)}
 nav button[aria-current]::before{content:"";position:absolute;top:-1.500px;left:26%;right:26%;height:4px;border-radius:0 0 4px 4px;background:currentColor}
 
@@ -92,6 +93,31 @@ input::placeholder{color:var(--suave);opacity:1}
 .pie{display:flex;gap:12px;margin-top:10px}
 .paso{display:flex;align-items:center;background:var(--plato);border-radius:18px;font:800 22px/1 Sofia,sans-serif}
 .paso button{width:46px;height:56px;font-size:26px}.paso span{min-width:24px;text-align:center}
+
+/* Elegir las tuyas */
+.trago.si{box-shadow:0 0 0 3px var(--rojo);position:relative}
+.trago.si::after{content:"✓";position:absolute;top:7px;right:7px;width:26px;height:26px;border-radius:50%;background:var(--rojo);color:#fff;font-weight:800;font-size:15px;display:grid;place-items:center}
+#lista{padding-inline:3px;margin-inline:-3px}
+#eleccion{padding:10px 0 calc(env(safe-area-inset-bottom) + 12px)}.boton:disabled{opacity:.6}
+
+/* El mapa */
+#mapa{display:flex;flex-direction:column;overflow:hidden}
+#mapa-cab{padding:calc(env(safe-area-inset-top) + 14px) 18px 0}
+#lienzo{flex:1;isolation:isolate}
+#mapa-pie{padding:0 18px}#mapa-pie p{padding:14px 0;color:var(--suave);font-size:15px}#mapa-pie p b{display:block;color:var(--tinta);font:800 22px/1.2 Sofia,sans-serif}#mapa-pie .boton{margin-bottom:14px}
+#mini{height:min(230px,30dvh);border-radius:18px;margin-top:8px;isolation:isolate}
+.leaflet-container{background:var(--plato);font:500 13px/1.35 Figtree,sans-serif}
+.leaflet-container .leaflet-control-attribution{font-size:11px;background:#fffc;color:#333}.leaflet-control-attribution a{color:#0F5E86}
+@media(prefers-color-scheme:dark){.leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) sepia(.35) brightness(.85)}}
+.chincheta{background:#C8102E;border:3px solid #FFFAEC;border-radius:50%;box-shadow:0 2px 7px #0006;display:grid;place-items:center;color:#fff;font:800 18px/1 Sofia,sans-serif}
+.chincheta.junta{background:#2B1206}
+.globo .leaflet-popup-content-wrapper,.globo .leaflet-popup-tip{background:var(--papel);color:var(--tinta)}
+.globo .leaflet-popup-content-wrapper{border-radius:18px}.globo .leaflet-popup-content{margin:12px 14px 4px}
+.globo-in{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center;padding-right:10px}.globo-in svg{height:72px;width:44px}.globo-in b{font:800 19px/1.1 Sofia,sans-serif}.globo .globo-in p{margin:4px 0}.globo-in small{color:var(--suave)}
+.globo .enlace{font-size:15px}
+input:focus-visible{outline-offset:-3px}
+.linea .que{text-align:left;font-weight:500;color:inherit;height:auto;padding:8px 0;min-height:44px}.que u{text-underline-offset:2px}
+#nota-sitio{font-size:14px;color:var(--suave)}
 
 /* La cuenta */
 #cuenta,#medallas{padding:calc(env(safe-area-inset-top) + 14px) 18px 30px}

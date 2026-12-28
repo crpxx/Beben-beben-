@@ -14,6 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="leaflet/leaflet.css">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -25,29 +26,37 @@
     <div class="hoy"><div id="palotes"></div><p id="resumen"></p></div>
   </section>
   <section class="mostrador">
-    <div class="titulo"><h2>Las de siempre</h2><button id="agua" class="agua" aria-label="Apuntar un vaso de agua">Agua <b id="aguas">0</b></button></div>
+    <div class="titulo"><h2>Las de siempre</h2><button id="elegir" class="enlace">Cambiar</button><button id="agua" class="agua" aria-label="Apuntar un vaso de agua">Agua <b id="aguas">0</b></button></div>
     <div id="siempre" class="rejilla"></div>
   </section>
 </main>
 <main id="cuenta" class="vista" hidden></main>
+<main id="mapa" class="vista" hidden><div id="mapa-cab" class="cab"></div><div id="lienzo"></div><div id="mapa-pie"></div></main>
 <main id="medallas" class="vista" hidden></main>
 <nav>
   <button data-ir="barra">La barra</button>
   <button data-ir="cuenta">La cuenta</button>
+  <button data-ir="mapa">El mapa</button>
   <button data-ir="medallas">Medallas</button>
 </nav>
 <div id="aviso" role="status" hidden><span></span><button>Deshacer</button></div>
 
 <dialog id="carta" class="alta" aria-label="Buscar bebida">
-  <div class="asa"><h2>¿Qué va a ser?</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
+  <div class="asa"><h2 id="carta-titulo">¿Qué va a ser?</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
   <input id="buscar" type="search" placeholder="Busca marca, tipo o sitio" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="Buscar bebida">
   <div id="filtros" class="fila"></div>
   <div id="lista" class="rejilla lista"></div>
+  <div id="eleccion" hidden><button class="boton" data-listo></button></div>
 </dialog>
 <dialog id="ficha" aria-label="Apuntar bebida"></dialog>
+<dialog id="donde" aria-label="Sitio"></dialog>
+<dialog id="hola" aria-label="Bienvenida"></dialog>
 <dialog id="ajustes" class="alta" aria-label="Ajustes"></dialog>
 <script src="catalogo.js"></script>
 <script src="dibujos.js"></script>
+<script src="leaflet/leaflet.js"></script>
 <script src="app.js"></script>
+<script src="mapa.js"></script>
+<script>arrancar()</script>
 </body>
 </html>

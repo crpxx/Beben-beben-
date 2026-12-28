@@ -8,11 +8,22 @@ const azar = a => a[Math.floor(Math.random() * a.length)];
 const pl = (n, uno, varios) => `${num(n)} ${n === 1 ? uno : varios}`;
 
 /* ---------- Estado ---------- */
-const NUEVO = () => ({ v: 1, tragos: [], agua: [], siempre: [...DE_SIEMPRE], formato: {}, mezcla: {}, propias: [], tope: 0, desde: Date.now(), copia: 0 });
+const NUEVO = () => ({ v: 1, tragos: [], agua: [], siempre: [...DE_SIEMPRE], formato: {}, mezcla: {}, propias: [], tope: 0, desde: Date.now(), copia: 0, donde: false, paso: 0 });
 let S = cargar();
 function cargar() {
-  try { const o = JSON.parse(localStorage.getItem(CLAVE)); if (valido(o)) return { ...NUEVO(), ...o }; } catch {}
+  try { const o = JSON.parse(localStorage.getItem(CLAVE)); if (valido(o)) return normal(o); } catch {}
   return window.APUNTAMELA_PREVIA ? { ...NUEVO(), ...window.APUNTAMELA_PREVIA() } : NUEVO();
+}
+// Completa datos de versiones anteriores sin tocar los apuntes. paso: 0 = nuevo, 1 = ya tiene bebidas elegidas, 2 = todo preguntado
+function normal(o) {
+  const r = { ...NUEVO(), ...o }; if (o.paso === undefined) r.paso = o.tragos.length ? 1 : 0;
+  r.tragos = o.tragos.map((t, i) => {
+    const { p, s, ...x } = t; x.id = String(t.id || 'r' + i);
+    if (Array.isArray(p) && p.length === 2 && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180 && p.every(Number.isFinite)) x.p = p;
+    if (typeof s === 'string' && s) x.s = s.slice(0, 60);
+    return x;
+  });
+  return r;
 }
 // Solo se aceptan datos con la forma esperada (también al restaurar una copia)
 function valido(o) {
@@ -80,6 +91,7 @@ function apuntar(d, { f, cl, m, n = 1, t = Date.now() }) {
   pintar();
   const b = $('.birra'); b.classList.remove('brinda'); void b.offsetWidth; b.classList.add('brinda');
   avisar(msg, () => { S.tragos = S.tragos.filter(x => !ids.includes(x.id)); });
+  if (Date.now() - t < 6e4) ponerSitio(ids);
 }
 let reloj;
 function avisar(msg, deshacer) {
@@ -126,19 +138,27 @@ function pintarBarra() {
 
 /* ---------- La carta ---------- */
 const FILTROS = [['todo', 'Todo'], ['cerveza', 'Cervezas'], ['cubata', 'Cubatas'], ['otra', 'Tintos y más'], ['sin', 'Sin alcohol']];
-let filtro = 'todo';
+let filtro = 'todo', E = null; // E: ids elegidos cuando la carta está en modo «elige las tuyas»
+const MAX = 8;
 const llano = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const ESPANA = /Madrid|Galicia|Granada|Sevilla|Barcelona|Málaga|Zaragoza|Murcia|San Sebastián|Bilbao|Valencia|Gran Canaria|Tenerife|Mallorca|Ibiza|Burgos|Ourense|Jaén|España/;
 const TONOS = { r: 'rubia', t: 'tostada', n: 'negra', w: 'trigo' };
+function abrirCarta(eleccion) {
+  E = eleccion || null; $('#buscar').value = ''; filtro = 'todo';
+  $('#carta-titulo').textContent = E ? 'Elige las tuyas' : '¿Qué va a ser?'; $('#eleccion').hidden = !E;
+  pintarCarta(); $('#carta').showModal(); $('#lista').scrollTop = 0; $('#buscar').blur();
+}
 function pintarCarta() {
+  if (E) { const b = $('#eleccion button'); b.textContent = E.length ? `Listo, ${E.length} de ${MAX}` : 'Toca las que más bebes'; b.disabled = !E.length; }
   $('#filtros').innerHTML = FILTROS.map(([k, n]) => `<button class="ficha-op" data-filtro="${k}" aria-pressed="${filtro === k}">${n}</button>`).join('');
   const q = llano($('#buscar').value.trim()), pal = q.split(/\s+/);
   const r = todas().filter(d => (filtro === 'todo' || (filtro === 'sin' ? d.sin : d.k === filtro)) &&
     (!q || pal.every(p => llano([d.n, d.o, d.k, TONOS[d.tono] || '', d.sin ? 'sin alcohol' : '', d.id].join(' ')).includes(p))));
   const g = {};
+  if (E && !q && filtro === 'todo') g['Para empezar'] = [...new Set([...S.siempre, ...ranking(S.tragos).slice(0, 6).map(x => x.d.id), ...DE_SIEMPRE, 'cruzcampo', 'estrella-damm', 'clara-limon', 'heineken', 'barcelo', 'beefeater', 'vermut-rojo'])].map(bebida);
   for (const d of r) (g[d.propia ? 'De tu cosecha' : d.k === 'cubata' ? d.o : d.k === 'otra' ? 'Tintos y más' : ESPANA.test(d.o) || /^otra-|Mercadona|Lidl/.test(d.id + d.o) ? 'Cervezas de aquí' : 'Cervezas de fuera'] ||= []).push(d);
   const invento = q => `<div class="nada"><p>${r.length ? '¿No está la tuya?' : 'Esa no la tenemos. Ni en el almacén.'}</p>${q ? `<p>Apunta «${esc(q)}» como:</p><div class="fila">${[['cerveza', 'Cerveza'], ['cubata', 'Cubata'], ['otra', 'Otra cosa']].map(([k, n]) => `<button class="ficha-op" data-crear="${k}">${n}</button>`).join('')}</div>` : '<p>Escribe su nombre arriba y la creas en un segundo.</p>'}</div>`;
-  $('#lista').innerHTML = Object.entries(g).map(([n, ds]) => `<h3>${esc(n)}</h3>` + ds.map(d => `<div class="trago"><button class="pon" data-ficha="${esc(d.id)}">${dibuja(d)}<b>${esc(d.n)}</b><small>${esc(d.o)}</small></button></div>`).join('')).join('') + invento($('#buscar').value.trim());
+  $('#lista').innerHTML = Object.entries(g).map(([n, ds]) => `<h3>${esc(n)}</h3>` + ds.map(d => `<div class="trago ${E?.includes(d.id) ? 'si' : ''}"><button class="pon" ${E ? `data-elige="${esc(d.id)}" aria-pressed="${E.includes(d.id)}"` : `data-ficha="${esc(d.id)}"`}>${dibuja(d)}<b>${esc(d.n)}</b><small>${esc(d.o)}</small></button></div>`).join('')).join('') + invento($('#buscar').value.trim());
 }
 
 /* ---------- La ficha ---------- */
@@ -176,7 +196,7 @@ $('#ficha').addEventListener('click', e => {
   else if (x.n) F.n = Math.min(12, Math.max(1, F.n + +x.n));
   else if ('fijar' in x) {
     const i = S.siempre.indexOf(F.d.id);
-    if (i >= 0) S.siempre.splice(i, 1); else if (S.siempre.length >= 8) { b.textContent = 'Ya hay 8. Quita alguna antes.'; return; } else S.siempre.push(F.d.id);
+    if (i >= 0) S.siempre.splice(i, 1); else if (S.siempre.length >= MAX) { b.textContent = 'Ya hay 8. Quita alguna antes.'; return; } else S.siempre.push(F.d.id);
     guardar(); pintarBarra();
   }
   else if ('olvidar' in x) {
@@ -240,7 +260,7 @@ function pintarCuenta() {
   const lineas = ver.map(x => {
     const d = bebida(x.d), f = formatoDe(x), q = diaDe(x.t), n = difDias(q, hoy);
     const cabd = q !== dia ? `<p class="dia">${n === 0 ? 'Hoy' : n === 1 ? 'Ayer' : new Date(q).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</p>` : ''; dia = q;
-    return cabd + `<div class="linea">${dibuja(d, f, x.m)}<div><b>${esc(d.n)}</b><small>${esc(f.n)} ${num(x.cl)} cl${REFRESCOS[x.m] ? ', ' + REFRESCOS[x.m].n.toLowerCase() : ''}</small></div><time>${new Date(x.t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</time><button data-quitar="${esc(x.id)}" aria-label="Borrar ${esc(d.n)}">✕</button></div>`;
+    return cabd + `<div class="linea">${dibuja(d, f, x.m)}<button class="que" data-donde="${esc(x.id)}"><b>${esc(d.n)}</b><small>${esc(f.n)} ${num(x.cl)} cl${REFRESCOS[x.m] ? ', ' + REFRESCOS[x.m].n.toLowerCase() : ''} · <u>${x.s ? esc(x.s) : x.p ? 'Poner nombre al sitio' : 'Poner sitio'}</u></small></button><time>${new Date(x.t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</time><button data-quitar="${esc(x.id)}" aria-label="Borrar ${esc(d.n)}">✕</button></div>`;
   }).join('');
   $('#cuenta').innerHTML = cab + ios + `<div class="litros"><strong>${num(litros, litros < 100 ? 1 : 0)} L</strong><p>${comparar(litros)}<br>${altura(t.length)}</p></div>
   <div class="cifras"><div><b>${num(k('cerveza'))}</b><span>${k('cerveza') === 1 ? 'cerveza' : 'cervezas'}</span></div><div><b>${num(k('cubata'))}</b><span>${k('cubata') === 1 ? 'cubata' : 'cubatas'}</span></div><div><b>${num(k('otra'))}</b><span>tintos y más</span></div>
@@ -249,7 +269,7 @@ function pintarCuenta() {
   <section class="bloque"><h3>Mes a mes</h3><div class="meses">${mes.map((n, i) => `<div><b>${n || ''}</b><i style="height:${mm ? 90 * n / mm : 0}px"></i>${MESES[i][0].toUpperCase()}</div>`).join('')}</div></section>
   <section class="bloque"><h3>Lo tuyo son los ${fuerte}</h3><div class="calor" role="img" aria-label="Calendario del año: ${pl(Object.keys(porDia).length, 'día', 'días')} con algo apuntado">${calor}</div><p class="ley">Cada cuadrito es un día. Cuanto más rojo, más larga la tarde.</p></section>
   <section class="bloque"><h3>El ticket</h3>${lineas}${rec.length > ver.length ? `<button class="enlace" data-todo>Ver ${pl(rec.length, 'apunte', 'apuntes')}</button>` : ''}</section>
-  <div class="acciones"><button class="boton" data-compartir>Compartir mi año</button>${ajustes}</div>`;
+  <div class="acciones"><button class="boton" data-compartir>Compartir mi año en imagen</button><button class="boton flojo" data-csv>Exportar a Excel (.csv)</button>${ajustes}</div>`;
 }
 $('#cuenta').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const x = b.dataset;
@@ -258,6 +278,8 @@ $('#cuenta').addEventListener('click', e => {
   if (x.quitar) { const q = S.tragos.find(t => t.id === x.quitar); S.tragos = S.tragos.filter(t => t !== q); guardar(); pintar(); avisar('Borrada. Aquí no ha pasado nada.', () => { S.tragos.push(q); S.tragos.sort((m, n) => m.t - n.t); }); }
   if ('ajustes' in x) { pintarAjustes(); $('#ajustes').showModal(); }
   if ('compartir' in x) compartir();
+  if ('csv' in x) entregar(hojaCSV(anioVisto));
+  if (x.donde) abrirDonde(x.donde);
 });
 
 /* ---------- Medallas: premian variedad y descanso, nunca beber más en un día ---------- */
@@ -287,6 +309,7 @@ function medallas(a) {
     ['mes', 'Monje de clausura', `Días seguidos sin beber: ${veces(s.mejor, 30)}`, s.mejor >= 30, 'cruz', '#6B4A2B'],
     ['enero', 'Enero seco', 'Enero entero sin alcohol', eneroSeco, 'escudo', '#4C7F99'],
     ['meses', 'Abono anual', `Meses con algo: ${veces(meses.size, 12)}`, meses.size >= 12, 'corona', '#B70F26'],
+    ['ruta', 'De ruta', `Sitios distintos: ${veces(sitios(t).length, 10)}`, sitios(t).length >= 10, 'barco', '#C2581B'],
     ['misterio', 'Valiente', 'Sobrevivir a un garrafón', ds.has('garrafon'), 'estrella8', '#4A4A4A'],
   ].map(([id, n, d, ok, e, c]) => ({ id, n, d, ok, e, c }));
 }
@@ -302,18 +325,25 @@ let seguro = false;
 function pintarAjustes() {
   $('#ajustes').innerHTML = `<div class="asa"><h2>Ajustes</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
   <div class="ajuste"><div><b>Tope semanal</b><small>${S.tope ? 'Te aviso en la barra si te pasas.' : 'Sin tope. Ponlo si quieres vigilarte.'}</small></div><div class="paso"><button data-tope="-1" aria-label="Bajar tope">−</button><span>${S.tope || 'No'}</span><button data-tope="1" aria-label="Subir tope">+</button></div></div>
-  <p style="margin:18px 0 10px">Todo se guarda solo en este móvil. Si borras la app se pierde, así que haz una copia de vez en cuando.${S.copia ? ` Última copia: ${new Date(S.copia).toLocaleDateString('es-ES')}.` : ''}</p>
-  <div class="acciones" style="margin-top:0"><button class="boton" data-copia>Guardar una copia</button><label class="boton flojo" style="display:grid;place-items:center;cursor:pointer">Restaurar una copia<input id="restaurar" type="file" accept=".json,application/json" hidden></label><button class="enlace" data-borrar>${seguro ? 'Pulsa otra vez para borrarlo TODO' : 'Borrar todos mis apuntes'}</button></div><p id="nota" role="status" style="margin-top:12px;font-weight:600"></p>`;
+  <div class="ajuste"><div><b>Guardar dónde bebo</b><small>${S.donde ? 'Activado. Cada bebida se guarda con su sitio.' : 'Desactivado.'}</small></div><button class="ficha-op" data-gps aria-pressed="${S.donde}">${S.donde ? 'Sí' : 'No'}</button></div>
+  <p style="margin:18px 0 10px">Todo se guarda solo en este móvil. Si borras la app se pierde, así que haz una copia de vez en cuando. La copia y el Excel llevan también tus sitios: cuidado a quién se los pasas.${S.copia ? ` Última copia: ${new Date(S.copia).toLocaleDateString('es-ES')}.` : ''}</p>
+  <div class="acciones" style="margin-top:0"><button class="boton" data-copia>Guardar una copia</button><label class="boton flojo" style="display:grid;place-items:center;cursor:pointer">Restaurar una copia<input id="restaurar" type="file" accept=".json,application/json" hidden></label><button class="boton flojo" data-amigos>Pasar la app a alguien</button><button class="enlace" data-borrar>${seguro ? 'Pulsa otra vez para borrarlo TODO' : 'Borrar todos mis apuntes'}</button></div><p id="nota" role="status" style="margin-top:12px;font-weight:600"></p>`;
 }
 const nota = m => { const n = $('#nota'); if (n) n.textContent = m; };
 $('#ajustes').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const x = b.dataset;
   if (x.tope) { S.tope = Math.min(50, Math.max(0, S.tope + +x.tope)); guardar(); pintar(); pintarAjustes(); }
+  if ('gps' in x) { if (S.donde) { S.donde = false; guardar(); } else await activarSitios(); pintarAjustes(); if (S.donde) nota('Hecho. Desde ahora apunto también dónde.'); else if (b.getAttribute('aria-pressed') === 'false') nota(FALLO_GPS); }
+  if ('amigos' in x) {
+    const url = location.origin + location.pathname;
+    try { if (navigator.share) await navigator.share({ title: 'Apúntamela', text: 'Apúntate las cañas del año. Ábrelo en Safari y añádelo a la pantalla de inicio.', url }); else { await navigator.clipboard.writeText(url); nota('Enlace copiado.'); } }
+    catch (er) { if (er.name !== 'AbortError') nota(url); }
+  }
   if ('copia' in x) {
     const f = new File([JSON.stringify(S)], `apuntamela-${fechaLocal(Date.now()).slice(0, 10)}.json`, { type: 'application/json' });
     if (await entregar(f)) { S.copia = Date.now(); guardar(); pintarAjustes(); }
   }
-  if ('borrar' in x) { if (!seguro) { seguro = true; pintarAjustes(); return; } const v = S; S = NUEVO(); seguro = false; guardar(); pintar(); $('#ajustes').close(); avisar('Borrón y cuenta nueva.', () => { S = v; }); }
+  if ('borrar' in x) { if (!seguro) { seguro = true; pintarAjustes(); return; } const v = S; S = { ...S, tragos: [], agua: [], desde: Date.now() }; seguro = false; guardar(); pintar(); $('#ajustes').close(); avisar('Borrón y cuenta nueva.', () => { S = v; }); }
 });
 $('#ajustes').addEventListener('close', () => { seguro = false; });
 $('#ajustes').addEventListener('change', async e => {
@@ -321,11 +351,20 @@ $('#ajustes').addEventListener('change', async e => {
   try {
     const o = JSON.parse(await e.target.files[0].text());
     if (!valido(o)) throw 0;
-    const v = S; S = { ...NUEVO(), ...o }; S.tragos.forEach((t, i) => { t.id = String(t.id || 'r' + i); });
+    const v = S; S = normal(o);
     if (!guardar()) { S = v; return; }
     pintar(); $('#ajustes').close(); avisar(`Recuperados ${pl(S.tragos.length, 'apunte', 'apuntes')}.`, () => { S = v; });
   } catch { nota('Ese archivo no es una copia de Apúntamela.'); }
 });
+// CSV para Excel en español: punto y coma, coma decimal y marca UTF-8 para los acentos
+function hojaCSV(a) {
+  // Un texto que empiece por = + - @ se ejecutaría como fórmula en Excel
+  const c = v => { let s = typeof v === 'number' ? String(v).replace('.', ',') : String(v ?? ''); if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const dos = n => String(n).padStart(2, '0'), tipo = { cerveza: 'Cerveza', cubata: 'Cubata', otra: 'Tintos y más' };
+  const filas = delAnio(a).map(t => { const d = bebida(t.d), f = new Date(t.t); return [`${dos(f.getDate())}/${dos(f.getMonth() + 1)}/${f.getFullYear()}`, `${dos(f.getHours())}:${dos(f.getMinutes())}`, tipo[d.k], d.n, d.o, formatoDe(t).n, t.cl, REFRESCOS[t.m]?.n || '', d.sin ? 'Sí' : 'No', t.s || '', t.p?.[0] ?? '', t.p?.[1] ?? '']; });
+  const cab = ['Fecha', 'Hora', 'Tipo', 'Bebida', 'Origen', 'Formato', 'Centilitros', 'Refresco', 'Sin alcohol', 'Sitio', 'Latitud', 'Longitud'];
+  return new File(['\ufeff' + [cab, ...filas].map(r => r.map(c).join(';')).join('\r\n') + '\r\n'], `apuntamela-${a}.csv`, { type: 'text/csv' });
+}
 // Hoja de compartir del iPhone; en ordenador, descarga
 async function entregar(f) {
   if (PREVIA) { avisar('En la vista previa no se puede. En la app instalada, sí.'); nota('En la vista previa no se puede. En la app instalada, sí.'); return false; }
@@ -369,12 +408,12 @@ function prepararTarjeta() { if (delAnio(anioVisto).length) { const p = tarjeta(
 /* ---------- Navegación ---------- */
 let vista = 'barra';
 function ir(v) { vista = v; $$('.vista').forEach(m => { m.hidden = m.id !== v; }); $$('nav button').forEach(b => b.dataset.ir === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); $('#' + v).scrollTop = 0; pintar(); }
-function pintar() { pintarBarra(); if (vista === 'cuenta') { pintarCuenta(); prepararTarjeta(); } if (vista === 'medallas') pintarMedallas(); }
-$('nav').addEventListener('click', e => { const b = e.target.closest('[data-ir]'); if (b) { if (b.dataset.ir === 'cuenta') { anioVisto = anioDe(Date.now()); verTodo = false; } ir(b.dataset.ir); } });
+function pintar() { pintarBarra(); if (vista === 'cuenta') { pintarCuenta(); prepararTarjeta(); } if (vista === 'mapa') pintarMapa(); if (vista === 'medallas') pintarMedallas(); }
+$('nav').addEventListener('click', e => { const b = e.target.closest('[data-ir]'); if (b) { if (b.dataset.ir === 'cuenta' || b.dataset.ir === 'mapa') { anioVisto = anioDe(Date.now()); verTodo = false; } ir(b.dataset.ir); } });
 $('#agua').addEventListener('click', () => { const t = Date.now(); S.agua.push(t); guardar(); pintar(); avisar(azar(['Agüita. Qué madurez.', 'Tu hígado manda un beso.', 'Hidratación nivel camello.']), () => { S.agua = S.agua.filter(x => x !== t); }); });
 $('#siempre').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.id === 'abrir') { $('#buscar').value = ''; filtro = 'todo'; pintarCarta(); $('#carta').showModal(); $('#lista').scrollTop = 0; $('#buscar').blur(); return; }
+  if (b.id === 'abrir') { abrirCarta(); return; }
   if (b.dataset.pon) { const d = bebida(b.dataset.pon), g = elegido(d); apuntar(d, { ...g, m: d.k === 'cubata' ? S.mezcla[d.id] || d.m : '' }); }
   if (b.dataset.ficha) abrirFicha(b.dataset.ficha);
 });
@@ -383,11 +422,40 @@ $('#carta').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const x = b.dataset;
   if (x.filtro) { filtro = x.filtro; pintarCarta(); $('#lista').scrollTop = 0; }
   if (x.ficha) abrirFicha(x.ficha);
-  if (x.crear) { const n = $('#buscar').value.trim().slice(0, 40); if (!n) return; const p = { id: 'p-' + Date.now().toString(36), n, k: x.crear }; S.propias.push(p); guardar(); pintarCarta(); abrirFicha(p.id); }
+  if (x.crear) { const n = $('#buscar').value.trim().slice(0, 40); if (!n) return; const p = { id: 'p-' + Date.now().toString(36), n, k: x.crear }; S.propias.push(p); guardar(); if (E) { if (E.length < MAX) E.push(p.id); $('#buscar').value = ''; pintarCarta(); $('#lista').scrollTop = 0; } else { pintarCarta(); abrirFicha(p.id); } }
+  if (x.elige) { const i = E.indexOf(x.elige), y = $('#lista').scrollTop; if (i >= 0) E.splice(i, 1); else if (E.length < MAX) E.push(x.elige); pintarCarta(); $('#lista').scrollTop = y; if (i < 0 && !E.includes(x.elige)) $('#eleccion button').textContent = `Caben ${MAX}. Quita alguna antes`; }
+  if ('listo' in x && E.length) { S.siempre = E; guardar(); pintar(); $('#carta').close(); }
 });
 $$('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d && e.clientY < d.getBoundingClientRect().top || e.target.closest('.cerrar')) d.close(); }));
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pintar(); });
 $('.burbujas').innerHTML = Array.from({ length: 14 }, (_, i) => { const r = 4 + i * 5 % 9; return `<i style="left:${(i * 37 + 9) % 100}%;width:${r}px;height:${r}px;animation-duration:${5 + i * 3 % 7}s;animation-delay:-${i * 1.7 % 9}s"></i>`; }).join('');
-ir('barra');
-navigator.storage?.persist?.().catch(() => {});
-if (!PREVIA && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+$('#elegir').addEventListener('click', () => abrirCarta([...S.siempre]));
+
+/* ---------- Bienvenida: elegir bebidas y decidir si se guarda el sitio ---------- */
+function bienvenida() {
+  if (S.paso >= 2) return;
+  const h = $('#hola');
+  h.innerHTML = S.paso < 1 ? `<div class="vacio">${dibuja(bebida('mahou-roja'), FORMATOS.jarra)}<h2>¡Hola! Esta es tu barra</h2><p>Elige lo que sueles beber y lo tendrás a un toque. Se puede cambiar cuando quieras.</p></div><div class="acciones" style="margin:0"><button class="boton" data-mias>Elegir mis bebidas</button><button class="boton flojo" data-tipicas>Empezar con las típicas</button></div>`
+    : `<div class="vacio"><svg viewBox="0 0 100 130" aria-hidden="true"><ellipse cx="50" cy="122" rx="20" ry="4" opacity=".15"/><path d="M50 120C30 88 12 70 12 46A38 38 0 0 1 88 46C88 70 70 88 50 120Z" fill="#C8102E"/><circle cx="50" cy="46" r="24" fill="#FFFAEC"/>${emblema('estrella', 50, 46, 16, '#C8102E')}</svg><h2>¿Apunto también dónde?</h2><p>Cada bebida se guarda con el sitio y luego lo ves todo en un mapa. Tus sitios se quedan en este móvil. El iPhone te pedirá permiso.</p></div><div class="acciones" style="margin:0"><button class="boton" data-si>Sí, guardar el sitio</button><button class="boton flojo" data-no>Ahora no</button></div>`;
+  h.showModal();
+}
+$('#hola').addEventListener('click', e => {
+  const x = e.target.closest('button')?.dataset; if (!x) return;
+  if ('mias' in x) { S.paso = 1; guardar(); $('#hola').close('mias'); abrirCarta([]); }
+  if ('si' in x) activarSitios();
+  if ('tipicas' in x || 'si' in x || 'no' in x) $('#hola').close('ok');
+});
+$('#hola').addEventListener('close', () => { if ($('#hola').returnValue !== 'mias') { S.paso++; guardar(); bienvenida(); } $('#hola').returnValue = ''; });
+$('#carta').addEventListener('close', () => { const e = E; E = null; if (e && S.paso === 1) bienvenida(); });
+
+function arrancar() {
+  ir('barra'); bienvenida();
+  navigator.storage?.persist?.().catch(() => {});
+  if (PREVIA || !('serviceWorker' in navigator) || !isSecureContext) return;
+  // Al llegar una versión nueva se recarga sola, salvo que haya algo abierto. Los apuntes no se tocan.
+  const habia = !!navigator.serviceWorker.controller; let pendiente = false;
+  const recargar = () => { if (pendiente && !$$('dialog').some(d => d.open)) location.reload(); };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (habia) { pendiente = true; recargar(); } });
+  $$('dialog').forEach(d => d.addEventListener('close', () => setTimeout(recargar, 400)));
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); })).catch(() => {});
+}
