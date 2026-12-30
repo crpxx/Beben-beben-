@@ -48,7 +48,7 @@
   <button data-ir="mapa">El mapa</button>
   <button data-ir="medallas">Medallas</button>
 </nav>
-<div id="aviso" role="status" hidden><span></span><button>Deshacer</button></div>
+<div id="aviso" role="status" hidden><span></span><button id="a-foto" aria-label="Poner nota y foto" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.500a2 2 0 0 1 2-2h2.500L9 4h6l1.500 2.500H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.800"/></svg></button><button>Deshacer</button></div>
 
 <dialog id="carta" class="alta" aria-label="Buscar bebida">
   <div class="asa"><h2 id="carta-titulo">¿Qué va a ser?</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
@@ -58,6 +58,7 @@
   <div id="eleccion" hidden><button class="boton" data-listo></button></div>
 </dialog>
 <dialog id="ficha" aria-label="Apuntar bebida"></dialog>
+<dialog id="momento" aria-label="Nota y foto"></dialog>
 <dialog id="donde" aria-label="Sitio"></dialog>
 <dialog id="penultima" aria-label="La penúltima, resumen del año"></dialog>
 <dialog id="juego" aria-label="Juego"></dialog>
@@ -74,6 +75,7 @@
 <script src="leaflet/leaflet.js"></script>
 <script src="app.js"></script>
 <script src="mapa.js"></script>
+<script src="momento.js"></script>
 <script src="mundo.js"></script>
 <script src="precios.js"></script>
 <script src="resumen.js"></script>
