@@ -110,7 +110,7 @@ function pantalla(i) {
       return;
     }
     if (Date.now() - t0 > 400 && t0) return; // mantener pulsado = pausa
-    pantalla(W.i + (e.clientX < innerWidth * .3 ? -1 : 1));
+    const i = W.i + (e.clientX < innerWidth * .3 ? -1 : 1); if (W.ps[i]) pantalla(i); // en los extremos no se repinta
   });
   d.addEventListener('keydown', e => { if (e.key === 'ArrowRight') pantalla(W.i + 1); if (e.key === 'ArrowLeft') pantalla(W.i - 1); });
   d.addEventListener('close', () => { if (W?.url) URL.revokeObjectURL(W.url); W = null; d.innerHTML = ''; pintar(); });
