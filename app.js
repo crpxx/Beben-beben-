@@ -165,7 +165,7 @@ const palotes = n => {
 function pintarBarra() {
   const ahora = Date.now(), a = anioDe(ahora), t = delAnio(a), hoy = S.tragos.filter(x => diaDe(x.t) === diaDe(ahora));
   const sem = S.tragos.filter(x => x.t >= lunes(ahora) && lunes(x.t) === lunes(ahora)).length;
-  $('#anio').textContent = a; $('#total').textContent = num(t.length); $('#frase').textContent = frase(t.length, a);
+  $('#anio').textContent = a; $('#total').textContent = num(t.length); $('#frase').textContent = vestido().frase || frase(t.length, a);
   $('#palotes').innerHTML = palotes(hoy.length);
   // El tope vigila el alcohol: las 0,0 no cuentan
   const mojadas = S.tragos.filter(x => moja(x) && x.t >= lunes(ahora) && lunes(x.t) === lunes(ahora)).length;
