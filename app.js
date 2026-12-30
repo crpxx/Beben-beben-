@@ -293,7 +293,7 @@ function pintarCuenta() {
   $('#cuenta').innerHTML = cabCuenta('La cuenta') + ios + (t.length ? `<div class="litros cifras"><div><strong>${num(litros, litros < 100 ? 1 : 0)}</strong><span>litros</span></div>${cifra(k('cerveza'), 'cerveza', 'cervezas')}${cifra(k('cubata'), 'cubata', 'cubatas')}${cifra(k('otra'), 'tintos y más', 'tintos y más')}</div>
   ${graficos(a, t)}
   <button class="cartel" data-penultima ${falta > 0 ? 'disabled' : ''}><b>La penúltima</b><span>${falta > 0 ? `Apunta ${falta} más` : `Tu ${a}`}</span></button>` : `<div class="vacio">${dibuja(bebida('mahou-roja'), FORMATOS.cana)}<h2>Aquí no debes nada</h2></div>`)
-  + `<div class="opciones">${t.length ? opcion('data-hoja="historial"', 'Historial', num(t.length)) + opcion('data-hoja="numeros"', 'Estadísticas') + opcion('data-compartir', 'Compartir imagen') + opcion('data-csv', 'Exportar a Excel') : ''}${mandoYo() ? opcion('data-gente', 'Quién entra', enPuerta()) : ''}${opcion('data-ajustes', 'Ajustes y copia de seguridad', atrasada() ? 'Sin subir' : '')}</div>`;
+  + `<div class="opciones">${t.length ? opcion('data-hoja="historial"', 'Historial', num(t.length)) + opcion('data-hoja="numeros"', 'Estadísticas') + opcion('data-compartir', 'Compartir imagen') + opcion('data-csv', 'Exportar a Excel') : ''}${mandoYo() ? opcion('data-gente', 'Quién entra', enPuerta()) : ''}${opcion('data-ajustes', 'Ajustes y copia de seguridad', avisoCopia())}</div>`;
 }
 const nada = () => `<p class="nada">Nada apuntado en ${anioVisto}.</p>`;
 function pintarHistorial() {
@@ -384,9 +384,9 @@ function pintarAjustes() {
   $('#ajustes').innerHTML = `<div class="asa"><h2>Ajustes</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
   <div class="ajuste"><div><b>Tope semanal</b><small>${S.tope ? 'Te aviso en la barra si te pasas.' : 'Sin tope. Ponlo si quieres vigilarte.'}</small></div><div class="paso"><button data-tope="-1" aria-label="Bajar tope">−</button><span>${S.tope || 'No'}</span><button data-tope="1" aria-label="Subir tope">+</button></div></div>
   <div class="ajuste"><div><b>Detectar dónde bebo</b><small>${S.donde ? 'Al apuntar algo en el momento se guarda el sitio solo.' : 'Apagado. Puedes poner el sitio a mano desde el historial.'}</small></div><button class="ficha-op" data-gps aria-pressed="${!!S.donde}">${S.donde ? 'Sí' : 'No'}</button></div>
-  ${PREVIA ? '' : `<div class="ajuste"><div><b>${P?.nube ? 'Guardado en tu usuario' : 'Guardar en mi usuario'}</b><small id="al-dia">${textoNube()}</small></div><button class="ficha-op" data-pin>${P?.nube ? 'Cambiar PIN' : 'Poner PIN'}</button></div>${P?.nube ? '<button class="opcion" data-versiones><b>Volver a un día anterior</b><span></span></button>' : ''}`}
-  <p style="margin:18px 0 10px">Si quieres, guarda también una copia por tu cuenta. La copia y el Excel llevan tus sitios, y la copia, los nombres de los juegos: cuidado a quién se los pasas.${S.copia ? ` Última copia: ${new Date(S.copia).toLocaleDateString('es-ES')}.` : ''}</p>
-  <div class="acciones" style="margin-top:0"><button class="boton" data-copia>Guardar una copia</button><label class="boton flojo" style="display:grid;place-items:center;cursor:pointer">Restaurar una copia<input id="restaurar" type="file" accept=".json,application/json" hidden></label><button class="boton flojo" data-amigos>Pasar la app a alguien</button><button class="enlace" data-borrar>${seguro ? 'Pulsa otra vez para borrarlo TODO' : 'Borrar todos mis apuntes'}</button></div><p id="nota" role="status" style="margin-top:12px;font-weight:600"></p>`;
+  ${PREVIA ? '' : `<div class="ajuste"><div><b>Copia en la nube</b><small id="al-dia">${textoNube()}</small></div><button class="ficha-op" data-nube="${P?.nube ? 'apagar' : 'activar'}" aria-pressed="${!!P?.nube}">${P?.nube ? 'Sí' : 'No'}</button></div>${P?.nube ? opcion('data-versiones', 'Volver a un día anterior') + opcion('data-nube="cambiar"', 'Cambiar el PIN') : P?.jefe ? '' : opcion('data-nube="recuperar"', 'Recuperar mi copia')}`}
+  <p style="margin:18px 0 10px">También puedes guardar la copia tú, en un archivo. Ese archivo y el Excel llevan tus sitios, y el archivo, los nombres de los juegos: cuidado a quién se los pasas.${S.copia ? ` Última copia: ${new Date(S.copia).toLocaleDateString('es-ES')}.` : ''}</p>
+  <div class="acciones" style="margin-top:0"><button class="boton" data-copia>Guardar un archivo</button><label class="boton flojo" style="display:grid;place-items:center;cursor:pointer">Restaurar un archivo<input id="restaurar" type="file" accept=".json,application/json" hidden></label><button class="boton flojo" data-amigos>Pasar la app a alguien</button><button class="enlace" data-borrar>${seguro ? 'Pulsa otra vez para borrarlo TODO' : 'Borrar todos mis apuntes'}</button></div><p id="nota" role="status" style="margin-top:12px;font-weight:600"></p>`;
 }
 const nota = m => { const n = $('#nota'); if (n) n.textContent = m; };
 $('#ajustes').addEventListener('click', async e => {
@@ -402,11 +402,11 @@ $('#ajustes').addEventListener('click', async e => {
     const f = new File([JSON.stringify(S)], `apuntamela-${fechaLocal(Date.now()).slice(0, 10)}.json`, { type: 'application/json' });
     if (await entregar(f)) { S.copia = Date.now(); guardar(); pintarAjustes(); }
   }
-  if ('pin' in x) abrirPin(P.nube ? 'cambiar' : 'nuevo');
+  if (x.nube) abrirClave(x.nube);
   if ('versiones' in x) mirarVersiones();
   if (x.version) volverA(x.version);
   if ('sustituir' in x && porRestaurar) restaurar(porRestaurar);
-  if ('borrar' in x) { if (!seguro) { seguro = true; pintarAjustes(); return; } const v = S; S = { ...S, tragos: [], agua: [], desde: Date.now() }; seguro = false; if (!guardar()) return; try { rescates().forEach(k => localStorage.removeItem(k)); } catch {} pintar(); $('#ajustes').close(); avisar('Borrón y cuenta nueva.', () => { S = v; }); }
+  if ('borrar' in x) { if (!seguro) { seguro = true; pintarAjustes(); if (P?.nube) nota('En tu copia quedarán versiones anteriores. Para borrarlas también, apaga la copia.'); return; } const v = S; S = { ...S, tragos: [], agua: [], desde: Date.now() }; seguro = false; if (!guardar()) return; try { rescates().forEach(k => localStorage.removeItem(k)); } catch {} pintar(); $('#ajustes').close(); avisar('Borrón y cuenta nueva.', () => { S = v; }); }
 });
 $('#ajustes').addEventListener('close', () => { seguro = false; porRestaurar = null; });
 $('#ajustes').addEventListener('change', async e => {
@@ -514,7 +514,7 @@ function bienvenida() {
 }
 function preguntarSitio() {
   if (S.donde !== null || PREVIA) return;
-  $('#hola').innerHTML = `<div class="vacio"><svg viewBox="0 0 100 130" aria-hidden="true"><ellipse cx="50" cy="122" rx="20" ry="4" opacity=".15"/><path d="M50 120C30 88 12 70 12 46A38 38 0 0 1 88 46C88 70 70 88 50 120Z" fill="#C8102E"/><circle cx="50" cy="46" r="24" fill="#FFFAEC"/>${emblema('estrella', 50, 46, 16, '#C8102E')}</svg><h2>¿Detecto dónde bebes?</h2><p>Al apuntar una, guardo el sitio yo solo y luego lo ves en el mapa. El sitio se guarda con tus apuntes. Al abrir un mapa, OpenStreetMap ve qué zona miras, pero no tus apuntes. Si dices que sí, el iPhone te pedirá permiso.</p></div><div class="acciones" style="margin:0"><button class="boton" data-si>Sí, detectar</button><button class="boton flojo" data-no>No, ya lo pongo a mano</button></div>`;
+  $('#hola').innerHTML = `<div class="vacio"><svg viewBox="0 0 100 130" aria-hidden="true"><ellipse cx="50" cy="122" rx="20" ry="4" opacity=".15"/><path d="M50 120C30 88 12 70 12 46A38 38 0 0 1 88 46C88 70 70 88 50 120Z" fill="#C8102E"/><circle cx="50" cy="46" r="24" fill="#FFFAEC"/>${emblema('estrella', 50, 46, 16, '#C8102E')}</svg><h2>¿Detecto dónde bebes?</h2><p>Al apuntar una, guardo el sitio yo solo y luego lo ves en el mapa. El sitio se queda en este móvil, con tus apuntes. Al abrir un mapa, OpenStreetMap ve qué zona miras, pero no tus apuntes. Si dices que sí, el iPhone te pedirá permiso.</p></div><div class="acciones" style="margin:0"><button class="boton" data-si>Sí, detectar</button><button class="boton flojo" data-no>No, ya lo pongo a mano</button></div>`;
   $('#hola').showModal();
 }
 $('#hola').addEventListener('click', e => {

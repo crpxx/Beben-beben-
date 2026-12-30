@@ -1,6 +1,6 @@
 'use strict';
 // Quién puede entrar. La lista está en Supabase (herramientas/supabase.sql) y la lleva quien manda, desde La cuenta → Quién entra. El mando se da en Supabase (columna jefe), nunca desde la app.
-// Cada móvil guarda un secreto al azar que lo une a su usuario. A un móvil nuevo se entra con nombre y PIN. Los apuntes los lleva nube.js.
+// Cada móvil guarda un secreto al azar que lo une a su nombre en la lista. Lo que se bebe no sale de aquí, salvo que se active la copia de nube.js.
 // La clave es la pública de Supabase, hecha para estar a la vista. La secreta (sb_secret_…) no debe escribirse nunca en el repositorio.
 // Frena de verdad la lista, pero no el programa: el código de la app es público y quien sepa puede abrir una copia vacía.
 const SERVIDOR = { url: 'https://ztzxjxhannuwkkginyqv.supabase.co', clave: 'sb_publishable_h8V2Cju-dnOoeNLNm65Fag_BWq6DHYA' };
@@ -24,7 +24,10 @@ const ESTADOS = ['espera', 'dentro', 'fuera', 'nada'];
 function apuntarEstado(o) {
   if (!o || !ESTADOS.includes(o.estado)) return false;
   esperan = o.jefe && Array.isArray(o.esperan) ? o.esperan.map(String) : [];
-  sellar({ estado: o.estado, jefe: !!o.jefe, ...(o.nombre && { nombre: String(o.nombre), pin: o.pin === true }), ...(o.estado === 'nada' || o.estado === 'fuera' ? { antes: false, vieja: false } : {}) });
+  sellar({ estado: o.estado, jefe: !!o.jefe, ...(o.nombre && { nombre: String(o.nombre), pin: o.pin === true }),
+    ...(o.copia === false && { nube: false }), // la ha apagado desde otro móvil
+    ...(o.estado === 'nada' || o.estado === 'fuera' ? { antes: false, vieja: false } : {}) });
+  if (o.copia === false) try { localStorage.removeItem(NUBE); } catch {}
   pintarTimbre(); return true;
 }
 const puede = () => !!P && (P.estado === 'dentro' || P.estado === 'espera' && P.antes === true);
@@ -36,13 +39,13 @@ function revisar() {
   return mirando ||= pedirle('estado', { secreto: s }).then(({ r }) => { if (P.secreto === s && apuntarEstado(r)) decidir(); }).finally(() => { mirando = null; });
 }
 function decidir() {
-  if (puede()) { if ($('#puerta').open) { abierta = false; $('#puerta').close(); } if (!entrado) { entrado = true; echar(); } if (Date.now() - miradaNube > 6e4) sincronizar(); ofrecerPin(); }
-  else if (P?.estado === 'espera' && cambiando) return;
-  else pintarPuerta(P?.estado === 'espera' ? 'espera' : P?.estado === 'fuera' ? 'fuera' : 'pedir');
+  if (puede()) { if ($('#puerta').open) { abierta = false; $('#puerta').close(); } if (!entrado) { entrado = true; echar(); } if (Date.now() - miradaNube > 6e4) sincronizar(); recordar(); }
+  else if (abierta && pantallaPuerta === 'recuperar') return;
+  else pintarPuerta(P?.estado === 'espera' ? 'espera' : P?.estado === 'fuera' ? 'fuera' : P?.nube ? 'recuperar' : 'pedir');
 }
 
 /* ---------- La puerta ---------- */
-let abierta = false, pantallaPuerta = '', cambiando = false; // cambiando: espera con un nombre y quiere probar con otro
+let abierta = false, pantallaPuerta = '';
 function pintarPuerta(cual, veterano = false) {
   const d = $('#puerta');
   if (abierta && pantallaPuerta === cual) return;
@@ -50,43 +53,49 @@ function pintarPuerta(cual, veterano = false) {
   const icono = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
   const cara = (t, p) => `<div class="vacio">${dibuja(bebida('mahou-roja'), FORMATOS.jarra)}<h2>${t}</h2><p>${p}</p></div>`;
   const copia = S.tragos.length ? '<button class="boton flojo" data-llevar>Llevarme una copia de lo mío</button>' : '';
-  const form = `<input id="quien" type="text" placeholder="Tu nombre" aria-label="Tu nombre" aria-describedby="portero" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="30" value="${esc(P?.nombre || '')}">${campoPin}`;
+  const tengo = '<button class="enlace otro" data-tengo>Recuperar mi copia</button>';
   d.innerHTML = cual === 'pedir'
-    ? cara(veterano ? 'Ahora hay lista' : 'Esta barra es privada', veterano ? 'Pon tu nombre y elige un PIN. Lo tuyo sigue aquí y puedes seguir usando la app mientras te confirman.' : 'Si ya tienes usuario, pon tu nombre y tu PIN, y vuelve todo lo tuyo. Si no, elígelos ahora y pregunto si puedes pasar.') + form
-      + `<button class="boton" data-pide>${veterano ? 'Apuntarme' : 'Entrar'}</button><p id="portero" role="status"></p>`
+    ? cara(veterano ? 'Ahora hay lista' : 'Esta barra es privada', veterano ? 'Dime quién eres para apuntarte. Lo tuyo sigue aquí y puedes seguir usando la app mientras te confirman.' : 'Dime quién eres y pregunto si puedes pasar.') + campoNombre('quien')
+      + `<button class="boton" data-pide>${veterano ? 'Apuntarme' : 'Pedir entrar'}</button>${tengo}<p id="portero" role="status"></p>`
       + (icono && !veterano ? '<p class="pista">Ponla antes en la pantalla de inicio: en Safari, Compartir y «Añadir a pantalla de inicio». Entra desde el icono, que va por separado.</p>' : '')
-      + `<p class="pista">${LETRA}</p>${copia && `<div class="acciones">${copia}</div>`}`
+      + `<p class="pista">Tu nombre lo verá quien lleva la lista. Lo que bebas se queda en este móvil.</p>${copia && `<div class="acciones">${copia}</div>`}`
+    : cual === 'recuperar'
+    ? cara('Recuperar mi copia', 'Pon el nombre y el PIN con los que activaste la copia en la nube.') + campoNombre('quien') + campoPin + '<button class="boton" data-recupera>Recuperar</button><button class="enlace otro" data-vuelve>Volver</button><p id="portero" role="status"></p>'
     : cual === 'espera'
-    ? cara('Estás en la puerta', 'Avisa a quien te pasó la app para que te deje entrar. En cuanto lo haga, esto se abre solo.') + `<button class="boton flojo" data-mira>Mirar otra vez</button><button class="enlace otro" data-otro>Entrar con otro nombre</button><p id="portero" role="status"></p>`
+    ? cara('Estás en la puerta', 'Avisa a quien te pasó la app para que te deje entrar. En cuanto lo haga, esto se abre solo.') + `<button class="boton flojo" data-mira>Mirar otra vez</button>${tengo}<p id="portero" role="status"></p>`
     : cara('Hoy no puedes pasar', 'Quien lleva la lista ha cerrado tu acceso. Si es un error, díselo.') + `<div class="acciones">${copia}<button class="boton flojo" data-mira>Mirar otra vez</button></div><p id="portero" role="status"></p>`;
   d.dataset.veterano = veterano ? 1 : '';
   if (!abierta) { abierta = true; d.showModal(); }
 }
 const portero = m => { const p = $('#portero'); if (p) p.textContent = m; };
 async function llamar() {
-  const b = $('#puerta [data-pide]'), n = $('#quien').value.trim(), pin = $('#puerta .clavepin').value.trim(), vet = !!$('#puerta').dataset.veterano;
+  const b = $('#puerta [data-pide]'), n = $('#quien').value.trim(), vet = !!$('#puerta').dataset.veterano;
   if (b.disabled) return;
   if (n.length < 2) { portero('Pon tu nombre, aunque sea el mote.'); $('#quien').focus(); return; }
-  const mp = malPin(pin); if (mp) { portero(mp); $('#puerta .clavepin').focus(); return; }
   b.disabled = true; portero('Preguntando…');
   // El secreto se guarda antes de enviarlo: si se corta a medias, al repetir sigue siendo la misma persona
   if (!P) sellar({ secreto: nuevoSecreto(), estado: 'nada' });
-  const { r, mal } = await pedirle('entrar', { secreto: P.secreto, nombre: n, pin });
+  const { r, mal } = await pedirle('pedir', { secreto: P.secreto, nombre: n });
   b.disabled = false;
-  if (mal) { portero({ nombre: 'Ese nombre no me vale. Entre 2 y 30 letras.', pin: 'Ese PIN no me vale. Pon otro.', lleno: 'Hay demasiada gente en la puerta. Prueba luego.' }[mal] || 'No ha podido ser.'); return; }
-  if (r?.fallo) {
-    portero(r.fallo === 'sinpin' ? 'Ese nombre ya está en la lista, pero sin PIN. Si eres tú, pide uno a quien la lleva. Si no, pon otro nombre.'
-      : r.fallo === 'bloqueo' ? `Demasiados intentos. Prueba dentro de ${pl(r.minutos > 90 ? Math.ceil(r.minutos / 60) : r.minutos, r.minutos > 90 ? 'hora' : 'minuto', r.minutos > 90 ? 'horas' : 'minutos')}, o pide un PIN nuevo a quien lleva la lista.`
-      : 'Ese nombre ya existe y el PIN no es ese. Si no eres tú, añade tu apellido.'); return;
-  }
+  if (mal) { portero({ nombre: 'Ese nombre no me vale. Entre 2 y 30 letras.', lleno: 'Hay demasiada gente en la puerta. Prueba luego.' }[mal] || 'No ha podido ser.'); return; }
   if (!r || !apuntarEstado(r)) {
     if (vet) { abierta = false; $('#puerta').close(); entrado = true; echar(); return; } // sin respuesta no se deja a nadie sin lo suyo: se pedirá otro día
     portero('No me contestan. Mira si tienes internet y prueba otra vez.'); return;
   }
-  cambiando = false; sellar({ nube: true, luego: 0, ...(vet && { antes: true }) }); trasGuardar(); // ha leído que se guarda en internet
+  if (vet) sellar({ antes: true });
+  decidir();
+}
+async function recuperar() {
+  const b = $('#puerta [data-recupera]'), n = $('#quien').value.trim(), pin = $('#puerta .clavepin').value.trim(); if (b.disabled) return;
+  const m = n.length < 2 ? 'Pon tu nombre, el mismo de entonces.' : malPin(pin); if (m) { portero(m); return; }
+  b.disabled = true; portero('Preguntando…');
+  if (!P) sellar({ secreto: nuevoSecreto(), estado: 'nada' });
+  const q = await pedirle('recuperar', { secreto: P.secreto, nombre: n, pin }), mal = malRecuperar(q); b.disabled = false;
+  if (mal) { portero(mal); return; }
+  sellar({ nube: true, luego: 0, ...($('#puerta').dataset.veterano && { antes: true }) }); apuntarEstado(q.r); trasGuardar();
   // Antes de abrir se trae lo suyo, para no saludar como si fuera nuevo
   if (P.estado === 'dentro') { portero('Trayendo lo tuyo…'); await sincronizar(); }
-  decidir();
+  pantallaPuerta = ''; decidir();
 }
 function puerta(entrar) {
   if (PREVIA || !SERVIDOR.url) return entrar();
@@ -95,11 +104,13 @@ function puerta(entrar) {
   d.addEventListener('click', async e => {
     const x = e.target.closest('button')?.dataset; if (!x) return;
     if ('pide' in x) llamar();
-    if ('otro' in x) { cambiando = true; pintarPuerta('pedir'); }
+    if ('tengo' in x) pintarPuerta('recuperar', !!d.dataset.veterano);
+    if ('recupera' in x) recuperar();
+    if ('vuelve' in x) pintarPuerta(P?.estado === 'espera' ? 'espera' : 'pedir', !!d.dataset.veterano);
     if ('mira' in x) { portero('Preguntando…'); await revisar(); portero(P.estado === 'espera' ? 'Todavía no.' : 'Sigue igual.'); }
     if ('llevar' in x) entregar(new File([JSON.stringify(S)], `apuntamela-${fechaLocal(Date.now()).slice(0, 10)}.json`, { type: 'application/json' }));
   });
-  d.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); llamar(); } });
+  d.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); $('#puerta [data-recupera]') ? recuperar() : llamar(); } });
   d.addEventListener('cancel', e => e.preventDefault()); // ni Escape ni el gesto de atrás la quitan
   d.addEventListener('close', () => { if (abierta) d.showModal(); });
   let viejo = null; try { viejo = localStorage.getItem(PASE_VIEJO); } catch {}
@@ -130,9 +141,9 @@ function pintarGente(m = '') {
   const grupo = (t, l, f) => l.length ? `<h3>${t}</h3>${l.map(f).join('')}` : '';
   g.innerHTML = `<div class="asa"><h2>Quién entra</h2><button class="cerrar" aria-label="Cerrar">✕</button></div><p id="nota-gente" role="status">${m}</p>` + (!gente ? '' :
     (de('espera').length ? grupo('En la puerta', de('espera'), p => fila(p, b(p, 'dentro', 'Que pase', 'aria-pressed="true"') + b(p, 'fuera', 'No'))) : '<p>No hay nadie esperando.</p>')
-    + grupo('Dentro', de('dentro'), p => fila(p, p.yo ? '' : b(p, 'pin', seguroDe === 'pin' + p.id ? '¿Seguro?' : 'PIN nuevo') + b(p, 'fuera', seguroDe === p.id ? '¿Seguro?' : 'Quitar')))
+    + grupo('Dentro', de('dentro'), p => fila(p, p.yo ? '' : (p.copia ? b(p, 'pin', seguroDe === 'pin' + p.id ? '¿Seguro?' : 'PIN nuevo') : '') + b(p, 'fuera', seguroDe === p.id ? '¿Seguro?' : 'Quitar')))
     + grupo('Fuera', de('fuera'), p => fila(p, b(p, 'dentro', 'Que pase') + b(p, 'olvidar', seguroDe === 'olvidar' + p.id ? '¿Seguro?' : 'Olvidar')))
-    + '<p class="pista">A quien quites se le cierra la app cuando tenga internet, sin borrarle nada. «PIN nuevo» es para quien lo ha olvidado. Si olvidas a alguien, se borran su nombre y todo lo que tenía guardado en internet.</p>');
+    + '<p class="pista">A quien quites se le cierra la app cuando tenga internet, sin borrarle nada. «PIN nuevo» sale en quien tiene copia en la nube, por si lo ha olvidado. Si olvidas a alguien, se borran su nombre y su copia.</p>');
 }
 async function mirarGente(que = 'mirar', quien = null) {
   const { r, mal } = await pedirle('lista', { secreto: P.secreto, que, quien });

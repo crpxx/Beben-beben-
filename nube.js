@@ -1,5 +1,5 @@
 'use strict';
-// Guarda los apuntes con el usuario de cada persona (herramientas/supabase-2-apuntes.sql) para no perderlos con el móvil.
+// Copia en la nube, solo para quien la activa en Ajustes con un PIN (herramientas/supabase-3-copia-opcional.sql). Sin ella, los apuntes no salen del móvil.
 // El móvil manda en lo inmediato: se apunta sin esperar a nadie y se sube después. Nunca se sustituye lo de un lado por lo del
 // otro: se juntan, comparando los dos con lo último que se vio igual en ambos (la base). Sin base no se borra nada.
 const NUBE = 'apuntamela-nube'; // { id: de quién es, rev, base, dia: última vez al día, falta: desde cuándo hay algo sin subir }
@@ -76,8 +76,11 @@ setInterval(() => { if (!document.hidden && leerNube().falta) sincronizar(); }, 
 
 /* ---------- Lo que se cuenta en Ajustes ---------- */
 const atrasada = () => { const f = leerNube().falta; return !!P?.nube && !!f && Date.now() - f > DIA; };
+// Con bastante apuntado y sin ninguna copia, ni en la nube ni a mano, en dos meses
+const sinCopia = () => !PREVIA && !P?.nube && S.tragos.length > 9 && Date.now() - Math.max(S.copia, S.tragos[0].t) > 60 * DIA;
+const avisoCopia = () => atrasada() ? 'Sin subir' : sinCopia() ? 'Sin copia' : '';
 function textoNube() {
-  if (!P?.nube) return 'Solo en este móvil. Pon un PIN y se guardará con tu usuario.';
+  if (!P?.nube) return 'Apagada. Lo tuyo solo está en este móvil.';
   const n = leerNube(), hay = n.dia ? new Date(n.dia).toLocaleString('es-ES', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
   if (P.estado !== 'dentro') return 'Se guardará cuando te dejen pasar.';
   if (estadoNube === 'grande') return 'Tienes demasiado apuntado y no cabe. Guarda una copia a mano.';
@@ -98,34 +101,56 @@ async function volverA(id) {
   proponer(normal(r));
 }
 
-/* ---------- PIN ---------- */
+/* ---------- Activar, recuperar y apagar la copia ---------- */
 const PIN = /^\d{6}$/, FACIL = p => /^(.)\1{5}$/.test(p) || ['123456', '654321', '012345', '543210', '123123'].includes(p);
 const malPin = p => !PIN.test(p) ? 'El PIN son 6 cifras.' : FACIL(p) ? 'Ese PIN es demasiado fácil. Pon otro.' : '';
-const campoPin = `<input id="pin" class="clavepin" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="PIN de 6 cifras" aria-label="PIN de 6 cifras" autocomplete="off" maxlength="6" enterkeyhint="go">`;
-const LETRA = 'Tus bebidas y sitios se guardan en internet con tu usuario. La app no se los enseña a nadie más, pero quien lleva el servidor podría llegar a verlos.';
-// por qué: 'nuevo' (la usaba antes de que hubiera PIN), 'temporal' (se lo ha dado quien manda) o 'cambiar'
-function abrirPin(por) {
-  const [t, p] = { nuevo: ['Que no se pierda', 'Pon un PIN y todo lo tuyo se guardará solo. Si cambias de móvil, entras con tu nombre y el PIN, y ahí estará.'], temporal: ['Pon tu propio PIN', 'El que te han dado era de paso. Elige uno que solo sepas tú.'], cambiar: ['Cambiar el PIN', 'Al cambiarlo se cierra en tus otros móviles.'] }[por];
-  $('#clave').innerHTML = `<div class="vacio"><h2>${t}</h2><p>${p}</p></div><p class="usuario">Tu nombre es <b>${esc(P.nombre || '')}</b></p>${campoPin}<div class="acciones"><button class="boton" data-poner>Guardar</button><button class="boton flojo" data-luego>${por === 'nuevo' ? 'Ahora no' : 'Cancelar'}</button></div><p id="nota-pin" role="status"></p>${por === 'nuevo' ? `<p class="pista">${LETRA}</p>` : ''}`;
-  $('#clave').showModal();
+const campoPin = `<input class="clavepin" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="PIN de 6 cifras" aria-label="PIN de 6 cifras" autocomplete="off" maxlength="6" enterkeyhint="go">`;
+const campoNombre = id => `<input id="${id}" type="text" placeholder="Tu nombre" aria-label="Tu nombre" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="30" value="${esc(P?.nombre || '')}">`;
+const SIN_RED = 'No me contestan. Mira si tienes internet y prueba otra vez.';
+let quePin = '';
+// que: 'activar', 'recuperar', 'cambiar', 'temporal' (el PIN se lo ha dado quien manda) o 'apagar'
+function abrirClave(que) {
+  quePin = que;
+  const [t, p, bien] = {
+    activar: ['Copia en la nube', 'Elige un PIN. Si cambias de móvil, con tu nombre y el PIN vuelve todo.', 'Activar'],
+    recuperar: ['Recuperar mi copia', 'Pon el nombre y el PIN con los que la activaste. Se juntará con lo que haya aquí.', 'Recuperar'],
+    cambiar: ['Cambiar el PIN', 'Al cambiarlo se cierra en tus otros móviles.', 'Guardar'],
+    temporal: ['Pon tu propio PIN', 'El que te han dado era de paso. Elige uno que solo sepas tú.', 'Guardar'],
+    apagar: ['¿Apagar la copia?', `Se borra de internet, con todas sus versiones. Lo de este móvil no se toca.${P.jefe ? ' Ojo: sin copia, si pierdes este móvil pierdes también el mando de la lista.' : ''}`, 'Apagar y borrarla'] }[que];
+  $('#clave').innerHTML = `<div class="vacio"><h2>${t}</h2><p>${p}</p></div>${que === 'activar' || que === 'recuperar' ? campoNombre('clave-nombre') : ''}${que === 'apagar' ? '' : campoPin}<div class="acciones"><button class="boton" data-poner>${bien}</button><button class="boton flojo" data-luego>Cancelar</button></div><p id="nota-pin" role="status"></p>`
+    + (que === 'activar' ? '<p class="pista">Se guardan en internet tus bebidas y sitios. La app no se los enseña a nadie, pero quien lleva la lista podría llegar a verlos. Puedes apagarla y borrarlo todo cuando quieras.</p>' : '');
+  if (!$('#clave').open) $('#clave').showModal();
 }
-async function ponerPin() {
-  const b = $('#clave [data-poner]'), pin = $('#clave .clavepin').value.trim(), di = m => { const n = $('#nota-pin'); if (n) n.textContent = m; };
-  if (b.disabled) return; const m = malPin(pin); if (m) { di(m); return; }
-  b.disabled = true; di('Guardando…');
-  const { r, mal } = await pedirle('pin', { secreto: P.secreto, pin }); b.disabled = false;
-  if (!r) { di(mal === 'pin' ? 'Ese PIN no me vale. Pon otro.' : 'No me contestan. Mira si tienes internet y prueba otra vez.'); return; }
-  sellar({ nube: true }); trasGuardar(); apuntarEstado(r); $('#clave').close(); avisar('Listo. No olvides tu PIN.');
-  sincronizar().then(() => { if ($('#ajustes').open) pintarAjustes(); });
+const di = m => { const n = $('#nota-pin'); if (n) n.textContent = m; };
+// Lo que ha pasado al recuperar, en palabras. '' si ha ido bien
+const malRecuperar = ({ r, mal }) => r?.fallo === 'bloqueo' ? `Demasiados intentos. Prueba dentro de ${r.minutos > 90 ? pl(Math.ceil(r.minutos / 60), 'hora', 'horas') : pl(r.minutos, 'minuto', 'minutos')}, o pide un PIN nuevo a quien lleva la lista.`
+  : r?.fallo ? 'No hay ninguna copia con ese nombre y ese PIN.' : mal === 'nombre' ? 'Pon tu nombre, el mismo de entonces.' : mal === 'permiso' ? 'Este móvil ya tiene su propia copia.' : r ? '' : SIN_RED;
+async function hacerClave() {
+  const b = $('#clave [data-poner]'), que = quePin, n = $('#clave-nombre')?.value.trim(), pin = $('#clave .clavepin')?.value.trim(); if (b.disabled) return;
+  const m = n !== undefined && n.length < 2 ? 'Pon tu nombre.' : pin !== undefined && malPin(pin); if (m) { di(m); return; }
+  b.disabled = true; di('Un momento…'); const secreto = P.secreto; let q, mal = '';
+  if (que === 'apagar') {
+    // Primero se deja de subir y se espera a lo que esté en marcha, para que no vuelva a aparecer lo borrado
+    sellar({ nube: false }); clearTimeout(relojNube); await subiendo;
+    q = await pedirle('sin_copia', { secreto }); if (!q.r) { sellar({ nube: true }); mal = 'No me contestan, así que la copia sigue activada. Prueba otra vez con internet.'; }
+  } else if (que === 'recuperar') { q = await pedirle('recuperar', { secreto, nombre: n, pin }); mal = malRecuperar(q); }
+  else {
+    q = que === 'activar' ? await pedirle('copia', { secreto, nombre: n, pin }) : await pedirle('pin', { secreto, pin });
+    if (!q.r) mal = { nombre: 'Ya hay una copia con ese nombre. Si es tuya, recupérala. Si no, añade tu apellido.', pin: 'Ese PIN no me vale. Pon otro.', permiso: 'Podrás activarla cuando te dejen pasar.' }[q.mal] || SIN_RED;
+  }
+  b.disabled = false; if (mal) { di(mal); return; }
+  if (que !== 'apagar') sellar({ nube: true });
+  apuntarEstado(q.r); if (P.nube) trasGuardar(); $('#clave').close();
+  avisar({ activar: 'Copia activada. No olvides tu PIN.', recuperar: 'Copia recuperada.', apagar: 'Copia borrada. Lo tuyo sigue en este móvil.' }[que] || 'Listo. No olvides tu PIN.');
+  await sincronizar(); if ($('#ajustes').open) pintarAjustes();
 }
-$('#clave').addEventListener('click', e => { const x = e.target.closest('button')?.dataset; if (!x) return; if ('poner' in x) ponerPin(); if ('luego' in x) $('#clave').close(); });
-$('#clave').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); ponerPin(); } });
-$('#clave').addEventListener('close', () => sellar({ luego: Date.now() }));
-// Solo se ofrece a quien está dentro y con nada más abierto. Si dice que no, se le recuerda a la semana
-function ofrecerPin() {
-  if (PREVIA || !entrado || !P || P.estado !== 'dentro' || S.paso < 1 || !P.nombre || $$('dialog').some(d => d.open)) return;
-  if (P.nube && P.pin !== false) return;
-  if (P.luego && Date.now() - P.luego < 7 * DIA) return;
-  abrirPin(P.nube ? 'temporal' : 'nuevo');
+$('#clave').addEventListener('click', e => { const x = e.target.closest('button')?.dataset; if (!x) return; if ('poner' in x) hacerClave(); if ('luego' in x) $('#clave').close(); });
+$('#clave').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); hacerClave(); } });
+$('#clave').addEventListener('close', () => { if (quePin === 'temporal') sellar({ luego: Date.now() }); });
+// Con nada más abierto: que cambie el PIN de paso o, de vez en cuando, que recuerde hacer una copia
+function recordar() {
+  if (PREVIA || !entrado || !P || P.estado !== 'dentro' || S.paso < 1 || $$('dialog').some(d => d.open)) return;
+  if (P.nube && P.pin === false && !(Date.now() - P.luego < DIA)) abrirClave('temporal');
+  else if (sinCopia() && !(Date.now() - P.recordado < 30 * DIA)) { sellar({ recordado: Date.now() }); avisar('Lo tuyo solo está en este móvil. En Ajustes puedes hacer una copia.'); }
 }
-$$('dialog').forEach(d => d.addEventListener('close', () => setTimeout(ofrecerPin, 600)));
+$$('dialog').forEach(d => d.addEventListener('close', () => setTimeout(recordar, 600)));

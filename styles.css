@@ -282,7 +282,7 @@ summary{display:flex;align-items:center;gap:10px;min-height:56px;list-style:none
 .ju-dos span{z-index:1;margin:-20px 0;width:58px;height:58px;border-radius:50%;background:#FFFAEC;color:#2B1206;display:grid;place-items:center;font:900 28px/1 Sofia,sans-serif}
 /* Con el móvil tumbado */
 @media(max-height:480px){.ju-dibujo{display:none}.ju-pie{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:center;padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}.ju-pie .liso{min-height:56px}.ju{gap:8px;font-size:16px}.ju-papel{padding:14px 18px;gap:6px}.ju-papel ul{grid-template-columns:1fr 1fr;padding-top:8px}.ju-tiempo strong{font-size:36px}.ju .ju-nombre{font-size:44px}}
-#clave .vacio p{margin-top:10px;text-wrap:balance}.usuario{text-align:center;margin-bottom:12px}#clave input{text-align:center;margin-bottom:14px}
+#clave .vacio p{margin-top:10px;text-wrap:balance}#clave input{text-align:center;margin-bottom:14px}
 .clavepin{font-variant-numeric:tabular-nums;letter-spacing:.12em}.clavepin::placeholder{letter-spacing:0}#nota-pin{min-height:1.4em;margin-top:12px;text-align:center;font-weight:600}
 #nota .opcion{font-weight:400}#nota-gente strong{font:800 22px/1 Sofia,sans-serif;letter-spacing:.06em}
 .otro{display:block;margin:8px auto 0}#nota-gente:not(:empty){margin-bottom:14px}
