@@ -10,8 +10,8 @@ const pl = (n, uno, varios) => `${num(n)} ${n === 1 ? uno : varios}`;
 /* ---------- Estado ---------- */
 // Los objetos con claves que vienen de fuera no heredan nada: una bebida llamada «constructor» no debe encontrar nada raro
 const vacio = o => Object.assign(Object.create(null), o);
-const NUEVO = () => ({ v: 1, tragos: [], agua: [], siempre: [...DE_SIEMPRE], formato: vacio(), mezcla: vacio(), propias: [], tope: 0, desde: Date.now(), copia: 0, donde: null, paso: 0, vistas: {}, mesa: [], notas: vacio(), limpios: [] });
-const MAX = 100, TIPOS = ['cerveza', 'cubata', 'otra', 'chupito'];
+const NUEVO = () => ({ v: 1, tragos: [], agua: [], siempre: [...DE_SIEMPRE], formato: vacio(), mezcla: vacio(), propias: [], tope: 0, desde: Date.now(), copia: 0, donde: null, paso: 0, vistas: {}, mesa: [], notas: vacio(), limpios: [], humo: [] });
+const MAX = 100, TIPOS = ['cerveza', 'cubata', 'otra', 'chupito'], HUMO = ['cigarro', 'vape', 'porro', 'puro'];
 // guardado: lo que hay escrito en el móvil. bueno: el último estado sano, para volver a él si no se puede escribir
 let guardado = null, bueno = '', danado = false;
 function leer() { try { return localStorage.getItem(CLAVE); } catch { return null; } }
@@ -48,6 +48,8 @@ function normal(o) {
   r.agua = lista(o.agua).filter(Number.isFinite);
   // Los días en que se ha dicho que nada (racha.js): '2027-07-14'
   r.limpios = [...new Set(lista(o.limpios).filter(x => typeof x === 'string' && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(x)))].sort();
+  // Lo de la terraza (terraza.js)
+  const hs = new Set(); r.humo = lista(o.humo).filter(h => h && typeof h.id === 'string' && HUMO.includes(h.k) && Number.isFinite(h.t) && Math.abs(h.t) < 4e12 && !hs.has(h.id) && hs.add(h.id)).map(h => ({ id: h.id.slice(0, 60), k: h.k, t: h.t })).sort((a, b) => a.t - b.t);
   if (Array.isArray(o.siempre)) r.siempre = [...new Set(o.siempre.filter(x => typeof x === 'string'))].slice(0, MAX);
   for (const [k, g] of pares(o.formato)) if (g && Number.isFinite(g.cl) && (g.f === 'medida' || Object.hasOwn(FORMATOS, g.f))) r.formato[k] = { f: g.f, cl: entre(g.cl, 1, 500) };
   for (const [k, m] of pares(o.mezcla)) if (Object.hasOwn(REFRESCOS, m)) r.mezcla[k] = m;
@@ -425,7 +427,7 @@ function pintarAjustes() {
   <div class="ajuste"><div><b>Tope semanal</b><small>${S.tope ? 'Te aviso en la barra si te pasas. Las 0,0 no cuentan.' : 'Sin tope. Ponlo si quieres vigilarte.'}</small></div><div class="paso"><button data-tope="-1" aria-label="Bajar tope">−</button><span>${S.tope || 'No'}</span><button data-tope="1" aria-label="Subir tope">+</button></div></div>
   <div class="ajuste"><div><b>Detectar dónde bebo</b><small>${S.donde ? 'Al apuntar algo en el momento se guarda el sitio solo.' : 'Apagado. Puedes poner el sitio a mano desde el historial.'}</small></div><button class="ficha-op" data-gps aria-pressed="${!!S.donde}">${S.donde ? 'Sí' : 'No'}</button></div>
   ${PREVIA ? '' : filaRacha() + `<div class="ajuste"><div><b>Copia en la nube</b><small id="al-dia">${textoNube()}</small></div><button class="ficha-op" data-nube="${P?.nube ? 'apagar' : 'activar'}" aria-pressed="${!!P?.nube}">${P?.nube ? 'Sí' : 'No'}</button></div>${P?.nube ? opcion('data-versiones', 'Volver a un día anterior') + opcion('data-nube="cambiar"', 'Cambiar el PIN') : P?.jefe ? '' : opcion('data-nube="recuperar"', 'Recuperar mi copia')}`}
-  <p style="margin:18px 0 10px">También puedes guardar la copia tú, en un archivo.${conFoto.size ? ' Es la única que lleva tus fotos.' : ''} Ese archivo y el Excel llevan tus sitios, y el archivo, los nombres de los juegos${conFoto.size ? ' y las fotos' : ''}: cuidado a quién se los pasas.${S.copia ? ` Última copia: ${new Date(S.copia).toLocaleDateString('es-ES')}.` : ''}</p>
+  <p style="margin:18px 0 10px">También puedes guardar la copia tú, en un archivo.${conFoto.size ? ' Es la única que lleva tus fotos.' : ''} Ese archivo y el Excel llevan tus sitios, y el archivo, los nombres de los juegos${S.humo.length ? ', lo de la terraza' : ''}${conFoto.size ? ' y las fotos' : ''}: cuidado a quién se los pasas.${S.copia ? ` Última copia: ${new Date(S.copia).toLocaleDateString('es-ES')}.` : ''}</p>
   <div class="acciones" style="margin-top:0"><button class="boton" data-copia>Guardar un archivo</button><label class="boton flojo" style="display:grid;place-items:center;cursor:pointer">Restaurar un archivo<input id="restaurar" type="file" accept=".json,.zip,application/json,application/zip" hidden></label><button class="boton flojo" data-amigos>Pasar la app a alguien</button><button class="enlace" data-borrar>${seguro ? 'Pulsa otra vez para borrarlo TODO' : 'Borrar todos mis apuntes'}</button></div><p id="nota" role="status" style="margin-top:12px;font-weight:600"></p>`;
 }
 const nota = m => { const n = $('#nota'); if (n) n.textContent = m; };
@@ -448,7 +450,7 @@ $('#ajustes').addEventListener('click', async e => {
   if ('versiones' in x) mirarVersiones();
   if (x.version) volverA(x.version);
   if ('sustituir' in x && porRestaurar) restaurar(...porRestaurar);
-  if ('borrar' in x) { if (!seguro) { seguro = true; pintarAjustes(); nota([conFoto.size ? 'Se borran también tus fotos.' : '', P?.nube ? 'En tu copia quedarán versiones anteriores. Para borrarlas también, apaga la copia.' : ''].filter(Boolean).join(' ')); return; } const v = S; S = { ...S, tragos: [], agua: [], limpios: [], notas: vacio(), desde: Date.now() }; seguro = false; if (!guardar()) return; try { rescates().forEach(k => localStorage.removeItem(k)); } catch {} pintar(); $('#ajustes').close(); soltarFotos(); avisar('Borrón y cuenta nueva.', () => { S = v; }); setTimeout(() => limpiarFotos().catch(e => console.error(e)), 6000); }
+  if ('borrar' in x) { if (!seguro) { seguro = true; pintarAjustes(); nota([conFoto.size ? 'Se borran también tus fotos.' : '', P?.nube ? 'En tu copia quedarán versiones anteriores. Para borrarlas también, apaga la copia.' : ''].filter(Boolean).join(' ')); return; } const v = S; S = { ...S, tragos: [], agua: [], limpios: [], humo: [], notas: vacio(), desde: Date.now() }; seguro = false; if (!guardar()) return; try { rescates().forEach(k => localStorage.removeItem(k)); } catch {} pintar(); $('#ajustes').close(); soltarFotos(); avisar('Borrón y cuenta nueva.', () => { S = v; }); setTimeout(() => limpiarFotos().catch(e => console.error(e)), 6000); }
 });
 $('#ajustes').addEventListener('close', () => { seguro = false; porRestaurar = null; });
 $('#ajustes').addEventListener('change', async e => {
@@ -478,8 +480,8 @@ function proponer(n, archivo = false, fotos = []) {
 async function restaurar(n, archivo, fotos = []) {
   // Primero las fotos, que si no caben o se cierra la app a medias no se llevan nada por delante
   porRestaurar = null; const f = fotos.length ? await traerFotos(fotos, n) : { van: 0, faltan: 0 };
-  // El permiso de ubicación es de cada móvil: una copia no lo enciende. Quien restaura un archivo tiene ya su copia, que es ese archivo
-  const v = S; S = { ...n, donde: v.donde, paso: 1, mesa: n.mesa.length ? n.mesa : v.mesa, copia: archivo ? Date.now() : v.copia };
+  // Lo de la terraza se junta y no se pierde nada: las versiones de la nube no lo traen. El permiso de ubicación es de cada móvil: una copia no lo enciende. Quien restaura un archivo tiene ya su copia, que es ese archivo
+  const v = S; S = { ...n, donde: v.donde, paso: 1, mesa: n.mesa.length ? n.mesa : v.mesa, humo: juntarLista([], v.humo, n.humo, x => x.id).sort((a, b) => a.t - b.t), copia: archivo ? Date.now() : v.copia };
   if (!guardar()) return;
   pintar(); $('#ajustes').close(); avisar(`Recuperados ${pl(S.tragos.length, 'apunte', 'apuntes')}${f.van ? ' y ' + pl(f.van, 'foto', 'fotos') : ''}.${f.faltan ? ` No he podido con ${pl(f.faltan, 'foto', 'fotos')}.` : ''}`, () => { S = v; });
 }
@@ -535,7 +537,7 @@ function prepararTarjeta() { if (delAnio(anioVisto).length) { const p = tarjeta(
 /* ---------- Navegación ---------- */
 let vista = 'barra';
 function ir(v) { vista = v; $$('.vista').forEach(m => { m.hidden = m.id !== v; }); $$('nav button').forEach(b => b.dataset.ir === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); $('#' + v).scrollTop = 0; pintar(); }
-function pintar() { vestir(); pintarBarra(); if (vista === 'cuenta') { pintarCuenta(); if (!hoja) prepararTarjeta(); } if (vista === 'amigos') pintarAmigos(); if (vista === 'mapa') pintarMapa(); if (vista === 'medallas') pintarMedallas(); if (vista === 'juegos') pintarJuegos(); }
+function pintar() { vestir(); pintarBarra(); if (vista === 'cuenta') { pintarCuenta(); if (!hoja) prepararTarjeta(); } if (vista === 'amigos') pintarAmigos(); if (vista === 'mapa') pintarMapa(); if (vista === 'medallas') pintarMedallas(); if (vista === 'juegos') pintarJuegos(); window.repasarTerraza?.(); }
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-ir]'); if (b) { if (['amigos', 'cuenta', 'mapa', 'medallas'].includes(b.dataset.ir)) { anioVisto = anioDe(Date.now()); hoja = ''; abiertos = null; } ir(b.dataset.ir); } });
 $('#agua').addEventListener('click', () => { const t = Date.now(); S.agua.push(t); if (!guardar()) return; pintar(); avisar(azar(['Agüita. Qué madurez.', 'Tu hígado manda un beso.', 'Hidratación nivel camello.']), () => { S.agua = S.agua.filter(x => x !== t); }); });
 $('#siempre').addEventListener('click', e => {
