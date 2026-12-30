@@ -377,6 +377,10 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     let p = await abrir({ datos: base(ANIO, { tope: 1 }), ahora: '2027-12-20T12:00' }); ok('se anuncia', await p.isVisible('#estreno')); await p.click('#estreno'); const vistas = [];
     for (let i = 0; i < 14; i++) { const id = await p.getAttribute('#penultima', 'data-p'); if (vistas.at(-1) !== id) vistas.push(id); if (id === 'final') break; await p.waitForTimeout(30); await p.mouse.click(300, 400); }
     igual('pantallas', vistas, ['portada', 'total', 'torre', 'amor', 'podio', 'mes', 'hora', 'sitio', 'seco', 'alma', 'dinero', 'final']);
+    // Una regla suelta de otra pantalla descolocó los rótulos una vez: se miden de verdad
+    igual('rótulos descolocados', await p.evaluate(() => W.ps.flatMap((x, i) => { pantalla(i); return $$('.escena .grande').filter(g => { const m = getComputedStyle(g); return m.position !== 'absolute' && (m.marginTop !== '0px' || m.marginBottom !== '0px' || m.marginLeft !== '0px'); }).map(() => x.id); })), []);
+    ok('el rótulo y la cifra no se pisan', await p.evaluate(() => { pantalla(1); return $('.escena .grande').getBoundingClientRect().bottom <= $('.escena .gigante').getBoundingClientRect().top; }));
+    ok('tocar al final no repinta', await p.evaluate(() => { pantalla(W.ps.length - 1); const s = $('.escena section'); $('.lamina').dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 300 })); return s === $('.escena section'); }));
     await p.waitForSelector('[data-envia]:enabled'); const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-envia]')]); ok('imagen', fs.statSync(await d.path()).size > 5e4); await p.mouse.click(30, 400); igual('atrás', await p.getAttribute('#penultima', 'data-p'), 'dinero'); await p.click('#penultima .cerrar'); await p.waitForTimeout(100); ok('no se vuelve a anunciar', !(await p.isVisible('#estreno'))); igual('nada sale a internet', p.fuera, []);
     p = await abrir({ datos: base(ANIO.slice(1, 3)), ahora: J }); await p.ir('cuenta'); ok('con 2 está apagada', await p.isDisabled('[data-penultima]'));
   });
