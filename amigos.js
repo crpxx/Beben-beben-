@@ -1,7 +1,7 @@
 'use strict';
 // La competición entre amigos (herramientas/supabase-4-amigos.sql y supabase-5-competicion.sql). Apagada hasta que cada uno entra.
 // Del móvil solo salen los totales de marca() y rato(): ni marcas, ni horas, ni sitios. Un dato nuevo aquí es un dato que ven los demás.
-// Nunca se compite por beber más: el total se enseña en el cara a cara, pero no da puntos ni puesto.
+// El ranking es solo por consumiciones apuntadas, 0,0 incluidas (decisión de pepe). Las frases no deben animar a beber más para subir.
 let amigos = null, rival = '', hablando = null, relojAmigos = 0, notaAmigos = '', dicho = null;
 const comparto = () => !PREVIA && !!P?.comparte && P.estado === 'dentro', compito = () => comparto() && P.ratos === true;
 // Lo que ve la app anterior: las cifras de un año
@@ -17,7 +17,7 @@ function marcas() {
 }
 
 /* ---------- Semanas, meses y años ---------- */
-let tipo = 's', atras = 0, prueba = 'puntos';
+let tipo = 's', atras = 0;
 const TIPOS_RATO = [['s', 'Semana'], ['m', 'Mes'], ['a', 'Año']], dosCifras = n => String(n).padStart(2, '0');
 // ini y fin: el primer día y el último, por diaDe(). Solo se guardan la semana y el mes en curso y los anteriores
 function periodo(q = tipo, n = atras) {
@@ -29,23 +29,11 @@ function periodo(q = tipo, n = atras) {
   if (q === 'm') { const m = new Date(a, h.getMonth() - n, 1); return { clave: `m${m.getFullYear()}-${dosCifras(m.getMonth() + 1)}`, n: MESES[m.getMonth()], ini: m.getTime(), fin: new Date(m.getFullYear(), m.getMonth() + 1, 0).getTime() }; }
   return { clave: String(a - n), n: String(a - n), anio: a - n, ini: new Date(a - n, 0, 1).getTime(), fin: new Date(a - n, 11, 31).getTime() };
 }
-// Puntos de cada día ya acabado: sin alcohol 3, una o dos copas 2, tres o cuatro 1, más 0. Y uno más si se ha bebido agua.
-// Hoy no puntúa hasta que acaba: así nadie sube por tomarse la primera
-const puntosDia = (copas, agua) => (copas === 0 ? 3 : copas < 3 ? 2 : copas < 5 ? 1 : 0) + (agua ? 1 : 0);
-function rato({ ini, fin }) {
-  const hoy = diaDe(Date.now()), t = S.tragos.filter(x => { const d = diaDe(x.t); return d >= ini && d <= fin; }), copas = {}, r = { n: t.length, distintas: ranking(t).length, secos: 0, agua: 0, puntos: 0 };
-  for (const x of t) if (moja(x)) copas[diaDe(x.t)] = (copas[diaDe(x.t)] || 0) + 1;
-  const agua = new Set(S.agua.map(diaDe)), desde = Math.min(diaDe(S.desde), ...S.tragos.map(x => diaDe(x.t)));
-  for (const d = new Date(Math.max(ini, desde)); d.getTime() <= Math.min(fin, hoy); d.setDate(d.getDate() + 1)) {
-    const k = d.getTime(), a = agua.has(k); if (a) r.agua++;
-    if (k < hoy) { if (!copas[k]) r.secos++; r.puntos += puntosDia(copas[k] || 0, a); }
-  }
-  return r;
-}
+const rato = ({ ini, fin }) => ({ n: S.tragos.filter(x => { const d = diaDe(x.t); return d >= ini && d <= fin; }).length });
 function ratos() {
   const l = [periodo('s', 0), periodo('s', 1), periodo('m', 0), periodo('m', 1)], act = anioDe(Date.now());
   for (let n = 0; n < 5; n++) if (!n || delAnio(act - n).length) l.push(periodo('a', n));
-  return Object.fromEntries(l.map(p => [p.clave, rato(p)]));
+  return Object.fromEntries(l.map(p => [p.clave, { ...rato(p), distintas: 0, secos: 0, agua: 0, puntos: 0 }])); // la tabla de Supabase tiene más columnas, que ya no se usan
 }
 
 // Deja lo mío y trae lo de los demás. Sin pedirlo, solo habla si mis números han cambiado
@@ -89,15 +77,7 @@ function personaje(q, gesto = 'bien') {
   return `<svg class="muneco-a ${gesto}" viewBox="0 -24 100 146" aria-hidden="true"><g class="patas"><path d="M40 102V116H33M60 102V116H67" ${raya}/><path d="${gana ? 'M25 72Q6 62 8 42M75 72Q94 62 92 42' : 'M25 70Q12 76 14 90M75 70Q88 76 86 90'}" ${raya}/></g><path d="${c.d}" fill="${piel}"/>${c.mas}${ojos}${boca}<text x="50" y="100" text-anchor="middle" font-size="13" font-weight="800" fill="${TRAZO}" font-family="Sofia,sans-serif">${esc(i)}</text>${lleva}${gana ? `<text x="50" y="${c.y - (extra === 3 ? 4 : 6)}" text-anchor="middle" font-size="26">👑</text>` : ''}${dormido ? `<text x="78" y="${c.y + 2}" font-size="18">💤</text>` : ''}</svg>`;
 }
 
-/* ---------- Las pruebas ---------- */
-// en: en qué periodos se juega. El paladar no va por semanas, para que nadie corra a probarlo todo en siete días
-const PRUEBAS = [
-  { id: 'puntos', e: '😇', n: 'Con cabeza', en: 'sma', u: ['punto', 'puntos'], que: 'Gana quien mejor se cuida, no quien más bebe.' },
-  { id: 'secos', e: '🌵', n: 'Secano', en: 'sma', u: ['día', 'días'], que: 'Días enteros sin alcohol.' },
-  { id: 'agua', e: '🐪', n: 'Camello', en: 'sma', u: ['día', 'días'], que: 'Días en los que ha caído algún vaso de agua.' },
-  { id: 'distintas', e: '👅', n: 'Paladar', en: 'ma', u: ['bebida', 'bebidas'], que: 'Bebidas distintas. Las 0,0 también cuentan.' },
-  { id: 'medallas', e: '🏅', n: 'Medallas', en: 'a', u: ['medalla', 'medallas'], que: 'Las de su vitrina de este año.' }];
-const pruebasDe = () => PRUEBAS.filter(x => x.en.includes(tipo));
+/* ---------- El ranking ---------- */
 // Los números de alguien en el periodo que se mira. null: no ha pasado por la app desde que empezó
 function datosDe(q, p = periodo()) {
   if (q.yo) return { ...(p.anio && marca(p.anio)), ...rato(p) };
@@ -105,23 +85,18 @@ function datosDe(q, p = periodo()) {
 }
 const cifra = (o, k) => o && Number.isFinite(Number(o[k] ?? NaN)) ? Math.max(0, Number(o[k])) : null;
 // De mayor a menor, los empates con el mismo puesto y al final quien duerme
-function tablaDe(p = periodo(), k = prueba) {
-  const l = (amigos || []).map(q => ({ q, v: cifra(datosDe(q, p), k) })).sort((a, b) => (b.v ?? -1) - (a.v ?? -1) || String(a.q.nombre).localeCompare(b.q.nombre, 'es'));
+function tablaDe(p = periodo()) {
+  const l = (amigos || []).map(q => ({ q, v: cifra(datosDe(q, p), 'n') })).sort((a, b) => (b.v ?? -1) - (a.v ?? -1) || String(a.q.nombre).localeCompare(b.q.nombre, 'es'));
   l.forEach((x, i) => { x.puesto = i && x.v === l[i - 1].v ? l[i - 1].puesto : i + 1; }); return l;
 }
 const FRASES = {
-  gana: ['Cuando quieras te firmo un posavasos.', 'Esto es talento y agua del grifo.', 'Disimulo, pero llevo la cuenta.', 'La corona pesa, pero pega con todo.'],
-  medio: ['Voy a mi ritmo, como el hielo.', 'Estoy calentando. Desde enero.', 'A falta de puntos, simpatía.', 'Guardo fuerzas para el sprint.'],
-  cola: ['El farolillo rojo también alumbra.', 'Alguien tenía que sujetar la puerta.', 'En tapas voy en cabeza.', 'Remonto en cuanto encuentre las zapatillas.'],
+  primero: ['La siguiente, de agua. Invito yo.', 'Voy en cabeza. Mañana, descanso.', 'Esto no se lo enseñéis a mi médico.', 'La corona pesa. Me siento un rato.'],
+  medio: ['Voy a mi ritmo, como el hielo.', 'Ni frío ni calor. En la barra se está bien.', 'Yo he venido por las aceitunas.', 'Aquí en medio se ve todo mejor.'],
+  ultimo: ['El último, y con la cabeza despejada.', 'Mi hígado me manda postales.', 'En tapas voy en cabeza.', 'Alguien tenía que guardar la mesa.'],
+  cero: ['A cero y tan feliz.', 'Mi copa cría telarañas.'],
   duerme: ['Zzz… Aún no he abierto la app.', 'Cinco minutitos más…'],
-  secos: ['Mi copa cría telarañas y yo, encantado de la vida.', 'Pido agua y me ponen la mejor mesa.'], agua: ['He bebido tanta agua que hago olas.', 'Si salto, sueno.'],
-  distintas: ['Yo no repito ni en las bodas.', 'Me sé la carta de memoria.'], medallas: ['Hago ruido al andar, son las medallas.'], puntos: ['Una, un agua y a casa. Infalible.', 'Mi hígado me ha dado un abrazo.'],
 };
-function queDice({ q, v, puesto }, l) {
-  if (v === null) return azar(FRASES.duerme);
-  if (v > 0 && puesto === 1) return azar([...FRASES.gana, ...FRASES[prueba]]);
-  return azar(puesto > 2 && v === l.filter(x => x.v !== null).at(-1).v ? FRASES.cola : FRASES.medio);
-}
+const queDice = ({ v, puesto }, l) => azar(FRASES[v === null ? 'duerme' : !v ? 'cero' : puesto === 1 ? 'primero' : v === l.filter(x => x.v !== null).at(-1).v ? 'ultimo' : 'medio']);
 
 /* ---------- Pantallas ---------- */
 const FLECHA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg>';
@@ -134,43 +109,39 @@ function pintarAmigos() {
   const m = $('#amigos'), cab = '<div class="cab"><h2>Amigos</h2></div>';
   if (!compito()) {
     const ya = comparto(), coro = ['Marta', 'Nacho', 'Lucía'].map((nombre, i) => personaje({ nombre }, i === 1 ? 'gana' : 'bien')).join('');
-    m.innerHTML = cab + `<div class="vacio coro">${coro}<h2>${ya ? 'Ahora es una competición' : '¿Quién bebe con más cabeza?'}</h2><p>Podios de la semana, del mes y del año con tus amigos. Aquí no gana quien más bebe.</p></div>
-    <button class="boton" data-comparte="si">Entrar en la competición</button><p id="nota-amigos" role="status">${notaAmigos}</p>
-    <p class="pista">${ya ? 'Hasta ahora compartías tus cifras de cada año. Si entras, también verán los totales de tu semana y de tu mes: ' : 'Quienes compiten verán tu nombre y tus totales de la semana, del mes y del año: '}cuántas apuntas, bebidas distintas, días sin beber, días con agua y puntos. Del año, también litros, cervezas, cubatas y tintos, la mejor racha y medallas. Nunca las marcas, las horas, los sitios ni las fotos. Si lo dejas, se borran.</p>${ya ? '<button class="enlace otro" data-comparte="no">Dejar de compartir</button>' : ''}`;
+    m.innerHTML = cab + `<div class="vacio coro">${coro}<h2>${ya ? 'Ahora hay semanas y meses' : '¿Cómo va la peña?'}</h2><p>El ranking de tus amigos: cuántas lleváis esta semana, este mes y este año.</p></div>
+    <button class="boton" data-comparte="si">Entrar en el ranking</button><p id="nota-amigos" role="status">${notaAmigos}</p>
+    <p class="pista">${ya ? 'Hasta ahora compartías tus cifras de cada año. Si entras, también verán cuántas apuntas en la semana y en el mes.' : 'Quienes están en el ranking verán tu nombre y cuántas apuntas en la semana, en el mes y en el año. Del año, también litros, cervezas, cubatas y tintos, bebidas distintas, días sin beber, mejor racha y medallas.'} Nunca las marcas, las horas, los sitios ni las fotos. Si lo dejas, se borran.</p>${ya ? '<button class="enlace otro" data-comparte="no">Dejar de compartir</button>' : ''}`;
     return;
   }
   const r = rival && amigos?.find(x => idDe(x) === rival && !x.yo); if (r) return pintarCara(r);
-  rival = ''; if (!pruebasDe().some(x => x.id === prueba)) prueba = 'puntos';
-  const x = PRUEBAS.find(y => y.id === prueba), l = tablaDe(), yo = l.find(y => y.q.yo), tu = y => y.q.yo ? 'Tú' : nombreDe(y.q);
+  rival = '';
+  const l = tablaDe(), yo = l.find(y => y.q.yo), tu = y => y.q.yo ? 'Tú' : nombreDe(y.q);
   const arriba = l.filter(y => y.v > 0).slice(0, 3), resto = l.filter(y => !arriba.includes(y)), vivos = l.filter(y => y.v !== null).length;
-  const boton = (y, clase, dentro, gesto) => `<button class="${clase}" data-amigo="${esc(idDe(y.q))}" aria-label="${y.v === null ? `${tu(y)}, sin estrenar` : `${y.puesto}.º, ${tu(y)}, ${pl(y.v, ...x.u)}`}">${personaje(y.q, gesto)}<b>${tu(y)}</b>${dentro}</button>`;
-  const antes = !atras && prueba === 'puntos' && tipo !== 'a' ? tablaDe(periodo(tipo, 1)).filter(y => y.v > 0 && y.puesto === 1) : [];
-  const voy = !amigos ? '' : !arriba.length ? (prueba === 'puntos' && !atras ? 'Todos a cero. Los puntos salen al acabar el día.' : 'Todos a cero. Esto se arregla.') : !yo?.v ? 'Aún no has puntuado. Queda partido.'
-    : `${atras ? 'Quedaste' : 'Vas'} ${yo.puesto}.º de ${vivos}${yo.puesto === 1 && vivos > 1 ? '. Que no se te suba.' : ''}`;
-  m.innerHTML = cab + mandos() + `<div class="fila pruebas">${pruebasDe().map(y => `<button class="prueba" data-prueba="${y.id}" aria-pressed="${y.id === prueba}"><i aria-hidden="true">${y.e}</i>${y.n}</button>`).join('')}</div><p class="que-es">${x.que}</p>`
+  const boton = (y, clase, dentro, gesto) => `<button class="${clase}" data-amigo="${esc(idDe(y.q))}" aria-label="${y.v === null ? `${tu(y)}, sin estrenar` : `${y.puesto}.º, ${tu(y)}, ${pl(y.v, 'consumición', 'consumiciones')}`}">${personaje(y.q, gesto)}<b>${tu(y)}</b>${dentro}</button>`;
+  const antes = !atras && tipo !== 'a' ? tablaDe(periodo(tipo, 1)).filter(y => y.v > 0 && y.puesto === 1) : [];
+  const voy = !amigos ? '' : !arriba.length ? 'Todos a cero. Qué paz.' : !yo?.v ? 'Tú, a cero. Tan a gusto.'
+    : `${atras ? 'Quedaste' : 'Vas'} ${yo.puesto}.º de ${vivos}${yo.puesto === 1 && vivos > 1 && !atras ? '. Un agüita entre medias.' : ''}`;
+  m.innerHTML = cab + mandos() + '<p class="que-es">Consumiciones apuntadas. Las 0,0 también cuentan.</p>'
     + (arriba.length ? `<div class="podio">${arriba.map((y, i) => boton(y, `p${i + 1} h${y.puesto}`, `<span><strong>${num(y.v)}</strong><em>${y.puesto}.º</em></span>`, y.puesto === 1 ? 'gana' : 'bien')).join('')}</div>` : '')
     + (amigos ? `<div class="voy" role="status">${dicho ? `<p><b>${dicho.quien}</b>«${dicho.frase}»</p>${dicho.id ? `<button class="ficha-op" data-reto="${esc(dicho.id)}">Cara a cara</button>` : ''}` : `<p>${voy}</p>`}</div>` : '')
     + (resto.length ? `<div class="barra-a">${resto.map(y => boton(y, 'banqueta', `<small>${y.v === null ? 'Sin estrenar' : `${y.puesto}.º · ${num(y.v)}`}</small>`, y.v === null ? 'duerme' : 'bien')).join('')}</div>` : '')
-    + (antes.length ? `<p class="corona">👑 ${tipo === 's' ? 'La semana pasada' : `En ${periodo('m', 1).n}`} ${antes.length > 1 ? 'ganaron' : antes[0].q.yo ? 'ganaste' : 'ganó'} ${antes.length > 1 ? antes.map(tu).join(', ').replace(/, ([^,]*)$/, ' y $1') : antes[0].q.yo ? 'tú' : tu(antes[0])}.</p>` : '')
+    + (antes.length ? `<p class="corona">👑 ${tipo === 's' ? 'La semana pasada' : `En ${periodo('m', 1).n}`} ${antes.length > 1 ? 'llevaron la corona' : antes[0].q.yo ? 'llevaste la corona' : 'llevó la corona'} ${antes.map(z => z.q.yo ? 'tú' : tu(z)).join(', ').replace(/, ([^,]*)$/, ' y $1')}.</p>` : '')
     + (amigos && l.length < 2 ? '<p class="nada">De momento juegas en solitario. Invita a alguien, que así no tiene mérito.</p>' : '')
     + `<p id="nota-amigos" role="status">${notaAmigos || (amigos ? '' : 'Mirando quién ha venido…')}</p>
-    <details class="reglas" ${pintarAmigos.reglas ? 'open' : ''}><summary><b>Cómo se puntúa</b></summary><p>Cada día acabado suma:</p><ul><li><b>3</b>sin alcohol</li><li><b>2</b>con una o dos</li><li><b>1</b>con tres o cuatro</li><li><b>0</b>con cinco o más</li><li><b>+1</b>si bebes agua</li></ul><p>Las 0,0 no cuentan como alcohol. Hoy no puntúa hasta que acaba. Y vale fiarse: aquí nadie mira el tique.</p></details>
     <div class="acciones"><button class="boton flojo" data-invita>Invitar a alguien</button><button class="enlace" data-comparte="no">Dejar de compartir</button></div>`;
 }
-// Tú contra otro, prueba a prueba
+// Tú y otra persona, lado a lado. Del año se enseña también el reparto
 function pintarCara(q) {
-  const yo = amigos.find(x => x.yo) || { yo: true, nombre: P.nombre || 'Tú' }, a = datosDe(yo), b = datosDe(q); let mias = 0, suyas = 0;
-  const filas = b ? pruebasDe().map(x => {
-    const m = cifra(a, x.id) ?? 0, s = cifra(b, x.id) ?? 0, t = m + s; if (m > s) mias++; if (s > m) suyas++;
-    return `<div class="tira"><strong class="${m > s ? 'si' : ''}">${num(m)}</strong><p>${x.e} ${x.n}</p><strong class="${s > m ? 'si' : ''}">${num(s)}</strong><i aria-hidden="true"><b style="width:${t ? 100 * m / t : 50}%"></b></i></div>`;
-  }).join('') : '';
-  const fin = !b ? `${nombreDe(q)} aún no ha pasado por aquí. Dale un toque.` : mias === suyas ? `Empate a ${mias}. A compartir tapa.` : mias > suyas ? `Ganas ${mias} a ${suyas}. Invita a un agua.` : `${nombreDe(q)} gana ${suyas} a ${mias}. Pide revancha.`;
-  const litros = (cifra(b, 'cl') || 0) / 100, caja = (k, uno, varios) => { const n = cifra(b, k) || 0; return `<div><b>${num(n)}</b><span>${n === 1 ? uno : varios}</span></div>`; };
+  const yo = amigos.find(x => x.yo) || { yo: true, nombre: P.nombre || 'Tú' }, a = datosDe(yo), b = datosDe(q), m = cifra(a, 'n') ?? 0, s = cifra(b, 'n') ?? 0;
+  const tira = (k, e, n) => { const x = cifra(a, k) ?? 0, y = cifra(b, k) ?? 0; return `<div class="tira"><strong class="${x > y ? 'si' : ''}">${num(x)}</strong><p>${e} ${n}</p><strong class="${y > x ? 'si' : ''}">${num(y)}</strong><i aria-hidden="true"><b style="width:${x + y ? 100 * x / (x + y) : 50}%"></b></i></div>`; };
+  const fin = !b ? `${nombreDe(q)} aún no ha pasado por aquí. Dale un toque.` : m === s ? `Empate a ${num(m)}. A compartir tapa.` : m > s ? `Llevas ${num(m - s)} más que ${nombreDe(q)}. Te toca pedir agua.` : `${nombreDe(q)} lleva ${num(s - m)} más que tú. Que pida agua.`;
+  const litros = (cifra(b, 'cl') || 0) / 100;
   $('#amigos').innerHTML = `<div class="cab"><button class="atras" data-lista aria-label="Volver a Amigos">${FLECHA}</button><h2>Cara a cara</h2></div>${mandos()}
-  <div class="ring"><div>${personaje(yo, b && mias > suyas ? 'gana' : 'bien')}<b>Tú</b></div><em>VS</em><div>${personaje(q, !b ? 'duerme' : suyas > mias ? 'gana' : 'bien')}<b>${nombreDe(q)}</b></div></div>
-  <div class="voy" role="status"><p>${fin}</p></div>${filas}`
-  + (b ? `<p class="que-es">Apuntadas: tú ${num(cifra(a, 'n') || 0)}, ${nombreDe(q)} ${num(cifra(b, 'n') || 0)}. Esto no puntúa.</p>` : '')
-  + (b && tipo === 'a' && cifra(b, 'cl') !== null ? `<h3>Su año</h3><div class="litros cifras"><div><strong>${num(litros, litros < 100 ? 1 : 0)}</strong><span>litros</span></div>${caja('cerveza', 'cerveza', 'cervezas')}${caja('cubata', 'cubata', 'cubatas')}${caja('otra', 'tintos y más', 'tintos y más')}</div><p class="que-es">Mejor racha sin beber: ${pl(cifra(b, 'racha') || 0, 'día', 'días')}.</p>` : '');
+  <div class="ring"><div>${personaje(yo, b && m > s ? 'gana' : 'bien')}<b>Tú</b></div><em>VS</em><div>${personaje(q, !b ? 'duerme' : s > m ? 'gana' : 'bien')}<b>${nombreDe(q)}</b></div></div>
+  <div class="voy" role="status"><p>${fin}</p></div>`
+  + (b ? tira('n', '🍻', 'Consumiciones') + (cifra(b, 'cl') !== null ? tira('cerveza', '🍺', 'Cervezas') + tira('cubata', '🥃', 'Cubatas') + tira('otra', '🍷', 'Tintos y más') + tira('secos', '🌵', 'Días sin beber')
+    + `<p class="que-es">${nombreDe(q)} lleva ${pl(litros, 'litro', 'litros')}, ${pl(cifra(b, 'distintas') || 0, 'bebida distinta', 'bebidas distintas')} y ${pl(cifra(b, 'medallas') || 0, 'medalla', 'medallas')}.</p>` : '') : '');
 }
 async function compartirNumeros(si, b) {
   b.disabled = true; $('#nota-amigos').textContent = 'Un momento…';
@@ -185,10 +156,9 @@ $('#amigos').addEventListener('click', e => {
   const volver = s => { repintarAmigos(); $$('#amigos ' + s)[0]?.focus({ preventScroll: true }); };
   if (x.tipo) { tipo = x.tipo; atras = 0; dicho = null; volver(`[data-tipo=${x.tipo}]`); }
   if (x.atras) { atras += +x.atras; dicho = null; volver(`[data-atras="${x.atras}"]`); }
-  if (x.prueba) { prueba = x.prueba; dicho = null; const f = $('#amigos .pruebas').scrollLeft; volver(`[data-prueba=${x.prueba}]`); $('#amigos .pruebas').scrollLeft = f; }
   if (x.amigo) {
     const l = tablaDe(), y = l.find(z => idDe(z.q) === x.amigo);
-    dicho = y.q.yo ? { quien: 'Tú', frase: azar(['Qué buena cara llevas.', 'El espejo no miente.', 'Vienes a ganar, se te nota.']) } : { quien: nombreDe(y.q), frase: queDice(y, l), id: x.amigo };
+    dicho = y.q.yo ? { quien: 'Tú', frase: azar(['Qué buena cara llevas.', 'El espejo no miente.', 'Bébete un vaso de agua, anda.']) } : { quien: nombreDe(y.q), frase: queDice(y, l), id: x.amigo };
     repintarAmigos(); const n = $$('#amigos [data-amigo]').find(z => z.dataset.amigo === x.amigo); n.classList.add('salta'); n.focus({ preventScroll: true }); $('#amigos .voy').scrollIntoView({ block: 'nearest' });
   }
   if (x.reto) { rival = x.reto; pintarAmigos(); $('#amigos').scrollTop = 0; $('#amigos .atras').focus({ preventScroll: true }); }
@@ -196,7 +166,6 @@ $('#amigos').addEventListener('click', e => {
   if ('invita' in x) pasarApp(m => { $('#nota-amigos').textContent = m; });
   if (x.comparte) compartirNumeros(x.comparte === 'si', b);
 });
-$('#amigos').addEventListener('toggle', e => { if (e.target.matches('.reglas')) pintarAmigos.reglas = e.target.open; }, true);
 // Al tocar la pestaña se piden los números de los demás. El ir() de app.js ya la ha abierto
 $('nav').addEventListener('click', e => { if (e.target.closest('[data-ir=amigos]')) { rival = ''; dicho = null; atras = 0; notaAmigos = ''; pintarAmigos(); mandarNumeros(true); } });
 if (PREVIA) $('nav [data-ir=amigos]').hidden = true;
