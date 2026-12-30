@@ -393,7 +393,7 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     igual('marcador y ganador', [await p.locator('.ju-marcador strong').allInnerTexts(), await p.tx('.ju h2')], [['1', '0'], 'Ganan las rubias']);
   });
   await caso('El draft', async () => {
-    const p = await abrir({ datos: base([], { mesa: ['Ana', '<i>Luis</i>', 'Eva'] }), ahora: J }); await juego(p, 'draft');
+    const p = await abrir({ datos: base([], { mesa: ['Ana', '<i>Luis</i>', 'Eva'] }), ahora: J }); await juego(p, 'draft'); ok('guiño a Jsanch', /Jsanch/.test(await p.tx('.ju-idea')));
     igual('propone a los de la mesa', await p.evaluate(() => [0, 1].map(i => document.querySelector('#dr-' + i).value)), ['Ana', '<i>Luis</i>']);
     await p.fill('#dr-0', 'Marta'); await p.click('[data-a=temad][data-v="Coches"]'); igual('cambiar un ajuste no borra los nombres', await p.inputValue('#dr-0'), 'Marta'); await p.click('[data-a=huecos][data-v="-1"]'); await p.click('[data-a=huecos][data-v="-1"]');
     const pulsa = async (i, n) => { await p.clock.runFor(300); await p.locator(`[data-puja="${i}"][data-n="${n}"]`).dispatchEvent('pointerdown'); }, paso = i => p.locator(`[data-pasa="${i}"]`).dispatchEvent('pointerdown');
@@ -407,6 +407,12 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     igual('aunque nadie puje, los dos completan', await p.locator('.dr-mix ul').evaluateAll(l => l.map(u => u.children.length)), [3, 3]);
     await toca(p, 'camarero'); ok('decide el camarero', /Gana|Empate/.test(await p.tx('.ju h2')));
     await toca(p, 'empezar'); await toca(p, 'lote'); await p.click('#juego .cerrar'); await p.clock.runFor(20000); ok('cerrado no sigue', !(await p.isVisible('#juego'))); igual('nada sale a internet', p.fuera, []);
+    // Tres personas y 100 €
+    await juego(p, 'draft'); await p.click('[data-a=pujan][data-v="3"]'); igual('hueco para el tercero', await p.inputValue('#dr-2'), 'Eva'); await p.fill('#dr-2', 'marta'); await p.click('[data-a=dinero][data-v="100"]'); await toca(p, 'empezar'); await toca(p, 'lote');
+    igual('tres lados, sin nombres repetidos', await p.locator('.dr-quien b').allInnerTexts(), ['marta 2', 'Marta', '<i>Luis</i>']);
+    await pulsa(0, 10); await pulsa(2, 1); igual('sube con tres', await p.tx('.dr-centro strong'), '11\u00a0€'); await paso(0); ok('con uno que pasa no se cierra', await p.isVisible('.dr-puja')); await pulsa(1, 1); await paso(2); ok('se cierra cuando pasan los demás', /Para <i>Luis<\/i> por 12/.test(await p.tx('.ju'))); igual('solo paga quien gana', await dinero(), [100, 88, 100]);
+    let vio = false; v = 0; while (v++ < 60 && !(await p.isVisible('[data-a=camarero]'))) { if (await p.isVisible('.dr-puja')) { vio ||= await p.locator('.lleno').count() > 0; const l = await p.locator('.dr-lado:not(.lleno)').evaluateAll(x => x.map(e => +e.dataset.l).sort()); await pulsa(l[0], 1); for (const i of l.slice(1)) await paso(i); await p.clock.runFor(1000); } else if (await p.isVisible('[data-a=quedar]')) await toca(p, 'quedar'); else { await p.clock.runFor(300); await toca(p, 'lote'); } }
+    ok('quien completa deja de pujar', vio); igual('los tres completan', await p.locator('.dr-mix ul').evaluateAll(l => l.map(u => u.children.length)), [3, 3, 3]); igual('tres para elegir', await p.locator('[data-a=gana]').count(), 3); await toca(p, 'camarero'); ok('decide entre tres', /Gana|Empate/.test(await p.tx('.ju h2'))); await p.click('#juego .cerrar');
     const r = await p.evaluate(() => LOTES.filter(t => t.t.length < 20 || new Set(t.t.map(l => l.n)).size !== t.t.length || t.t.some(l => !(l.p >= 1 && l.p <= 10) || !l.n || !/\p{Extended_Pictographic}/u.test(l.e))).map(t => t.n)); igual('lotes bien escritos', r, []);
   });
   await caso('Juegos de cartas', async () => {
