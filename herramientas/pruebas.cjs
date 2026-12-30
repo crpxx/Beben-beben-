@@ -657,6 +657,23 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     p = await abrir({ datos: base([], { limpios: ['2027-07-13', '2027-07-13', 'hola', 7, '2027-13-01', '<b>'] }), ahora: J }); igual('lo raro no entra', await p.evaluate(() => S.limpios), ['2027-07-13']);
     igual('la nube junta los días, y una app antigua no los borra', await p.evaluate(() => { const b = normal({ tragos: [], limpios: ['2027-01-01', '2027-01-02'] }), m = l => ({ ...b, limpios: l }); return juntar(b, m(['2027-01-02', '2027-01-03']), m(['2027-01-01', '2027-01-02', '2027-01-04'])).limpios; }), ['2027-01-02', '2027-01-03', '2027-01-04']);
   });
+  await caso('La terraza', async () => {
+    const dedo = async (p, ms = 1300) => { const b = await p.locator('.llama').boundingBox(); await p.mouse.move(b.x + 20, b.y + b.height / 2); await p.mouse.down(); await p.waitForTimeout(ms); await p.mouse.up(); await p.waitForTimeout(450); }, abierta = p => p.isVisible('#terraza[open]'), n = p => p.tx('.tz-noche strong'), dice = p => p.tx('.tz-dice');
+    let p = await abrir({ datos: base([T('a', 'mahou-verde', Date.now())]) });
+    await p.click('[data-racha]'); ok('un toque no la abre', !(await abierta(p))); await dedo(p, 400); ok('ni uno medio largo', !(await abierta(p)));
+    await dedo(p); ok('el dedo en la llama, sí', await abierta(p)); igual('vacía', [await n(p), (await p.est()).humo || []], ['0', []]);
+    for (const k of ['cigarro', 'vape', 'porro', 'puro', 'cigarro']) await p.click(`[data-humo=${k}]`);
+    igual('cada uno a lo suyo', [await n(p), await p.locator('.tz-tipos small').allInnerTexts()], ['5', ['2', '1', '1', '1']]); ok('y avisa si van muchos', /van 5 hoy/.test(await dice(p)));
+    await p.click('[data-deshaz]'); igual('deshacer', [await n(p), (await p.est()).humo.map(x => x.k)], ['4', ['cigarro', 'vape', 'porro', 'puro']]);
+    await p.click('[data-cuando=ayer]'); await p.click('[data-humo=puro]'); const h = (await p.est()).humo; igual('anoche', [h.length, h[0].k, new Date(h[0].t).getHours()], [5, 'puro', 22]); igual('y vuelve a ahora', await p.getAttribute('[data-cuando=ahora]', 'aria-pressed'), 'true');
+    await p.click('[data-cuando=otro]'); await p.fill('#tz-fecha', '2020-03-04T12:00'); await p.click('[data-humo=vape]'); ok('otro año, a su cuenta', /cuenta de 2020/.test(await dice(p))); await p.click('[data-a="-1"]'); ok('los años de antes se miran', await p.isVisible('#terraza [data-a="1"]:not([disabled])')); await p.click('[data-a="1"]');
+    await p.click('[data-dentro-h="1"]'); const antes = (await p.est()).humo.length; await p.locator('[data-fuera]').first().click(); igual('se borra en el historial', (await p.est()).humo.length, antes - 1); await p.click('[data-deshaz]'); igual('y vuelve', (await p.est()).humo.length, antes); await p.click('#terraza .atras');
+    await p.click('#terraza .cerrar'); igual('la barra no se entera', [await p.tx('#total'), await p.evaluate(() => racha().n)], ['1', 1]);
+    ok('ni la nube, ni el Excel', await p.evaluate(async () => !('humo' in paraNube(S)) && !/vape|puro|porro/i.test(await hojaCSV(anioDe(Date.now())).text())));
+    await p.reload(); igual('sigue al volver', (await p.est()).humo.length, antes);
+    await p.evaluate(() => restaurar(normal({ tragos: [], humo: [{ id: 'otro', k: 'puro', t: 5 }] }), false)); igual('restaurar lo junta', (await p.est()).humo.length, antes + 1);
+    igual('lo raro no entra', await p.evaluate(() => normal({ tragos: [], humo: [{ id: 'x', k: 'constructor', t: 1 }, { id: 'y', k: 'puro', t: 'a' }, null, { id: 'z', k: 'puro', t: 9, mas: 1 }, { id: 'z', k: 'puro', t: 9 }] }).humo), [{ id: 'z', k: 'puro', t: 9 }]);
+  });
   await caso('Recordatorio de la racha', async () => {
     gente.push({ id: 'yo', llave: LLAVE, nombre: 'Prueba', estado: 'dentro', jefe: false, pedido: '2027-01-01' });
     const movil = permiso => ({ content: `window.APUNTAMELA_RECORDATORIO = true; if (!localStorage.getItem('apuntamela-acceso')) localStorage.setItem('apuntamela-acceso', '${JSON.stringify({ secreto: LLAVE, estado: 'dentro', guia: true })}');

@@ -5,10 +5,10 @@
 const NUBE = 'apuntamela-nube'; // { id: de quién es, rev, base, dia: última vez al día, falta: desde cuándo hay algo sin subir }
 const leerNube = () => { try { return JSON.parse(localStorage.getItem(NUBE)) || {}; } catch { return {}; } };
 const ponerNube = o => { try { localStorage.setItem(NUBE, JSON.stringify(o)); } catch { try { localStorage.removeItem(NUBE); } catch {} } };
-// Lo que sube. El permiso de ubicación y los nombres de la mesa de juegos son de cada móvil
+// Lo que sube. El permiso de ubicación, los nombres de la mesa de juegos y la terraza (humo) son de cada móvil
 const CAMPOS = ['siempre', 'formato', 'mezcla', 'tope', 'vistas'];
 const suyas = o => Object.entries(o?.notas || {});
-const paraNube = s => { const { donde, copia, mesa, ...r } = normal(s); return r; };
+const paraNube = s => { const { donde, copia, mesa, humo, ...r } = normal(s); return r; };
 const orden = v => Array.isArray(v) ? v.map(orden) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, orden(v[k])])) : v;
 const mismo = (a, b) => JSON.stringify(orden(a)) === JSON.stringify(orden(b));
 // Junta dos listas: lo que un lado añade, entra; lo que un lado quita, sale; si los dos cambian lo mismo, gana este móvil
@@ -58,7 +58,7 @@ async function vuelta() {
       const alli = paraNube(r.datos), aqui = paraNube(S);
       // Otro móvil con la app sin actualizar no sabe de notas ni de días sin nada: que no los mande no es que los haya quitado
       const de = n.rev && n.base || {}, j = juntar(n.rev ? n.base : null, aqui, { ...alli, ...(!r.datos.notas && { notas: de.notas || {} }), ...(!r.datos.limpios && { limpios: de.limpios || [] }) });
-      if (!mismo(j, aqui)) { S = { ...S, ...normal({ ...j, donde: S.donde, copia: S.copia, mesa: S.mesa }) }; if (!guardar(true)) { estadoNube = 'sitio'; return false; } pintar(); }
+      if (!mismo(j, aqui)) { S = { ...S, ...normal({ ...j, donde: S.donde, copia: S.copia, mesa: S.mesa, humo: S.humo }) }; if (!guardar(true)) { estadoNube = 'sitio'; return false; } pintar(); }
       n = { id: r.id, rev: r.rev, base: alli, dia: n.dia, falta: n.falta }; ponerNube(n);
     }
     const va = paraNube(S);
