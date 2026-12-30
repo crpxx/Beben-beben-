@@ -7,13 +7,13 @@ const PRECIOS = {
   cubata: { chupito: 2.5, tubo: 7, balon: 8, maceta: 10 },
   tinto: { lata: 2.8, sidra: 3.2, jarra: 5, maceta: 7, jarra1: 15 },
   vino: { copa: 3 }, espumoso: { copa: 3.5 }, champan: { copa: 10 },
-  vermut: { chupito: 2.5, vermut: 3.5, sidra: 5 }, coctel: { coctel: 7.5, sidra: 8 }, chupito: { chupito: 2.5 }, soju: { sojin: 2.5, bot36: 12 },
+  vermut: { chupito: 2.5, vermut: 3.5, sidra: 5 }, coctel: { coctel: 7.5, sidra: 8, martini: 7, corto: 7, copa: 7, maceta: 11 }, cafe: { taza: 4, corto: 4, sidra: 5 }, chupito: { chupito: 2.5 }, soju: { sojin: 2.5, bot36: 12 },
   sidra: { culin: .7, sidra: 2, bot75: 4.5 },
 };
-const GRUPO = { 'vino-tinto': 'vino', 'vino-blanco': 'vino', 'vino-rosado': 'vino', manzanilla: 'vino', cava: 'espumoso', champan: 'champan', 'vermut-rojo': 'vermut', 'vermut-blanco': 'vermut', pacharan: 'vermut', mojito: 'coctel', aperol: 'coctel', margarita: 'coctel', 'agua-valencia': 'coctel', 'pina-colada': 'coctel', tequila: 'chupito', hierbas: 'chupito', soju: 'soju', sidra: 'sidra', 'gin-lemon': 'cubata', 'clara-limon': 'cerveza', 'clara-casera': 'cerveza' };
+const GRUPO = { 'vino-tinto': 'vino', 'vino-blanco': 'vino', 'vino-rosado': 'vino', manzanilla: 'vino', cava: 'espumoso', champan: 'champan', 'vermut-rojo': 'vermut', 'vermut-blanco': 'vermut', pacharan: 'vermut', tequila: 'chupito', hierbas: 'chupito', soju: 'soju', sidra: 'sidra', 'gin-lemon': 'cubata', 'clara-limon': 'cerveza', 'clara-casera': 'cerveza' };
 const COPAS_CARAS = new Set(['bombay', 'hendricks', 'nordes', 'gin-mare', 'mg', 'grey-goose', 'jack']);
 function precio(x) {
-  const d = bebida(x.d), g = GRUPO[d.id] || (d.k === 'otra' ? 'tinto' : d.k), tabla = PRECIOS[g];
+  const d = bebida(x.d), g = GRUPO[d.id] || (d.v === 'taza-cafe' ? 'cafe' : d.coctel ? 'coctel' : d.k === 'otra' ? 'tinto' : d.k), tabla = PRECIOS[g];
   // Las especiales y las de fuera cuestan algo más; las belgas, bastante más
   const extra = g === 'cubata' ? (COPAS_CARAS.has(d.id) && x.f !== 'chupito' ? 2 : 0) : g !== 'cerveza' ? 0 : d.f === JUEGOS.be ? 1.5 : d.f === JUEGOS.pr || d.f === JUEGOS.im ? .3 : 0;
   if (tabla[x.f]) return tabla[x.f] + extra;

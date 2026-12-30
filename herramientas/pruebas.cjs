@@ -466,10 +466,21 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     await p.clock.setFixedTime(new Date('2027-03-20T00:05')); await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); igual('cambia sola sin cerrar la app', await cual(), 'primavera');
     igual('un emoji por pestaña', await p.locator('nav button[data-e]').count(), 6); igual('un solo decorado', await p.locator('#decor').count(), 1); igual('sin errores', p.err, []);
   });
+  await caso('Cócteles', async () => {
+    const viejos = [T('a', 'mojito', '2027-07-12T22:00', { f: 'coctel', cl: 25 }), T('b', 'margarita', '2027-07-12T22:05', { f: 'medida', cl: 5 }), T('c', 'gin-lemon', '2027-07-12T22:10', { f: 'chupito', cl: 4 })];
+    const p = await abrir({ datos: base(viejos), ahora: J }); igual('los de antes cuentan como cubatas', await p.evaluate(() => S.tragos.map(tipoDe)), ['cubata', 'cubata', 'chupito']);
+    igual('todos con vaso, tamaños y colores buenos', await p.evaluate(() => CATALOGO.filter(d => d.coctel && !(CRISTAL[d.v] && d.f?.length && d.f.every(f => FORMATOS[f]) && d.o && d.liq.split('/').every(c => /^#[0-9A-F]{6}$/.test(c)))).map(d => d.id)), []);
+    igual('se dibujan en todos sus tamaños', await p.evaluate(() => CATALOGO.filter(d => d.coctel && [undefined, ...d.f.map(f => FORMATOS[f]), { n: 'A medida', cl: 20, v: 'vaso' }].some(f => /undefined|NaN/.test(dibuja(d, f)))).map(d => d.id)), []);
+    await p.click('#abrir'); await p.click('[data-filtro=cubata]'); const t = await p.locator('#lista h3').allTextContents(); ok('con su apartado', t.includes('Ron') && t.includes('Cócteles') && t.includes('Cócteles sin alcohol'), t);
+    await p.fill('#buscar', 'cócteles'); igual('se buscan por cóctel', await p.locator('#lista .trago').count(), await p.evaluate(() => CATALOGO.filter(d => d.coctel).length));
+    await p.fill('#buscar', 'negroni'); await p.click('#lista [data-ficha=negroni]'); igual('sin refresco que elegir', await p.locator('#ficha [data-mez]').count(), 0); igual('en masculino', await p.tx('#ficha h2'), 'Póngame un…'); await p.click('[data-dentro]');
+    const x = (await p.est()).tragos.at(-1); igual('apuntado', [x.d, x.f, x.cl, x.m], ['negroni', 'corto', 12, undefined]);
+    await p.click('#abrir'); await p.fill('#buscar', 'caipiriña'); await p.click('#lista [data-ficha=caipirinha]'); igual('en femenino', await p.tx('#ficha h2'), 'Póngame una…'); igual('sin errores', p.err, []);
+  });
   await caso('Chupitos', async () => {
     const viejos = [T('a', 'jagermeister', '2027-07-12T22:00', { f: 'chupito', cl: 4, m: 'cola' }), T('b', 'jagermeister', '2027-07-12T22:05', { f: 'tubo', cl: 30, m: 'cola' }), T('c', 'soju', '2027-07-12T22:10', { f: 'sojin', cl: 5 }), T('d', 'soju', '2027-07-12T22:15', { f: 'bot36', cl: 36 }), T('e', 'hierbas', '2027-07-12T22:20', { f: 'chupito', cl: 4 })];
     const p = await abrir({ datos: base(viejos), ahora: J }), tipos = () => p.evaluate(() => S.tragos.map(tipoDe)); igual('manda el vaso, también en lo ya apuntado', await tipos(), ['chupito', 'cubata', 'chupito', 'otra', 'chupito']);
-    igual('todos los destilados y los chupitos lo tienen', await p.evaluate(() => CATALOGO.filter(d => ['cubata', 'chupito'].includes(d.k) && !deChupito(d)).map(d => d.id)), []); igual('sin ids repetidos', await p.evaluate(() => CATALOGO.map(d => d.id).filter((x, i, l) => l.indexOf(x) !== i)), []);
+    igual('todos los destilados y los chupitos lo tienen', await p.evaluate(() => CATALOGO.filter(d => ['cubata', 'chupito'].includes(d.k) && !d.coctel && !deChupito(d)).map(d => d.id)), []); igual('sin ids repetidos', await p.evaluate(() => CATALOGO.map(d => d.id).filter((x, i, l) => l.indexOf(x) !== i)), []);
     await p.click('#abrir'); await p.click('[data-filtro=chupito]'); igual('salen todos', await p.locator('#lista .trago').count(), await p.evaluate(() => CATALOGO.filter(deChupito).length));
     for (const [q, n] of [['tequifresa', 'Tequifresa'], ['tequimango', 'Tequimango'], ['orujo blanco', 'Orujo blanco'], ['chupitos de pacharan', 'Pacharán']]) { await p.click('[data-filtro=todo]'); await p.fill('#buscar', q); igual('encuentra ' + q, await p.$$eval('#lista .trago b', l => l.map(b => b.textContent)), [n]); }
     await p.fill('#buscar', 'chupito barcelo'); await p.click('#lista [data-ficha=barcelo]'); ok('se abre en chupito y sin refresco', await p.getAttribute('#ficha [data-tam=chupito]', 'aria-pressed') === 'true' && !(await p.locator('#ficha [data-mez]').count())); await p.click('[data-dentro]');

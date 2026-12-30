@@ -1,4 +1,4 @@
-// Catálogo de bebidas. Para añadir una cerveza basta con una línea más en CERVEZAS.
+// Catálogo de bebidas. Para añadir una cerveza basta con una línea más en CERVEZAS; un cóctel, en COCTELES.
 // id | nombre | texto etiqueta ("/" = salto de línea) | origen | vidrio (v verde, m marrón, t transparente)
 // | color etiqueta | color texto | color chapa | emblema | tono (r rubia, t tostada, n negra, w trigo) | formatos | extra
 // extra: "sin" = sin alcohol, "lisa" = botella sin etiqueta (texto en relieve)
@@ -23,6 +23,9 @@ const FORMATOS = {
   copa:   { n: 'Copa', cl: 15, v: 'copa' },
   vermut: { n: 'Vasito', cl: 10, v: 'vaso' },
   coctel: { n: 'Copa', cl: 25, v: 'balon' },
+  martini:{ n: 'Copa pequeña', cl: 12, v: 'copa' },
+  corto:  { n: 'Vaso bajo', cl: 12, v: 'vaso' },
+  taza:   { n: 'Taza', cl: 20, v: 'vaso' },
   chupito:{ n: 'Chupito', cl: 4, v: 'vaso' },
   sojin:  { n: 'Chupito', cl: 5, v: 'vaso' },
   bot36:  { n: 'Botella', cl: 36, v: 'botella' },
@@ -37,7 +40,7 @@ const JUEGOS = {
   de:  ['bot50','lata50','tercio','jarra','mass'],
   cub: ['tubo','balon','maceta','chupito'],
   tin: ['sidra','jarra','lata','maceta','jarra1'],
-  vin: ['copa'], ver: ['vermut','sidra'], pac: ['vermut','chupito','sidra'], coc: ['coctel','sidra'], chu: ['chupito'], soj: ['sojin','bot36'], sid: ['culin','sidra','bot75'],
+  vin: ['copa'], ver: ['vermut','sidra'], pac: ['vermut','chupito','sidra'], coc: ['coctel','sidra','maceta'], mar: ['martini','coctel'], baj: ['corto','sidra'], lar: ['sidra','coctel','maceta'], fla: ['copa','coctel'], taz: ['taza','corto','sidra'], chu: ['chupito'], soj: ['sojin','bot36'], sid: ['culin','sidra','bot75'],
 };
 const CERVEZAS = `
 mahou-verde|Mahou Clásica (verde)|Mahou/Clásica|Madrid|m|#0B7A3B|#fff|#0B7A3B|estrella|r|es
@@ -250,12 +253,6 @@ cava|Cava|Para brindar|#F3DE92|burbujas|vin|flauta
 champan|Champán|Día de paga|#F1D777|burbujas|vin|flauta
 manzanilla|Manzanilla o fino|Muy frío|#F1E6A8|nada|vin|copa
 sidra|Sidra|Escanciada|#E9C84E|espuma|sid|vaso
-mojito|Mojito|Con su menta|#DCEFC9|menta|coc|vaso
-aperol|Aperol Spritz|Naranja radiactivo|#F9772B|naranja|coc|balon
-gin-lemon|Gin lemon|Sin marca|#F5E68A|limon|cub|balon
-margarita|Margarita|Con sal|#E5EFA6|limon|coc|balon
-agua-valencia|Agua de Valencia|De agua, poco|#F8B133|naranja|coc|balon
-pina-colada|Piña colada|Con sombrillita|#FBF1C7|naranja|coc|balon
 soju|Soju|Coreano y traicionero|#E4F1EC|nada|soj|vaso
 pacharan|Pacharán|Con hielo|#A3202C|hielo|pac|vaso`;
 // Chupitos: id|nombre|descripción|color, o colores de arriba abajo separados por "/"|adorno|extra
@@ -312,12 +309,161 @@ semaforo|Semáforo|Tres colores, ninguna norma|#E0383E/#F5C52C/#3F9E4D|nada
 chupito-casa|Chupito de la casa|Mejor no preguntar|#B9C84A|nada
 chupito-sin|Chupito sin alcohol|De manzana o melocotón|#F2C46B|nada|sin`;
 
+// Cócteles, dentro de Cubatas: id|nombre|descripción|color, o colores de arriba abajo separados por "/"|adornos|vaso|extra
+// extra: "una" = se pide en femenino, "sin" = sin alcohol, o los formatos de JUEGOS si no son los de su vaso
+const COCTELES = `
+mojito|Mojito|Con su menta|#DCEFC9|menta lima|largo|coc
+aperol|Aperol Spritz|Naranja radiactivo|#F9772B|naranja|balon
+gin-lemon|Gin lemon|Sin marca|#F5E68A|limon|balon|cub
+margarita|Margarita|Con sal|#E5EFA6|sal lima|margarita|una
+agua-valencia|Agua de Valencia|De agua, poco|#F8B133|naranja|balon|una
+pina-colada|Piña colada|Con sombrillita|#FBF1C7|pina sombrilla|huracan|una coc
+daiquiri|Daiquiri|Ron, lima y listo|#EEF3D2|lima|coupe
+daiquiri-fresa|Daiquiri de fresa|Un granizado con carrera|#EE4B62|fresa|coupe
+hemingway|Hemingway Daiquiri|Sin azúcar y con novela|#F4C9B8|lima|coupe
+cuba-libre|Cuba libre|El abuelo del cubata|#5A2413|lima|largo|cub
+mai-tai|Mai Tai|Hawái en vaso bajo|#C9621F/#F3B04A|menta lima|bajo
+zombie|Zombie|El nombre es literal|#C8322B/#F29A2E|menta cereza|largo
+hurricane|Hurricane|De Nueva Orleans|#E0413A/#F58A3C|naranja cereza|huracan
+dark-stormy|Dark 'n' Stormy|Tormenta con jengibre|#6B2E12/#E2B765|lima|largo
+planters-punch|Planter's Punch|Ponche de Jamaica|#D9482E/#F7A93B|naranja cereza|largo
+painkiller|Painkiller|No sale en el prospecto|#F8DE9A|pina canela|huracan
+el-presidente|El Presidente|Cubano y de traje|#D9772E|naranja|coupe
+mary-pickford|Mary Pickford|Cine mudo en rosa|#F29AA0|cereza|coupe|una
+jungle-bird|Jungle Bird|Pájaro de cuidado|#C4362B|pina|bajo
+bahama-mama|Bahama Mama|Suena a canción de verano|#E4572E/#F9B53C|pina cereza|huracan|una
+canchanchara|Canchánchara|La cubana con miel|#EBCB74|lima|bajo|una
+ti-punch|Ti' punch|Martinica en tres tragos|#EFE9B8|lima|bajo
+hot-buttered-rum|Ron caliente con mantequilla|Con manta y sofá|#C98438|canela|taza-cafe
+caipirinha|Caipiriña|Brasil a golpe de lima|#DDECB0|lima|bajo|una
+caipiroska|Caipiroska|La prima rusa|#E6F0C6|lima|bajo|una
+batida-coco|Batida de coco|Playa sin arena|#FAF7EC|canela|largo|una
+gin-fizz|Gin fizz|Con su espumita|#F6EFB4|espuma limon|largo
+ramos-fizz|Ramos Gin Fizz|Doce minutos agitando|#FAF3DC|espuma|largo
+tom-collins|Tom Collins|Limonada de mayores|#F3EFC0|limon cereza|largo
+john-collins|John Collins|El hermano de Tom|#EFDFA0|limon cereza|largo
+dry-martini|Dry martini|Agitado, no revuelto|#EFF1DC|aceituna|martini
+dirty-martini|Dirty martini|Con el agua de las aceitunas|#D9D9A0|aceituna|martini
+gibson|Gibson|Martini con cebolleta|#EFF1DC|cebolleta|martini
+negroni|Negroni|Amargo y elegante|#C1301F|naranja|bajo
+negroni-sbagliato|Negroni sbagliato|Error con burbujas|#D9482E|naranja burbujas|bajo
+white-negroni|White Negroni|El rubio de la familia|#EEDF8E|limon|bajo
+gimlet|Gimlet|Detective privado|#DDEBB4|lima|coupe
+clover-club|Clover Club|Rosa y con bigote|#EE8FA2|espuma frambuesa|coupe
+white-lady|White Lady|Señora de blanco|#F6F2DE|espuma limon|coupe|una
+singapore-sling|Singapore Sling|Largo como el vuelo|#E8505B/#F7A07A|pina cereza|largo
+french-75|French 75|Burbujas con mala idea|#F4E9A8|burbujas limon|flauta
+bramble|Bramble|Mora sobre hielo picado|#7A2352/#EFE3E8|mora limon|bajo
+aviation|Aviation|Color cielo al anochecer|#B9B0DC|cereza|coupe
+last-word|Last Word|La última palabra|#CFE09A|lima|coupe
+bees-knees|Bee's Knees|Ginebra con miel|#F2D272|limon|coupe
+southside|Southside|Mojito con corbata|#DDEBC0|menta|coupe
+corpse-reviver|Corpse Reviver n.º 2|Levanta muertos, dicen|#F2EDC8|naranja|coupe
+vesper|Vesper|El de James Bond|#F1EFD2|limon|martini
+hanky-panky|Hanky Panky|Travieso y londinense|#A8401F|naranja|coupe
+pink-lady|Pink Lady|Rosa sin disculpas|#F58FA5|espuma cereza|coupe|una
+basil-smash|Gin Basil Smash|Albahaca a mazazos|#A9CC6A|menta|bajo
+porn-star|Pornstar Martini|Con maracuyá y chupito de cava|#F6B02E|espuma maracuya|coupe
+cosmopolitan|Cosmopolitan|Cuatro amigas en Nueva York|#E8587A|naranja|martini
+bloody-mary|Bloody Mary|Gazpacho con vodka|#C5301F|apio limon|largo
+moscow-mule|Moscow Mule|En su taza de cobre|#E9D9A0|menta lima|taza
+sex-beach|Sex on the Beach|Mejor en vaso que en la arena|#E5484A/#F9A83A|naranja|huracan
+espresso-martini|Espresso Martini|El café de las once de la noche|#2E160C|crema cafe|martini
+black-russian|Black Russian|Café, vodka y noche|#2A130B|nada|bajo
+white-russian|White Russian|El del Gran Lebowski|#F3E6D0/#4A2414|nada|bajo
+screwdriver|Destornillador|Vodka con naranja|#F9A530|naranja|largo
+harvey-wallbanger|Harvey Wallbanger|Destornillador con Galliano|#F7B733|naranja cereza|largo
+blue-lagoon|Blue Lagoon|Azul piscina|#1FA6D9|limon cereza|huracan
+sea-breeze|Sea Breeze|Arándano y brisa|#E3546A|lima|largo
+greyhound|Greyhound|Vodka con pomelo|#F6B79C|pomelo|largo
+salty-dog|Salty Dog|El galgo, con sal|#F6B79C|sal pomelo|largo
+lemon-drop|Lemon Drop|Caramelo de limón|#F6E86E|sal limon|martini
+appletini|Appletini|Verde manzana|#A9D653|manzana|martini
+french-martini|French Martini|Piña y frambuesa|#D9607A|espuma frambuesa|martini
+long-island|Long Island Iced Tea|De té no lleva nada|#A9561F|limon|largo
+tequila-sunrise|Tequila Sunrise|Amanece en el vaso|#FBC23A/#F58A2E/#D9263E|naranja cereza|largo
+paloma|Paloma|La favorita de México|#F7B7A6|sal pomelo|largo|una
+michelada|Michelada|Cerveza con picante|#D9822B|sal lima|largo|una
+margarita-fresa|Margarita de fresa|Rosa y con sal|#EF5870|sal fresa|margarita|una
+margarita-mango|Margarita de mango|Tropical y con sal|#F9A72B|sal lima|margarita|una
+margarita-picante|Margarita picante|Con jalapeño|#D9E68E|sal guindilla|margarita|una
+tommys|Tommy's Margarita|Con sirope de agave|#EBE7A2|sal lima|bajo|una
+charro-negro|Charro negro|Tequila con cola|#4A1E10|sal lima|largo
+diablo|El Diablo|Tequila, cassis y jengibre|#A8264A/#EBC27A|lima|largo
+naked-famous|Naked and Famous|Mezcal con descaro|#F2A04E|nada|coupe
+oaxaca|Oaxaca Old Fashioned|Clásico con humo|#C4742A|naranja|bajo
+mezcalita|Mezcalita|Margarita de hoguera|#E9E3A0|sal naranja|margarita|una
+old-fashioned|Old Fashioned|Clásico hasta en el nombre|#C2691F|naranja cereza|bajo
+manhattan|Manhattan|Rascacielos con cereza|#A33A1A|cereza|martini
+whisky-sour|Whisky sour|Con su espumita|#F0B848|espuma cereza|bajo
+new-york-sour|New York Sour|Con sombrero de vino|#7E1A33/#F0B848|limon|bajo
+mint-julep|Mint Julep|Carreras de caballos|#DDB56A|menta|bajo
+boulevardier|Boulevardier|El Negroni del whisky|#B0361C|naranja|bajo
+sazerac|Sazerac|Nueva Orleans, 1850|#CF7A2C|limon|bajo
+penicillin|Penicillin|Para el catarro no vale|#EBC362|limon|bajo
+rob-roy|Rob Roy|Manhattan con falda|#A84A1E|cereza|martini
+rusty-nail|Rusty Nail|Clavo oxidado|#C9782A|limon|bajo
+godfather|Godfather|Una oferta con amaretto|#BE6A24|nada|bajo
+irish-coffee|Café irlandés|Con su capa de nata|#2E160C|crema|taza-cafe
+hot-toddy|Hot Toddy|El remedio de la abuela escocesa|#DDA044|limon canela|taza-cafe
+horses-neck|Horse's Neck|Con la piel del limón|#E0A848|limon|largo
+paper-plane|Paper Plane|A partes iguales|#EF7F3C|nada|coupe
+gold-rush|Gold Rush|Fiebre del bourbon|#EBB445|limon|bajo
+lynchburg|Lynchburg Lemonade|Limonada de Tennessee|#F2D574|limon|largo|una
+sidecar|Sidecar|En moto y con coñac|#EDB65A|sal limon|coupe
+brandy-alexander|Brandy Alexander|Batido con apellido|#E6CDA8|crema canela|coupe
+stinger|Stinger|Pica a menta|#D79A48|menta|coupe
+between-sheets|Between the Sheets|Entre sábanas|#F0C878|limon|coupe
+pisco-sour|Pisco sour|Perú en copa|#F3EDB8|espuma canela|coupe
+chilcano|Chilcano|Pisco con ginger ale|#EFDC9C|lima|largo
+piscola|Piscola|Chile un viernes|#5A2413|lima|largo|una
+fernandito|Fernandito|Fernet con cola, a la argentina|#2E130A|espuma|largo
+terremoto|Terremoto|Chileno y con helado|#EBCF7A|crema fresa|largo
+amaretto-sour|Amaretto sour|Almendra con limón|#E9A94A|espuma cereza|bajo
+grasshopper|Grasshopper|Menta con chocolate|#A9DDB4|menta|coupe
+golden-cadillac|Golden Cadillac|Dulce y con chófer|#F3E08C|canela|coupe
+alexander|Alexander|Ginebra con nata|#F2E6CF|canela|coupe
+barracuda|Barracuda|Ron, piña y cava|#F6CE4A|lima cereza|balon|una
+campari-spritz|Campari Spritz|El amargo de la terraza|#D9322B|naranja|balon
+hugo|Hugo Spritz|Saúco y menta|#E6EDC2|menta lima|balon
+limoncello-spritz|Limoncello Spritz|Amalfi con burbujas|#F6E45E|limon menta|balon
+americano|Americano|Italiano, pese al nombre|#C23A28|naranja|largo
+garibaldi|Garibaldi|Campari con naranja|#F26A3A|naranja|largo
+bellini|Bellini|Melocotón de Venecia|#F9BE93|burbujas|flauta
+rossini|Rossini|El Bellini de fresa|#EE5E70|burbujas fresa|flauta
+mimosa|Mimosa|Excusa para el desayuno|#FBB83E|burbujas naranja|flauta|una
+kir|Kir|Vino blanco con cassis|#D98A96|nada|flauta
+kir-royale|Kir Royale|El Kir, con champán|#C24A66|burbujas mora|flauta
+champagne-cocktail|Cóctel de champán|Con terrón de azúcar|#F0C566|burbujas cereza|flauta
+black-velvet|Black Velvet|Cerveza negra y champán|#25120C|burbujas|flauta
+leche-pantera|Leche de pantera|Legionaria y con canela|#F8F1E2|canela|largo|una
+carajillo|Carajillo|Café con intenciones|#34180C|canela cafe|taza-cafe|baj
+carajillo-43|Carajillo 43|A la mexicana, con hielo|#DFA64A/#34180C|cafe|bajo
+barraquito|Barraquito|Tenerife por capas|#FBF3E2/#8A4F28/#2E160C/#F2E2BE|limon canela|taza-cafe|baj
+sol-y-sombra|Sol y sombra|Anís y brandy|#F0E6CC/#8A4A1C|nada|bajo
+queimada|Queimada|Con conxuro y fuego|#C98A3E|fuego|taza-cafe|una
+porto-tonico|Porto tónico|Oporto en terraza|#F0EBC4|naranja menta|balon
+pimms|Pimm's Cup|Wimbledon con pepino|#B9572A|pepino fresa|largo
+pantera-rosa|Pantera rosa|Batido con ron|#F6A9BC|fresa|huracan|una
+san-francisco|San Francisco|Todo zumo y sombrilla|#F9B53C/#E8404A|naranja sombrilla|huracan|sin
+mojito-sin|Mojito sin alcohol|La menta, intacta|#DCEFC9|menta lima|largo|sin
+colada-sin|Piña colada sin alcohol|Toda la playa, nada de ron|#FBF1C7|pina sombrilla|huracan|una sin
+shirley-temple|Shirley Temple|Granadina y rizos|#F2A65A/#E0303E|cereza limon|largo|sin
+virgin-mary|Virgin Mary|El Bloody sin vodka|#C5301F|apio limon|largo|sin
+limonada-menta|Limonada con menta|La sensata de la mesa|#EFF0B0|limon menta|largo|una sin`;
+
 const tabla = t => t.trim().split('\n').map(l => l.split('|'));
+// El vaso de cada cóctel y los tamaños en que se sirve
+const COPAS = { martini: 'mar', coupe: 'mar', margarita: 'coc', bajo: 'baj', largo: 'lar', huracan: 'lar', balon: 'coc', flauta: 'fla', taza: 'lar', 'taza-cafe': 'taz' };
 const CATALOGO = [
   ...tabla(CERVEZAS).map(([id, n, l, o, g, c, tx, ch, e, tono, f, x]) => ({
     id, n, l, o, g, c, tx, ch, e, tono, k: 'cerveza', f: JUEGOS[f], sin: x === 'sin', lisa: x === 'lisa',
   })),
   ...tabla(CUBATAS).map(([id, n, l, o, b, c, tx, m]) => ({ id, n, l, o, b, c, tx, m, k: 'cubata', f: JUEGOS.cub })),
+  ...tabla(COCTELES).map(([id, n, o, liq, ad, v, x = '']) => {
+    const e = x.split(' ');
+    return { id, n, o, liq, ad: ad.split(' '), v, k: 'cubata', coctel: 1, una: e.includes('una'), sin: e.includes('sin'), f: JUEGOS[e.find(q => JUEGOS[q]) || COPAS[v]] };
+  }).sort((a, b) => a.sin - b.sin || a.n.localeCompare(b.n, 'es')),
   ...tabla(OTRAS).map(([id, n, o, liq, ad, f, v]) => ({ id, n, o, liq, ad, v, k: 'otra', f: JUEGOS[f] })),
   ...tabla(CHUPITOS).map(([id, n, o, liq, ad, x]) => ({ id, n, o, liq, ad, k: 'chupito', f: JUEGOS.chu, sin: x === 'sin' })),
 ];
