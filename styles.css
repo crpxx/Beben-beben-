@@ -312,3 +312,14 @@ summary{display:flex;align-items:center;gap:10px;min-height:56px;list-style:none
 .clavepin{font-variant-numeric:tabular-nums;letter-spacing:.12em}.clavepin::placeholder{letter-spacing:0}#nota-pin{min-height:1.4em;margin-top:12px;text-align:center;font-weight:600}
 #nota .opcion{font-weight:400}#nota-gente strong{font:800 22px/1 Sofia,sans-serif;letter-spacing:.06em}
 .otro{display:block;margin:8px auto 0}#nota-gente:not(:empty){margin-bottom:14px}
+
+/* El pasaporte */
+.cab+.pase{margin-bottom:22px;background:#5E1226;color:#F3D9A0}
+/* El papel es siempre claro y no cambia con las fiestas: las tintas se eligen para leerse sobre él */
+.visados{background-color:light-dark(#FFFAEC,#EAD2A6);color:#2B1206;border-radius:20px;padding:18px 12px;margin-bottom:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;background-image:repeating-radial-gradient(circle at 50% -40%,#2b12060b 0 1.500px,transparent 1.500px 9px)}
+.visados button{border-radius:14px;transition:transform .12s}.visados button:active{transform:scale(.93)}
+.visados svg{width:100%;display:block;overflow:visible}
+.visados .nada{grid-column:1/-1;text-align:center;padding:26px 12px;display:grid;gap:8px;justify-items:center}.visados .nada b{font:800 22px/1.2 Sofia,sans-serif}.visados .nada p{max-width:20em;text-wrap:balance}.visados .nada .boton{margin-top:8px}
+.visados.uno{grid-template-columns:min(210px,60%);justify-content:center;margin-bottom:16px}
+.faltan{padding:14px 0;line-height:1.7;color:var(--suave)}
+#medallas .fila em{font-style:normal;font-weight:500;opacity:.85}
