@@ -32,10 +32,8 @@ $('#racha').addEventListener('click', e => {
 });
 
 /* ---------- El recordatorio ---------- */
-// Escondido hasta que Supabase tenga supabase-9-rachas.sql. Las pruebas lo encienden
-const RECORDATORIO = !!window.APUNTAMELA_RECORDATORIO;
 const datosRacha = () => { const { van, hasta } = racha(); return { dias: van, hasta }; };
-const filaRacha = () => !RECORDATORIO ? '' : `<div class="ajuste"><div><b>Recordarme la racha</b><small>A las nueve de la noche, si te falta apuntar el día.</small></div><button class="ficha-op" data-recuerda aria-pressed="${!!P?.recuerda}">${P?.recuerda ? 'Sí' : 'No'}</button></div>`;
+const filaRacha = () => `<div class="ajuste"><div><b>Recordarme la racha</b><small>A las nueve de la noche, si te falta apuntar el día.</small></div><button class="ficha-op" data-recuerda aria-pressed="${!!P?.recuerda}">${P?.recuerda ? 'Sí' : 'No'}</button></div>`;
 // Devuelve lo que hay que contarle a la persona
 async function cambiarRacha() {
   if (P.recuerda) {

@@ -597,9 +597,9 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     let p = await abrir({ pase: false, prep: sinVer() }); await p.click('[data-tipicas]'); await p.click('[data-si]'); await p.waitForSelector('#guia[open]'); ok('sale sola al nuevo', true);
     await p.waitForFunction(() => /permiso/.test(document.querySelector('#nota-guia')?.textContent)); ok('sin permiso, lo cuenta', true);
     igual('todos los apartados del menú', await p.$$eval('#guia li b', l => l.map(x => x.textContent)), await p.$$eval('nav button', l => l.map(x => x.textContent)));
-    const estados = () => p.$$eval('#guia summary span', l => l.map(x => x.textContent)); igual('todo apagado', await estados(), ['No', 'No', 'No', 'No']);
+    const estados = () => p.$$eval('#guia summary span', l => l.map(x => x.textContent)); igual('todo apagado', await estados(), ['No', 'No', 'No', 'No', 'No']);
     await p.click('[data-de=nube] summary'); await p.click('[data-activa=nube]'); await p.fill('#clave-nombre', 'Leo'); await p.fill('#clave .clavepin', '604812'); await p.click('[data-poner]'); await p.waitForFunction(() => !document.querySelector('#clave').open);
-    igual('copia activada desde la guía, y sigue abierta', [await estados(), await p.isVisible('[data-activa=nube]')], [['No', 'No', 'Sí', 'No'], true]); ok('el sitio dice que sube', /y en tu copia en la nube/.test(await p.locator('[data-de=sitio] p').textContent()));
+    igual('copia activada desde la guía, y sigue abierta', [await estados(), await p.isVisible('[data-activa=nube]')], [['No', 'No', 'Sí', 'No', 'No'], true]); ok('el sitio dice que sube', /y en tu copia en la nube/.test(await p.locator('[data-de=sitio] p').textContent()));
     await p.click('[data-de=tope] summary'); await p.click('[data-activa=tope]'); ok('lleva a Ajustes', await p.isVisible('#ajustes[open]') && !(await p.isVisible('#guia[open]'))); await p.click('#ajustes .cerrar');
     await p.click('[data-guia]'); await p.click('[data-de=numeros] summary'); await p.click('[data-activa=numeros]'); ok('lleva a Amigos', await p.isVisible('[data-comparte=si]'));
     await p.reload(); await p.waitForTimeout(900); ok('no vuelve a salir', !(await p.isVisible('#guia[open]')));
@@ -659,7 +659,7 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
   });
   await caso('Recordatorio de la racha', async () => {
     gente.push({ id: 'yo', llave: LLAVE, nombre: 'Prueba', estado: 'dentro', jefe: false, pedido: '2027-01-01' });
-    const movil = permiso => ({ content: `window.APUNTAMELA_RECORDATORIO = true; if (!localStorage.getItem('apuntamela-acceso')) localStorage.setItem('apuntamela-acceso', '${JSON.stringify({ secreto: LLAVE, estado: 'dentro', guia: true })}');
+    const movil = permiso => ({ content: `if (!localStorage.getItem('apuntamela-acceso')) localStorage.setItem('apuntamela-acceso', '${JSON.stringify({ secreto: LLAVE, estado: 'dentro', guia: true })}');
       (() => { let s = null, per = 'default'; Notification.requestPermission = async () => per = '${permiso}'; Object.defineProperty(Notification, 'permission', { get: () => localStorage.per || per });
       const pm = { getSubscription: async () => s, subscribe: async o => s = { options: o, toJSON: () => ({ endpoint: 'https://web.push.apple.com/x', keys: { p256dh: 'p', auth: 'a' } }), unsubscribe: async () => { s = null; } } };
       Object.defineProperty(navigator.serviceWorker, 'ready', { get: async () => ({ pushManager: pm }) }); })();` });
