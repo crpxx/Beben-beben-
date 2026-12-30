@@ -64,9 +64,16 @@ Apunta aquí con la cámara del móvil y sigue los pasos de arriba.
 
 <img src="docs/estaciones.png" alt="La barra en primavera, verano, otoño e invierno, de día y de noche" width="100%">
 
-**Y se pone de fiesta en los días señalados**, con su dibujo, su animación y su frase: Nochevieja, Año Nuevo, Reyes, Semana Santa, Feria de Abril, San Isidro, San Juan, San Fermín, Hispanidad, la Inmaculada con los tercios, Lotería de Navidad y Navidad. La fecha de Semana Santa y la de la Feria las calcula ella cada año.
+**Y se pone de fiesta en los días señalados**, con su dibujo, su animación y su frase:
 
-<img src="docs/fiestas.png" alt="La barra en once de los días señalados" width="100%">
+- **Invierno:** Lotería de Navidad, Navidad, Santos Inocentes, Nochevieja, Año Nuevo, Reyes, Carnaval y Fallas (la noche del 19 de marzo, desde las ocho, arde todo).
+- **Primavera:** Semana Santa, Sant Jordi, Feria de Abril, Dos de Mayo y San Isidro.
+- **Verano:** San Juan, San Fermín, el Carmen, Santiago, el Día de la Cerveza, la Paloma, la Tomatina y San Mateo.
+- **Otoño:** Hispanidad, Todos los Santos, San Martín, la Constitución y la Inmaculada con los tercios.
+
+Las fechas que cambian (Carnaval, Semana Santa, la Feria, el Día de la Cerveza y la Tomatina) las calcula ella cada año. El 28 de diciembre no te asustes con la cuenta: es una inocentada y se le pasa enseguida.
+
+<img src="docs/fiestas.png" alt="El marcador en cada día señalado, de Año Nuevo a Nochevieja" width="100%">
 
 Todo tiene versión de día y de noche: sigue el modo claro u oscuro de tu móvil.
 
