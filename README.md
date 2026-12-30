@@ -132,7 +132,7 @@ La tienes todo el año en **La cuenta**, a partir de tres bebidas. Del 15 de dic
 
 Solo salen estas cosas:
 
-- **Tu nombre y si tienes acceso**, que se guardan en Supabase, en la lista de quién puede entrar. Solo la ve quien la lleva. Si quieres que te borren, pídeselo.
+- **Tu nombre y si tienes acceso**, que se guardan en Supabase, en la lista de quién puede entrar. Solo la ve quien la lleva. Cuando pides entrar o te unes al ranking, le puede llegar un aviso al móvil con tu nombre, cifrado y solo para esa persona. Si quieres que te borren, pídeselo.
 - **La copia en la nube, solo si la activas.** Se guardan también en Supabase tus bebidas, notas y sitios. La app no se los enseña a nadie, pero quien lleva la lista podría llegar a verlos.
 - **Tus totales, solo si entras en el ranking de Amigos.** Se guarda en Supabase cuántas cervezas, cubatas y tintos apuntas esta semana y la pasada, este mes y el pasado, y cada año. De cada año, también litros, bebidas distintas, días sin beber, mejor racha y medallas. Lo ven, con tu nombre, quienes también están en el ranking. Si compartías de antes y no has entrado, solo se comparte lo de cada año. Nunca salen las marcas, las horas, los sitios ni las fotos. Si lo dejas, se borra.
 - **La zona del mapa que miras**, que se pide a OpenStreetMap para poder dibujarla.
