@@ -328,6 +328,16 @@ summary{display:flex;align-items:center;gap:10px;min-height:56px;list-style:none
 .patas path{stroke:light-dark(#2B1206,#E9CFAE)}.espumita{paint-order:stroke;stroke:light-dark(#E3CFA6,transparent);stroke-width:3px}.coro .muneco-a{height:130px;width:32%}
 .muneco-a{animation:am-mece 2.600s ease-in-out infinite;transform-origin:50% 100%}.podio .p2 .muneco-a,.banqueta:nth-child(2n) .muneco-a{animation-delay:-1.300s}.muneco-a.gana{animation:am-bota 1.100s ease-in-out infinite}.muneco-a .ojos{animation:am-guina 4.500s infinite;transform-origin:50% 60px}.salta .muneco-a{animation:am-salta .7s cubic-bezier(.3,1.600,.5,1)}
 @keyframes am-mece{0%,to{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}@keyframes am-bota{0%,to{transform:none}50%{transform:translateY(-7px) scale(.98,1.030)}}@keyframes am-guina{0%,94%,to{transform:none}97%{transform:scaleY(.1)}}@keyframes am-salta{30%{transform:translateY(-22px) rotate(-10deg)}60%{transform:translateY(0) scale(1.120,.86)}}
+/* Tú: foco detrás, etiqueta roja y borde. Se tiene que ver de un vistazo, vayas el primero o el último */
+.soy{position:relative}.soy .muneco-a{background:radial-gradient(closest-side circle,color-mix(in srgb,var(--rojo) 38%,transparent) 45%,transparent)}
+.podio .soy b,.banqueta.soy b,.ring .soy b{display:block;flex:none;background:var(--rojo);color:var(--sobre,#fff);border-radius:14px;padding:5px 14px;font:900 17px/1 Sofia,sans-serif;text-transform:uppercase;letter-spacing:.05em}.podio .soy b{margin:4px 0 7px}.ring .soy b{display:inline-block;font-size:22px}
+.podio .soy span{box-shadow:inset 0 0 0 4px var(--rojo)}.podio .soy strong,.podio .soy em{color:var(--rojo);opacity:1}.podio .soy.h1 strong,.podio .soy.h1 em{color:inherit}
+.banqueta.soy{border-color:var(--rojo)}.banqueta.soy.soy small{margin-top:auto;padding-top:4px;color:var(--rojo);font-weight:800}.soy .duerme{opacity:1}
+/* El espejo: cambiar tu personaje */
+#espejo{padding-bottom:0}#espejo>.boton{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 12px);margin-bottom:calc(env(safe-area-inset-bottom) + 12px);box-shadow:0 0 0 12px var(--papel)}
+.luna{position:relative;display:grid;place-items:center;background:var(--plato);border-radius:22px;padding:14px 0 10px}.luna .muneco-a{height:150px}.luna .ficha-op{position:absolute;right:10px;bottom:10px;background:var(--papel)}
+.partes{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:12px 0}.partes button{min-width:0;min-height:44px;border-radius:14px;font:700 15px/1 Sofia,sans-serif}.partes [aria-pressed=true]{background:var(--rojo);color:var(--sobre,#fff)}
+.piezas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;min-height:236px;align-content:start}.piezas button{min-width:0;border-radius:16px;border:3px solid var(--plato);padding:6px 2px 7px;display:flex;flex-direction:column;align-items:center;gap:4px}.piezas [aria-pressed=true]{border-color:var(--rojo);background:var(--plato)}.piezas .muneco-a{height:76px;animation:none}.piezas i{width:38px;height:38px;border-radius:50%}.piezas small{font-size:13px;line-height:1.1}
 #nota-amigos{margin-top:12px;font-weight:600}
 
 /* El pasaporte */

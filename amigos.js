@@ -1,6 +1,6 @@
 'use strict';
-// El ranking de amigos (herramientas/supabase-4-amigos.sql, supabase-5-competicion.sql, supabase-6-tipos.sql y supabase-8-chupitos.sql). Apagada hasta que cada uno entra.
-// Del móvil solo salen los totales de marca() y rato(): ni marcas, ni horas, ni sitios. Un dato nuevo aquí es un dato que ven los demás.
+// El ranking de amigos (herramientas/supabase-4-amigos.sql, supabase-5-competicion.sql, supabase-6-tipos.sql, supabase-8-chupitos.sql y supabase-10-personajes.sql). Apagada hasta que cada uno entra.
+// Del móvil solo salen los totales de marca() y rato(): ni marcas, ni horas, ni sitios. Un dato nuevo aquí es un dato que ven los demás. Aparte va el personaje de cada uno (munecos.js).
 // Solo por consumiciones apuntadas, 0,0 incluidas: en total y por cervezas, tintos y más, cubatas y chupitos (decisión de pepe). Las frases no deben animar a beber más para subir.
 let amigos = null, rival = '', hablando = null, relojAmigos = 0, notaAmigos = '', dicho = null;
 const comparto = () => !PREVIA && !!P?.comparte && P.estado === 'dentro', compito = () => comparto() && P.ratos === true;
@@ -48,11 +48,19 @@ function mandarNumeros(siempre = false) {
     if (conNube() && (subiendo || leerNube().falta || !leerNube().rev)) { await (subiendo || sincronizar()); if (!leerNube().rev) { notaAmigos = SIN_RED; return; } }
     // Quien compartía de antes y aún no ha entrado en la competición sigue enviando solo sus años
     const secreto = P.secreto, m = compito() ? { marcas: marcas(), periodos: ratos() } : { marcas: marcas() }, j = JSON.stringify(m);
-    if (!siempre && j === P.enviado) return;
-    const { r, mal } = await pedirle(m.periodos ? 'competir' : 'amigos', { secreto, ...m });
+    if (!siempre && j === P.enviado && !(m.periodos && P.caraSinMandar)) return;
+    // Los personajes van por su lado: si fallan, cada uno sale con el de su nombre y el ranking sigue
+    const mia = P.caraSinMandar ? P.cara : null;
+    const [{ r, mal }, caras] = await Promise.all([pedirle(m.periodos ? 'competir' : 'amigos', { secreto, ...m }), m.periodos ? pedirle('caras', { secreto, cara: mia }) : {}]);
     if (P.secreto !== secreto || !comparto()) return;
-    if (Array.isArray(r)) { amigos = r; notaAmigos = ''; sellar({ enviado: j }); }
-    else if (mal === 'apagado') { amigos = null; sellar({ comparte: false, ratos: false }); } // lo ha apagado desde otro móvil
+    if (Array.isArray(r)) {
+      const c = caras.r && typeof caras.r === 'object' ? caras.r : null, yo = r.find(q => q.yo);
+      for (const q of r) q.cara = c ? c[q.id] : amigos?.find(z => z.id === q.id)?.cara;
+      if (c && mia && P.cara === mia) sellar({ caraSinMandar: false });
+      if (c && yo?.cara && !P.caraSinMandar) sellar({ cara: yo.cara }); // cambiado desde otro móvil
+      amigos = r; notaAmigos = ''; sellar({ enviado: j });
+    }
+    else if (mal === 'apagado') { amigos = null; sellar({ comparte: false, ratos: false, caraSinMandar: !!P.cara }); } // lo ha apagado desde otro móvil
     else notaAmigos = SIN_RED;
   })().finally(() => { hablando = null; repintarAmigos(); });
 }
@@ -60,26 +68,7 @@ const repintarAmigos = () => { if (vista === 'amigos') { const m = $('#amigos'),
 const trasGuardarNube = trasGuardar;
 trasGuardar = () => { trasGuardarNube(); if (comparto()) { clearTimeout(relojAmigos); relojAmigos = setTimeout(mandarNumeros, 4000); } };
 
-/* ---------- Los personajes ---------- */
 const nombreDe = q => esc(String(q.nombre)), idDe = q => String(q.id);
-const PIELES = ['#F9B71C', '#F58A6B', '#7CC6A4', '#7FB7E6', '#EE9BBE', '#C3A2E3', '#F2D06B'], TRAZO = '#2B1206';
-// Cada nombre da siempre el mismo personaje: vaso, color y complemento
-const numeroDe = s => [...s].reduce((a, x) => (a * 31 + x.codePointAt(0)) >>> 0, 7);
-const CUERPOS = [
-  { y: 30, d: 'M22 34H78L72 98Q71 104 65 104H35Q29 104 28 98Z', mas: '<g class="espumita" fill="#FFFAEC"><circle cx="30" cy="32" r="10"/><circle cx="44" cy="27" r="12"/><circle cx="59" cy="28" r="11"/><circle cx="71" cy="33" r="9"/></g>' },
-  { y: 12, d: 'M42 14H58V32Q76 40 76 56V98Q76 104 70 104H30Q24 104 24 98V56Q24 40 42 32Z', mas: '<rect x="39" y="8" width="22" height="9" rx="3" fill="#FFFAEC"/>' },
-  { y: 28, d: 'M30 30H70Q76 30 76 37V97Q76 104 69 104H31Q24 104 24 97V37Q24 30 30 30Z', mas: '<rect x="28" y="24" width="44" height="9" rx="4" fill="#D9DEE2"/>' }];
-// gesto: 'gana', 'bien' o 'duerme' (aún no ha pasado por la app en ese periodo)
-function personaje(q, gesto = 'bien') {
-  const s = String(q.nombre), h = numeroDe(s), c = CUERPOS[h % 3], piel = PIELES[(h >>> 3) % PIELES.length], extra = (h >>> 7) % 5, i = (s.match(/[\p{L}\p{N}]/u)?.[0] || '?').toUpperCase();
-  const raya = `fill="none" stroke="${TRAZO}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"`, dormido = gesto === 'duerme', gana = gesto === 'gana';
-  const ojos = dormido ? `<path d="M34 60q6 5 12 0M54 60q6 5 12 0" ${raya}/>`
-    : extra === 1 ? `<path d="M30 54H70" ${raya}/><path d="M31 54h17v6q0 7-8 7t-9-7zM52 54h17v6q0 7-8 7t-9-7z" fill="${TRAZO}"/>`
-    : `<g class="ojos"><circle cx="40" cy="60" r="8" fill="#fff"/><circle cx="60" cy="60" r="8" fill="#fff"/><circle cx="41" cy="61" r="3.600" fill="${TRAZO}"/><circle cx="59" cy="61" r="3.600" fill="${TRAZO}"/></g>`;
-  const boca = dormido ? `<circle cx="50" cy="76" r="4" fill="${TRAZO}"/>` : gana ? `<path d="M38 73H62Q60 86 50 86T38 73Z" fill="${TRAZO}"/><path d="M45 83q5-5 10 0q-5 4-10 0" fill="#F06C4F"/>` : `<path d="M41 75Q50 83 59 75" ${raya}/>`;
-  const lleva = extra === 2 ? `<path d="M50 72q-6-6-15 1q8 3 15 0q7 3 15 0q-9-7-15-1" fill="${TRAZO}"/>` : extra === 3 ? `<path d="M50 ${c.y - 2}q-20 0-22 13h44q-2-13-22-13" fill="#C8102E"/><path d="M68 ${c.y + 11}h16" ${raya} style="stroke:#C8102E;stroke-width:6"/>` : extra === 4 ? '<path d="M50 104l-13-7v14zM50 104l13-7v14z" fill="#C8102E"/>' : '';
-  return `<svg class="muneco-a ${gesto}" viewBox="0 -24 100 146" aria-hidden="true"><g class="patas"><path d="M40 102V116H33M60 102V116H67" ${raya}/><path d="${gana ? 'M25 72Q6 62 8 42M75 72Q94 62 92 42' : 'M25 70Q12 76 14 90M75 70Q88 76 86 90'}" ${raya}/></g><path d="${c.d}" fill="${piel}"/>${c.mas}${ojos}${boca}<text x="50" y="100" text-anchor="middle" font-size="13" font-weight="800" fill="${TRAZO}" font-family="Sofia,sans-serif">${esc(i)}</text>${lleva}${gana ? `<text x="50" y="${c.y - (extra === 3 ? 4 : 6)}" text-anchor="middle" font-size="26">👑</text>` : ''}${dormido ? `<text x="78" y="${c.y + 2}" font-size="18">💤</text>` : ''}</svg>`;
-}
 
 /* ---------- El ranking ---------- */
 // Un podio para el total y otro para cada tipo: clave, emoji, pestaña, qué cuenta, uno y varios
@@ -119,20 +108,20 @@ function pintarAmigos() {
     const ya = comparto(), coro = ['Marta', 'Nacho', 'Lucía'].map((nombre, i) => personaje({ nombre }, i === 1 ? 'gana' : 'bien')).join('');
     m.innerHTML = cab + `<div class="vacio coro">${coro}<h2>${ya ? 'Ahora hay semanas y meses' : '¿Cómo va la peña?'}</h2><p>El ranking de tus amigos: cuántas lleváis esta semana, este mes y este año, en total y por tipo de bebida.</p></div>
     <button class="boton" data-comparte="si">Entrar en el ranking</button><p id="nota-amigos" role="status">${notaAmigos}</p>
-    <p class="pista">${ya ? 'Hasta ahora compartías tus cifras de cada año. Si entras, también verán cuántas cervezas, cubatas, tintos y chupitos apuntas en la semana y en el mes.' : 'Quienes están en el ranking verán tu nombre y cuántas cervezas, cubatas, tintos y chupitos apuntas en la semana, en el mes y en el año. Del año, también litros, bebidas distintas, días sin beber, mejor racha y medallas.'} Nunca las marcas, las horas, los sitios ni las fotos. Si lo dejas, se borran.</p>${ya ? '<button class="enlace otro" data-comparte="no">Dejar de compartir</button>' : ''}`;
+    <p class="pista">${ya ? 'Hasta ahora compartías tus cifras de cada año. Si entras, también verán cuántas cervezas, cubatas, tintos y chupitos apuntas en la semana y en el mes.' : 'Quienes están en el ranking verán tu nombre y cuántas cervezas, cubatas, tintos y chupitos apuntas en la semana, en el mes y en el año. Del año, también litros, bebidas distintas, días sin beber, mejor racha y medallas. Y tu personaje, que puedes cambiar.'} Nunca las marcas, las horas, los sitios ni las fotos. Si lo dejas, se borran.</p>${ya ? '<button class="enlace otro" data-comparte="no">Dejar de compartir</button>' : ''}`;
     return;
   }
   const r = rival && amigos?.find(x => idDe(x) === rival && !x.yo); if (r) return pintarCara(r);
   rival = '';
   const l = tablaDe(), yo = l.find(y => y.q.yo), tu = y => y.q.yo ? 'Tú' : nombreDe(y.q);
   const arriba = l.filter(y => y.v > 0).slice(0, 3), resto = l.filter(y => !arriba.includes(y)), vivos = l.filter(y => y.v !== null).length;
-  const boton = (y, clase, dentro, gesto) => `<button class="${clase}" data-amigo="${esc(idDe(y.q))}" aria-label="${y.v === null ? `${tu(y)}, ${datosDe(y.q) ? 'sin datos' : 'sin estrenar'}` : `${y.puesto}.º, ${tu(y)}, ${pl(y.v, ...PODIOS.find(x => x[0] === cual).slice(4))}`}">${personaje(y.q, gesto)}<b>${tu(y)}</b>${dentro}</button>`;
+  const boton = (y, clase, dentro, gesto) => `<button class="${clase}${y.q.yo ? ' soy' : ''}" data-amigo="${esc(idDe(y.q))}" aria-label="${y.v === null ? `${tu(y)}, ${datosDe(y.q) ? 'sin datos' : 'sin estrenar'}` : `${y.puesto}.º, ${tu(y)}, ${pl(y.v, ...PODIOS.find(x => x[0] === cual).slice(4))}`}">${personaje(y.q, gesto)}<b>${tu(y)}</b>${dentro}</button>`;
   const antes = !atras && tipo !== 'a' ? tablaDe(periodo(tipo, 1)).filter(y => y.v > 0 && y.puesto === 1) : [];
   const voy = !amigos ? '' : !arriba.length ? 'Todos a cero. Qué paz.' : !yo?.v ? 'Tú, a cero. Tan a gusto.'
     : `${atras ? 'Quedaste' : 'Vas'} ${yo.puesto}.º de ${vivos}${yo.puesto === 1 && vivos > 1 && !atras ? '. Un agüita entre medias.' : ''}`;
-  m.innerHTML = cab + mandos() + `<div class="cuales" role="group" aria-label="Podio">${PODIOS.map(([k, e, n]) => `<button data-cual="${k}" aria-pressed="${k === cual}"><i aria-hidden="true">${e}</i>${n}</button>`).join('')}</div>`
+  m.innerHTML = '<div class="cab"><h2>Amigos</h2><button class="ficha-op" data-espejo>Mi personaje</button></div>' + mandos() + `<div class="cuales" role="group" aria-label="Podio">${PODIOS.map(([k, e, n]) => `<button data-cual="${k}" aria-pressed="${k === cual}"><i aria-hidden="true">${e}</i>${n}</button>`).join('')}</div>`
     + (arriba.length ? `<div class="podio">${arriba.map((y, i) => boton(y, `p${i + 1} h${y.puesto}`, `<span><strong>${num(y.v)}</strong><em>${y.puesto}.º</em></span>`, y.puesto === 1 ? 'gana' : 'bien')).join('')}</div>` : '')
-    + (amigos ? `<div class="voy" role="status">${dicho ? `<p><b>${dicho.quien}</b>«${dicho.frase}»</p>${dicho.id ? `<button class="ficha-op" data-reto="${esc(dicho.id)}">Cara a cara</button>` : ''}` : `<p>${voy}</p>`}</div>` : '')
+    + (amigos ? `<div class="voy" role="status">${dicho ? `<p><b>${dicho.quien}</b>«${dicho.frase}»</p>${dicho.id ? `<button class="ficha-op" data-reto="${esc(dicho.id)}">Cara a cara</button>` : '<button class="ficha-op" data-espejo>Cambiarme</button>'}` : `<p>${voy}</p>`}</div>` : '')
     + `<p class="que-es">${PODIOS.find(x => x[0] === cual)[3]}</p>`
     + (resto.length ? `<div class="barra-a">${resto.map(y => boton(y, 'banqueta', `<small>${y.v === null ? datosDe(y.q) ? 'Sin datos' : 'Sin estrenar' : `${y.puesto}.º · ${num(y.v)}`}</small>`, datosDe(y.q) ? 'bien' : 'duerme')).join('')}</div>` : '')
     + (antes.length ? `<p class="corona">👑 ${tipo === 's' ? 'La semana pasada' : `En ${periodo('m', 1).n}`} ${antes.length > 1 ? 'llevaron la corona' : antes[0].q.yo ? 'llevaste la corona' : 'llevó la corona'}${cual === 'n' ? '' : ` de ${PODIOS.find(x => x[0] === cual)[2].toLowerCase()}`} ${antes.map(z => z.q.yo ? 'tú' : tu(z)).join(', ').replace(/, ([^,]*)$/, ' y $1')}.</p>` : '')
@@ -147,7 +136,7 @@ function pintarCara(q) {
   const fin = !b ? `${nombreDe(q)} aún no ha pasado por aquí. Dale un toque.` : m === s ? `Empate a ${num(m)}. A compartir tapa.` : m > s ? `Llevas ${num(m - s)} más que ${nombreDe(q)}. Te toca pedir agua.` : `${nombreDe(q)} lleva ${num(s - m)} más que tú. Que pida agua.`;
   const litros = (cifra(b, 'cl') || 0) / 100;
   $('#amigos').innerHTML = `<div class="cab"><button class="atras" data-lista aria-label="Volver a Amigos">${FLECHA}</button><h2>Cara a cara</h2></div>${mandos()}
-  <div class="ring"><div>${personaje(yo, b && m > s ? 'gana' : 'bien')}<b>Tú</b></div><em>VS</em><div>${personaje(q, !b ? 'duerme' : s > m ? 'gana' : 'bien')}<b>${nombreDe(q)}</b></div></div>
+  <div class="ring"><div class="soy">${personaje(yo, b && m > s ? 'gana' : 'bien')}<b>Tú</b></div><em>VS</em><div>${personaje(q, !b ? 'duerme' : s > m ? 'gana' : 'bien')}<b>${nombreDe(q)}</b></div></div>
   <div class="voy" role="status"><p>${fin}</p></div>`
   + (b ? tira('n', '🍻', 'Consumiciones') + (cifra(b, 'cerveza') !== null ? PODIOS.slice(1).filter(([k]) => cifra(b, k) !== null).map(([k, e, n]) => tira(k, e, n)).join('') : '')
     + (cifra(b, 'cl') !== null ? tira('secos', '🌵', 'Días sin beber')
@@ -158,7 +147,7 @@ async function compartirNumeros(si, b) {
   await hablando; // que lo que esté en marcha no llegue después de apagarlo
   const { r, mal } = await pedirle(si ? 'entrar_competicion' : 'compartir', { secreto: P.secreto, ...(!si && { si }) });
   notaAmigos = r ? '' : mal === 'permiso' ? 'Podrás entrar cuando te dejen pasar.' : SIN_RED;
-  if (r) { amigos = null; dicho = null; sellar({ enviado: '' }); apuntarEstado(r); }
+  if (r) { amigos = null; dicho = null; sellar({ enviado: '', caraSinMandar: !!P.cara }); apuntarEstado(r); }
   repintarAmigos(); if (r && si) mandarNumeros(true);
 }
 $('#amigos').addEventListener('click', e => {
@@ -173,6 +162,7 @@ $('#amigos').addEventListener('click', e => {
     repintarAmigos(); const n = $$('#amigos [data-amigo]').find(z => z.dataset.amigo === x.amigo); n.classList.add('salta'); n.focus({ preventScroll: true }); $('#amigos .voy').scrollIntoView({ block: 'nearest' });
   }
   if (x.reto) { rival = x.reto; pintarAmigos(); $('#amigos').scrollTop = 0; $('#amigos .atras').focus({ preventScroll: true }); }
+  if ('espejo' in x) abrirEspejo();
   if ('lista' in x) { rival = ''; pintarAmigos(); $('#amigos [data-reto]')?.focus(); }
   if ('invita' in x) pasarApp(m => { $('#nota-amigos').textContent = m; });
   if (x.comparte) compartirNumeros(x.comparte === 'si', b);
