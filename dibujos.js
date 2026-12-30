@@ -88,7 +88,15 @@ function dibujoCubata(d, f, mezcla) {
   const dentro = v.replace(/^<svg[^>]*>|<\/svg>$/g, '');
   return svg(suelo(38) + bot + `<g transform="translate(38 62) scale(.6)">${dentro}</g>`);
 }
+// El soju se reconoce por su botella verde: sola, o con el vasito delante
+function dibujoSoju(d, f) {
+  const bot = botella({ l: 'Soju', c: '#F7F5EA', tx: '#1B7F46', e: 'flor', g: '#2E9E5B', ch: '#D9DEE0' }, 36);
+  if (f && f.v === 'botella') return bot;
+  const dentro = s => s.replace(/^<svg[^>]*>|<\/svg>$/g, '');
+  return svg(`<g transform="translate(-14 0)">${dentro(bot)}</g><g transform="translate(22 0)">${dentro(vaso({ arriba: 31, abajo: 35, y: 98, liq: d.liq, cristal: .95 }))}</g>`);
+}
 function dibujoOtra(d, f) {
+  if (d.id === 'soju') return dibujoSoju(d, f);
   const v = f && (d.v !== 'copa' && d.v !== 'flauta') && ['lata', 'botella', 'jarra', 'mini', 'cana', 'pinta'].includes(f.v) ? f.v : d.v;
   const y = { mini: 28, pinta: 42, jarra: 48, cana: 74 }[v] || 58;
   const h = hielo(32, y + 20, 14) + hielo(53, y + 26, -18) + hielo(40, y + 42, 28);

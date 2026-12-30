@@ -108,7 +108,7 @@ const GRACIAS = {
   cubata: ['Cargadito, como te gusta.', 'Uy, la cosa se anima.', 'Uno y nos vamos, decías.', 'Apuntado. Mañana hablamos.'],
   otra: ['Con mucho hielo, por favor.', 'Elegancia líquida.', 'Buena elección, oye.', 'Apuntado con cariño.'],
 };
-const UNICAS = { 'tinto-verano': ['Verano es un estado mental.', 'Tinto apuntado. Falta la playa.'], 'mahou-verde': ['Una verde, un clásico.'], 'mahou-roja': ['Cinco estrellas, como tú.'], 'eg-especial': ['¡Vaise á Galicia!', 'Boa escolla.'], 'alhambra-verde': ['Sin etiqueta y con clase.'], 'garrafon': ['Que Dios nos pille confesados.'] };
+const UNICAS = { 'tinto-verano': ['Verano es un estado mental.', 'Tinto apuntado. Falta la playa.'], 'mahou-verde': ['Una verde, un clásico.'], 'mahou-roja': ['Cinco estrellas, como tú.'], 'eg-especial': ['¡Vaise á Galicia!', 'Boa escolla.'], 'alhambra-verde': ['Sin etiqueta y con clase.'], 'soju': ['¡Geonbae! Salud, en coreano.', 'Entra suave. Ya avisará.'], 'garrafon': ['Que Dios nos pille confesados.'] };
 function apuntar(d, { f, cl, m, n = 1, t = Date.now() }) {
   const ids = [], ahora = Date.now() - t < 6e4;
   const antes = new Set(medallas(anioDe(t)).filter(x => x.ok).map(x => x.id));
