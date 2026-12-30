@@ -9,7 +9,6 @@ const VESTIDOS = {
   otono: { tema: ['#FFF1DA', '#EBC99A'], nav: '🍂🧾🃏🗺️🌰', bum: '🍁🍂🌰🍄', dice: ['🍂', '🌰', '🍄', '🍁'], decor: caen(11) },
   invierno: { tema: ['#FFFFFF', '#E4F0FA'], nav: '⛄🧾🎲🗺️🏂', bum: '❄️🍊❄️🌰', dice: ['❄️', '🧣', '⛄', '🔥'], decor: caen(20) + '<span class="muneco">⛄</span>' },
 };
-const EMOJI_MEDALLA = { primera: '⭐', uvas: '🍇', catador: '👅', enciclopedia: '📚', fiel: '❤️', vuelta: '🚲', guiri: '🧳', verano: '☀️', invierno: '⛄', patricio: '☘️', martes: '🤷', sin: '😇', camello: '🐪', semana: '🧘', mes: '🔔', enero: '📅', meses: '🗓️', ruta: '🚐', misterio: '💀' };
 // Mes y día en que empieza cada estación en España. El día exacto baila uno arriba o abajo según el año
 const CAMBIOS = [[101, 'invierno'], [320, 'primavera'], [621, 'verano'], [923, 'otono'], [1221, 'invierno']];
 const estacionDe = d => CAMBIOS.filter(c => (d.getMonth() + 1) * 100 + d.getDate() >= c[0]).at(-1)[1];
