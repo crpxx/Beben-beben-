@@ -402,6 +402,13 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     for (let i = 0; i < n - 2; i++) { v.add(await p.tx('.ju')); await toca(p, 'carta', 1); } igual('no repite hasta acabar el mazo', v.size, n - 2);
     igual('cartas bien escritas', await p.evaluate(() => { const rep = l => l.filter((x, i) => l.indexOf(x) !== i); const los = m => [...m.suave, ...m.extremo], q = los(PROHIBIDAS); return [...Object.values(PALABRAS).flatMap(x => rep(x.split('|'))), ...[TEMAS, PRENDAS, NUNCA, PROBABLE].flatMap(m => rep(los(m))), ...rep(q.map(c => c.p)), ...q.filter(c => new Set(c.no).size !== 4 || c.no.some(x => llano(x) === llano(c.p))).map(c => c.p), ...los(PROBABLE).filter(x => !/^que .*\?$/.test(x)), ...los(PREFIERES).filter(x => x.length !== 2)]; }), []);
   });
+  await caso('Vestido según la estación', async () => {
+    for (const [d, v] of [['01-01', 'invierno'], ['03-19', 'invierno'], ['03-20', 'primavera'], ['06-20', 'primavera'], ['06-21', 'verano'], ['09-22', 'verano'], ['09-23', 'otono'], ['12-20', 'otono'], ['12-21', 'invierno']]) igual(d, await (await fetch(url + 'estaciones.js')).text().then(t => new Function('document', 'Intl', t.replace(/\nvestir\(\);\s*$/, '\nreturn vestidoDe(new Date(2027, ' + (+d.slice(0, 2) - 1) + ', ' + +d.slice(3) + '))'))({}, Intl)), v);
+    const p = await abrir({ datos: base(ANIO), ahora: '2027-03-19T23:58', mov: 'no-preference' }), cual = () => p.getAttribute('html', 'data-vestido'); igual('invierno', await cual(), 'invierno');
+    await p.click('[data-pon=mahou-verde]'); ok('salpica', await p.locator('.bum i').count() === 12); ok('emoji en el aviso', /^\p{Extended_Pictographic}/u.test(await p.aviso()));
+    await p.clock.setFixedTime(new Date('2027-03-20T00:05')); await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); igual('cambia sola sin cerrar la app', await cual(), 'primavera');
+    igual('un emoji por pestaña', await p.locator('nav button[data-e]').count(), 5); igual('un solo decorado', await p.locator('#decor').count(), 1); igual('sin errores', p.err, []);
+  });
   await caso('Sin cobertura y actualización', async () => {
     swViejo = 'apuntamela-1'; const p = await abrir({ datos: base(ANIO), sw: true }); await p.waitForFunction(() => navigator.serviceWorker.controller); await p.waitForTimeout(300);
     caido = true; await p.reload(); await p.click('[data-pon=mahou-verde]'); igual('sin red apunta', (await p.est()).tragos.length, 7); caido = false;

@@ -129,8 +129,8 @@ function apuntar(d, { f, cl, m, n = 1, t = Date.now() }) {
   if (anioDe(t) !== anioDe(Date.now())) msg = `Va a la cuenta de ${anioDe(t)}.`;
   else if (nueva) msg = `Medalla: ${nueva.n}`;
   pintar();
-  const b = $('.birra'); b.classList.remove('brinda'); void b.offsetWidth; b.classList.add('brinda');
-  avisar(msg, () => { S.tragos = S.tragos.filter(x => !ids.includes(x.id)); });
+  const b = $('.birra'); b.classList.remove('brinda'); void b.offsetWidth; b.classList.add('brinda'); salpicar();
+  avisar(anioDe(t) === anioDe(Date.now()) ? `${azar(vestido().dice)} ${msg}` : msg, () => { S.tragos = S.tragos.filter(x => !ids.includes(x.id)); });
   if (ahora) detectarSitio(ids); else abrirDonde(ids[0], ids);
 }
 let reloj;
@@ -384,7 +384,7 @@ function medallas(a) {
     ['misterio', 'Valiente', 'Sobrevivir a un garrafón', ds.has('garrafon'), 'estrella8', '#4A4A4A'],
   ].map(([id, n, d, ok, e, c]) => ({ id, n, d, ok, e, c }));
 }
-const chapa = m => `<svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="${puntas(21, 50, 50, 48, 43)}" fill="${m.c}"/><circle cx="50" cy="50" r="34" fill="none" stroke="#fff" stroke-width="2" opacity=".55"/>${emblema(m.e, 50, 50, 21, '#fff')}</svg>`;
+const chapa = m => `<svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="${puntas(21, 50, 50, 48, 43)}" fill="${m.c}"/><circle cx="50" cy="50" r="34" fill="none" stroke="#fff" stroke-width="2" opacity=".55"/><text x="50" y="50" font-size="36" text-anchor="middle" dominant-baseline="central">${EMOJI_MEDALLA[m.id] || '⭐'}</text></svg>`;
 function pintarMedallas() {
   const a = anioVisto, pasado = a < anioDe(Date.now()), m = medallas(a), si = m.filter(x => x.ok), no = m.filter(x => !x.ok);
   const h = l => `<div class="chapas">${l.map(x => `<div class="chapa ${x.ok ? '' : 'no'}">${chapa(x)}<b>${x.n}</b>${x.d}</div>`).join('')}</div>`;
@@ -507,7 +507,7 @@ function prepararTarjeta() { if (delAnio(anioVisto).length) { const p = tarjeta(
 /* ---------- Navegación ---------- */
 let vista = 'barra';
 function ir(v) { vista = v; $$('.vista').forEach(m => { m.hidden = m.id !== v; }); $$('nav button').forEach(b => b.dataset.ir === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); $('#' + v).scrollTop = 0; pintar(); }
-function pintar() { pintarBarra(); if (vista === 'cuenta') { pintarCuenta(); if (!hoja) prepararTarjeta(); } if (vista === 'mapa') pintarMapa(); if (vista === 'medallas') pintarMedallas(); if (vista === 'juegos') pintarJuegos(); }
+function pintar() { vestir(); pintarBarra(); if (vista === 'cuenta') { pintarCuenta(); if (!hoja) prepararTarjeta(); } if (vista === 'mapa') pintarMapa(); if (vista === 'medallas') pintarMedallas(); if (vista === 'juegos') pintarJuegos(); }
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-ir]'); if (b) { if (['cuenta', 'mapa', 'medallas'].includes(b.dataset.ir)) { anioVisto = anioDe(Date.now()); hoja = ''; abiertos = null; } ir(b.dataset.ir); } });
 $('#agua').addEventListener('click', () => { const t = Date.now(); S.agua.push(t); if (!guardar()) return; pintar(); avisar(azar(['Agüita. Qué madurez.', 'Tu hígado manda un beso.', 'Hidratación nivel camello.']), () => { S.agua = S.agua.filter(x => x !== t); }); });
 $('#siempre').addEventListener('click', e => {
