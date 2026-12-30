@@ -18,7 +18,7 @@ function sitios(tragos) {
 }
 const nombreCerca = p => { let m = CERCA, n = ''; for (const t of S.tragos) if (t.p && t.s) { const d = metros(t.p, p); if (d < m) { m = d; n = t.s; } } return n; };
 
-/* ---------- Detección automática: aproximada, y la ubicación no sale del móvil ---------- */
+/* ---------- Detección automática: aproximada. No se manda a ningún buscador; solo se guarda con los apuntes ---------- */
 const SIN_PERMISO = 'Sin permiso no puedo detectarlo. Ponlo a mano, o da permiso en los Ajustes del iPhone y actívalo aquí.';
 function ubicacion() {
   return new Promise((si, no) => {

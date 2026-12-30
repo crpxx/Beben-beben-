@@ -19,6 +19,8 @@ function cargar() {
   const crudo = guardado = leer(); let r = null, entero = false;
   try { const o = JSON.parse(crudo); if (o && Array.isArray(o.tragos)) { r = normal(o); entero = r.tragos.length === o.tragos.length; } } catch (e) { console.error(e); }
   // Si algo no se entiende, se aparta una copia tal cual (una sola vez) y se sigue con lo que sí vale: nunca se machaca
+  // Con los datos rotos o sin ellos, lo que falta aquí no es que se haya borrado: se olvida la base y nube.js junta sin quitar nada
+  if (!entero) try { localStorage.removeItem('apuntamela-nube'); } catch {}
   if (crudo && !entero) {
     danado = true;
     try { if (!rescates().some(k => localStorage.getItem(k) === crudo)) localStorage.setItem(CLAVE + '-rescate-' + Date.now(), crudo); } catch {}
@@ -60,9 +62,10 @@ function normal(o) {
 // Una copia con algún apunte ilegible se rechaza entera, en vez de recuperarla a medias sin decirlo
 const valido = o => !!o && Array.isArray(o.tragos) && o.tragos.length <= 50000 && o.tragos.every(esTrago);
 // Si no se puede escribir, se vuelve a lo último guardado: en pantalla nunca hay nada que se vaya a perder al cerrar
-function guardar() {
+let trasGuardar = null; // lo pone nube.js
+function guardar(deLaNube = false) {
   const j = JSON.stringify(S);
-  try { localStorage.setItem(CLAVE, j); guardado = bueno = j; return true; }
+  try { localStorage.setItem(CLAVE, j); guardado = bueno = j; if (!deLaNube) trasGuardar?.(); return true; }
   catch { S = normal(JSON.parse(bueno)); pintar(); avisar('No he podido guardarlo: no queda sitio o el navegador no deja.'); return false; }
 }
 // Va después de todo lo que usa normal(): si se sube, falla al arrancar y parecería que los datos están rotos
@@ -290,7 +293,7 @@ function pintarCuenta() {
   $('#cuenta').innerHTML = cabCuenta('La cuenta') + ios + (t.length ? `<div class="litros cifras"><div><strong>${num(litros, litros < 100 ? 1 : 0)}</strong><span>litros</span></div>${cifra(k('cerveza'), 'cerveza', 'cervezas')}${cifra(k('cubata'), 'cubata', 'cubatas')}${cifra(k('otra'), 'tintos y más', 'tintos y más')}</div>
   ${graficos(a, t)}
   <button class="cartel" data-penultima ${falta > 0 ? 'disabled' : ''}><b>La penúltima</b><span>${falta > 0 ? `Apunta ${falta} más` : `Tu ${a}`}</span></button>` : `<div class="vacio">${dibuja(bebida('mahou-roja'), FORMATOS.cana)}<h2>Aquí no debes nada</h2></div>`)
-  + `<div class="opciones">${t.length ? opcion('data-hoja="historial"', 'Historial', num(t.length)) + opcion('data-hoja="numeros"', 'Estadísticas') + opcion('data-compartir', 'Compartir imagen') + opcion('data-csv', 'Exportar a Excel') : ''}${mandoYo() ? opcion('data-gente', 'Quién entra', enPuerta()) : ''}${opcion('data-ajustes', 'Ajustes y copia de seguridad')}</div>`;
+  + `<div class="opciones">${t.length ? opcion('data-hoja="historial"', 'Historial', num(t.length)) + opcion('data-hoja="numeros"', 'Estadísticas') + opcion('data-compartir', 'Compartir imagen') + opcion('data-csv', 'Exportar a Excel') : ''}${mandoYo() ? opcion('data-gente', 'Quién entra', enPuerta()) : ''}${opcion('data-ajustes', 'Ajustes y copia de seguridad', atrasada() ? 'Sin subir' : '')}</div>`;
 }
 const nada = () => `<p class="nada">Nada apuntado en ${anioVisto}.</p>`;
 function pintarHistorial() {
@@ -330,7 +333,7 @@ $('#cuenta').addEventListener('click', e => {
   if (x.anio) { anioVisto += +x.anio; abiertos = null; pintarCuenta(); if (!hoja) prepararTarjeta(); }
   if ('hoja' in x) { const de = hoja; hoja = x.hoja; abiertos = null; pintar(); $('#cuenta').scrollTop = 0; $(hoja ? '#cuenta .atras' : `#cuenta [data-hoja=${de}]`)?.focus({ preventScroll: true }); }
   if (x.quitar) { const q = S.tragos.find(t => t.id === x.quitar); S.tragos = S.tragos.filter(t => t !== q); if (!guardar()) return; pintar(); avisar('Borrada. Aquí no ha pasado nada.', () => { S.tragos.push(q); S.tragos.sort((m, n) => m.t - n.t); }); }
-  if ('ajustes' in x) { pintarAjustes(); $('#ajustes').showModal(); }
+  if ('ajustes' in x) { pintarAjustes(); $('#ajustes').showModal(); sincronizar().then(() => { const n = $('#al-dia'); if (n) n.textContent = textoNube(); }); }
   if ('compartir' in x) compartir();
   if ('penultima' in x) abrirPenultima(anioVisto);
   if ('csv' in x) entregar(hojaCSV(anioVisto));
@@ -381,7 +384,8 @@ function pintarAjustes() {
   $('#ajustes').innerHTML = `<div class="asa"><h2>Ajustes</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
   <div class="ajuste"><div><b>Tope semanal</b><small>${S.tope ? 'Te aviso en la barra si te pasas.' : 'Sin tope. Ponlo si quieres vigilarte.'}</small></div><div class="paso"><button data-tope="-1" aria-label="Bajar tope">−</button><span>${S.tope || 'No'}</span><button data-tope="1" aria-label="Subir tope">+</button></div></div>
   <div class="ajuste"><div><b>Detectar dónde bebo</b><small>${S.donde ? 'Al apuntar algo en el momento se guarda el sitio solo.' : 'Apagado. Puedes poner el sitio a mano desde el historial.'}</small></div><button class="ficha-op" data-gps aria-pressed="${!!S.donde}">${S.donde ? 'Sí' : 'No'}</button></div>
-  <p style="margin:18px 0 10px">Lo que apuntas se guarda solo en este móvil. Fuera solo salen tu nombre y si tienes acceso (a Supabase, donde está la lista de quién entra), la zona del mapa que miras (a OpenStreetMap) y lo que escribes al buscar un sitio (a OpenStreetMap y Photon). Si borras la app se pierde, así que haz una copia de vez en cuando. La copia y el Excel llevan también tus sitios, y la copia, los nombres de los juegos: cuidado a quién se los pasas.${S.copia ? ` Última copia: ${new Date(S.copia).toLocaleDateString('es-ES')}.` : ''}</p>
+  ${PREVIA ? '' : `<div class="ajuste"><div><b>${P?.nube ? 'Guardado en tu usuario' : 'Guardar en mi usuario'}</b><small id="al-dia">${textoNube()}</small></div><button class="ficha-op" data-pin>${P?.nube ? 'Cambiar PIN' : 'Poner PIN'}</button></div>${P?.nube ? '<button class="opcion" data-versiones><b>Volver a un día anterior</b><span></span></button>' : ''}`}
+  <p style="margin:18px 0 10px">Si quieres, guarda también una copia por tu cuenta. La copia y el Excel llevan tus sitios, y la copia, los nombres de los juegos: cuidado a quién se los pasas.${S.copia ? ` Última copia: ${new Date(S.copia).toLocaleDateString('es-ES')}.` : ''}</p>
   <div class="acciones" style="margin-top:0"><button class="boton" data-copia>Guardar una copia</button><label class="boton flojo" style="display:grid;place-items:center;cursor:pointer">Restaurar una copia<input id="restaurar" type="file" accept=".json,application/json" hidden></label><button class="boton flojo" data-amigos>Pasar la app a alguien</button><button class="enlace" data-borrar>${seguro ? 'Pulsa otra vez para borrarlo TODO' : 'Borrar todos mis apuntes'}</button></div><p id="nota" role="status" style="margin-top:12px;font-weight:600"></p>`;
 }
 const nota = m => { const n = $('#nota'); if (n) n.textContent = m; };
@@ -398,6 +402,9 @@ $('#ajustes').addEventListener('click', async e => {
     const f = new File([JSON.stringify(S)], `apuntamela-${fechaLocal(Date.now()).slice(0, 10)}.json`, { type: 'application/json' });
     if (await entregar(f)) { S.copia = Date.now(); guardar(); pintarAjustes(); }
   }
+  if ('pin' in x) abrirPin(P.nube ? 'cambiar' : 'nuevo');
+  if ('versiones' in x) mirarVersiones();
+  if (x.version) volverA(x.version);
   if ('sustituir' in x && porRestaurar) restaurar(porRestaurar);
   if ('borrar' in x) { if (!seguro) { seguro = true; pintarAjustes(); return; } const v = S; S = { ...S, tragos: [], agua: [], desde: Date.now() }; seguro = false; if (!guardar()) return; try { rescates().forEach(k => localStorage.removeItem(k)); } catch {} pintar(); $('#ajustes').close(); avisar('Borrón y cuenta nueva.', () => { S = v; }); }
 });
@@ -408,13 +415,16 @@ $('#ajustes').addEventListener('change', async e => {
   try { if (f.size < 2e7) o = JSON.parse(await f.text()); } catch { /* no es JSON */ }
   e.target.value = ''; // para poder elegir otra vez el mismo archivo
   if (!valido(o)) { nota('Ese archivo no es una copia de Apúntamela.'); return; }
-  const n = normal(o), ids = new Set(n.tragos.map(t => t.id)), faltan = S.tragos.filter(t => !ids.has(t.id)).length;
+  proponer(normal(o));
+});
+function proponer(n) {
+  const ids = new Set(n.tragos.map(t => t.id)), faltan = S.tragos.filter(t => !ids.has(t.id)).length;
   if (!faltan) { restaurar(n); return; }
   // La copia sustituye a lo que hay: si se va a perder algo, se pregunta antes
   porRestaurar = n;
-  $('#nota').innerHTML = `La copia tiene ${pl(n.tragos.length, 'apunte', 'apuntes')}. Aquí hay ${pl(faltan, 'que no está en ella y se perdería', 'que no están en ella y se perderían')}. <button class="enlace" data-sustituir>Sustituir de todas formas</button>`;
+  $('#nota').innerHTML = `Ahí hay ${pl(n.tragos.length, 'apunte', 'apuntes')}. Aquí hay ${pl(faltan, 'más que se perdería', 'más que se perderían')}. <button class="enlace" data-sustituir>Sustituir de todas formas</button>`;
   $('#nota').scrollIntoView({ block: 'nearest' });
-});
+}
 function restaurar(n) {
   const v = S; S = { ...n, donde: v.donde, paso: 1, mesa: n.mesa.length ? n.mesa : v.mesa }; // el permiso de ubicación es de cada móvil: una copia no lo enciende
   porRestaurar = null; if (!guardar()) return;
@@ -504,7 +514,7 @@ function bienvenida() {
 }
 function preguntarSitio() {
   if (S.donde !== null || PREVIA) return;
-  $('#hola').innerHTML = `<div class="vacio"><svg viewBox="0 0 100 130" aria-hidden="true"><ellipse cx="50" cy="122" rx="20" ry="4" opacity=".15"/><path d="M50 120C30 88 12 70 12 46A38 38 0 0 1 88 46C88 70 70 88 50 120Z" fill="#C8102E"/><circle cx="50" cy="46" r="24" fill="#FFFAEC"/>${emblema('estrella', 50, 46, 16, '#C8102E')}</svg><h2>¿Detecto dónde bebes?</h2><p>Al apuntar una, guardo el sitio yo solo y luego lo ves en el mapa. La ubicación se guarda solo en este móvil. Al abrir un mapa, OpenStreetMap ve qué zona miras, pero no tus apuntes. Si dices que sí, el iPhone te pedirá permiso.</p></div><div class="acciones" style="margin:0"><button class="boton" data-si>Sí, detectar</button><button class="boton flojo" data-no>No, ya lo pongo a mano</button></div>`;
+  $('#hola').innerHTML = `<div class="vacio"><svg viewBox="0 0 100 130" aria-hidden="true"><ellipse cx="50" cy="122" rx="20" ry="4" opacity=".15"/><path d="M50 120C30 88 12 70 12 46A38 38 0 0 1 88 46C88 70 70 88 50 120Z" fill="#C8102E"/><circle cx="50" cy="46" r="24" fill="#FFFAEC"/>${emblema('estrella', 50, 46, 16, '#C8102E')}</svg><h2>¿Detecto dónde bebes?</h2><p>Al apuntar una, guardo el sitio yo solo y luego lo ves en el mapa. El sitio se guarda con tus apuntes. Al abrir un mapa, OpenStreetMap ve qué zona miras, pero no tus apuntes. Si dices que sí, el iPhone te pedirá permiso.</p></div><div class="acciones" style="margin:0"><button class="boton" data-si>Sí, detectar</button><button class="boton flojo" data-no>No, ya lo pongo a mano</button></div>`;
   $('#hola').showModal();
 }
 $('#hola').addEventListener('click', e => {

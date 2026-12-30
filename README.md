@@ -8,9 +8,9 @@
 
 Pides una, tocas el botón y queda apuntada. A final de año, la app te cuenta cómo ha ido: cuántas, cuáles, dónde y cuántos días supiste parar.
 
-**Se entra con permiso:** la primera vez escribes tu nombre y quien te pasó la app te deja entrar.
+**Se entra con permiso:** la primera vez pones tu nombre y un PIN, y quien te pasó la app te deja entrar.
 
-Es gratis, no pide correo ni contraseña y, una vez dentro, funciona sin cobertura, que en los bares nunca se sabe.
+Es gratis, no pide correo y, una vez dentro, funciona sin cobertura, que en los bares nunca se sabe.
 
 **[Instalarla](#instalarla-en-el-móvil)** · **[Usarla](#cómo-se-usa)** · **[Juegos](#juegos-para-la-mesa)** · **[La penúltima](#la-penúltima)** · **[Tus datos](#qué-pasa-con-tus-datos)** · **[Dudas](#dudas-de-barra)**
 
@@ -24,9 +24,9 @@ No está en la App Store ni hace falta descargar nada de esta página. Se abre e
 2. Toca **Compartir**, el cuadrado con una flecha hacia arriba. Si no lo ves, está dentro de los **tres puntos** que hay junto a la dirección.
 3. Baja y elige **Añadir a pantalla de inicio**.
 4. Si aparece **Abrir como app web**, déjalo activado. Toca **Añadir**.
-5. Abre el icono nuevo, escribe **tu nombre** y toca **Pedir entrar**. Avisa a quien te pasó la app: en cuanto te dé paso, se abre sola.
+5. Abre el icono nuevo, escribe **tu nombre**, elige un **PIN de 6 cifras** y toca **Entrar**. Avisa a quien te pasó la app: en cuanto te dé paso, se abre sola.
 
-Ya tienes el icono. **Entra siempre por él:** Safari y el icono llevan cuentas separadas, y lo que apuntes en uno no sale en el otro.
+Ya tienes el icono. **Entra siempre por él:** Safari y el icono van por separado, y tendrías que entrar en los dos.
 
 ### En Android
 
@@ -89,17 +89,18 @@ La tienes todo el año en **La cuenta**, a partir de tres bebidas. Del 15 de dic
 
 ## Qué pasa con tus datos
 
-**Lo que apuntas se queda en tu móvil.** No hay publicidad, y quien te pasó la app no puede ver lo que bebes.
+**Lo que apuntas se guarda en tu móvil y en tu usuario**, para que no se pierda si cambias de móvil o borras la app. No hay publicidad, y la app no le enseña a nadie lo que bebes.
 
-Solo salen estas cosas:
+Esto es lo que sale del móvil:
 
-- **Tu nombre y si tienes acceso**, que se guardan en Supabase, en la lista de quién puede entrar. Solo la ve quien la lleva. Si quieres que te borren, pídeselo.
+- **Tu nombre y si tienes acceso**, que se guardan en Supabase, en la lista de quién puede entrar.
+- **Tus apuntes, con sus sitios**, que se guardan también en Supabase, protegidos con tu PIN. Quien lleva el servidor podría llegar a verlos. Si ya usabas la app, no sube nada hasta que pones un PIN. Si quieres que se borre todo, pídeselo a quien lleva la lista.
 - **La zona del mapa que miras**, que se pide a OpenStreetMap para poder dibujarla.
 - **Lo que escribes al buscar un sitio**, que va a OpenStreetMap y, si falla o no encuentra nada, a Photon.
 
 La ubicación que detecta el móvil no se envía a ningún buscador. Puedes apagarla cuando quieras en Ajustes.
 
-> **Ojo:** si borras la app, se borran tus apuntes. Guarda una copia de vez en cuando en **La cuenta → Ajustes y copia de seguridad**. La copia y el Excel incluyen tus sitios, así que cuidado a quién se los pasas.
+> **Ojo:** no pierdas tu PIN, que es lo que te devuelve tus apuntes en otro móvil. Si lo olvidas, quien lleva la lista puede darte uno nuevo. Y si quieres ir a lo seguro, guarda además una copia en **La cuenta → Ajustes y copia de seguridad**. La copia y el Excel incluyen tus sitios, así que cuidado a quién se los pasas.
 
 ## Dudas de barra
 
@@ -107,7 +108,7 @@ La ubicación que detecta el móvil no se envía a ningún buscador. Puedes apag
 <summary><b>¿Cómo se la paso a alguien?</b></summary>
 <br>
 
-Mándale este enlace: `https://crpxx.github.io/Beben-beben-/`. Tendrá que pedir entrar con su nombre. Cada persona lleva su propia cuenta en su móvil.
+Mándale este enlace: `https://crpxx.github.io/Beben-beben-/`. Tendrá que pedir entrar con su nombre. Cada persona tiene su usuario y lleva su propia cuenta.
 </details>
 
 <details>
@@ -128,7 +129,9 @@ No. Tus apuntes siguen en el móvil y puedes guardar una copia desde esa misma p
 <summary><b>Me cambio de móvil, ¿pierdo todo?</b></summary>
 <br>
 
-No, si antes guardas una copia. En el móvil viejo ve a **La cuenta → Ajustes y copia de seguridad → Guardar una copia**. Instala la app en el nuevo, pide entrar otra vez y, en el mismo sitio, elige **Restaurar una copia**.
+No. Abre el enlace en el móvil nuevo, ponla en la pantalla de inicio y entra con **tu nombre y tu PIN**. Vuelve todo.
+
+Lo que apuntes sin internet se sube al volver la conexión con la app abierta. En **La cuenta → Ajustes y copia de seguridad** ves hasta cuándo está guardado.
 </details>
 
 <details>
@@ -142,7 +145,9 @@ Se actualiza sola. Con internet, cierra la app del todo y vuelve a abrirla un pa
 <summary><b>He apuntado cosas y no aparecen</b></summary>
 <br>
 
-Seguramente las apuntaste en Safari y ahora estás en el icono, o al revés. Guarda una copia donde estén y restáurala en el otro. Ojo: la copia sustituye lo que haya allí.
+Seguramente las apuntaste en Safari y ahora estás en el icono, o al revés. Entra en los dos con el mismo nombre y PIN y se juntarán.
+
+Si las borraste sin querer, en **La cuenta → Ajustes y copia de seguridad** puedes **volver a un día anterior**.
 </details>
 
 <details>
@@ -177,7 +182,9 @@ Web estática, sin compilación ni servidor.
 
 **Seguridad:** `index.html` lleva una política que solo deja ejecutar los archivos de la app y conectar con el mapa, los dos buscadores y la lista de acceso. Si se añade otro servicio, hay que añadirlo ahí. Todo lo que se lee del móvil o de una copia pasa por `normal()`, en `app.js`, que lo rehace campo a campo: un dato nuevo que no se añada allí se pierde al recargar.
 
-**Lista de acceso:** `puerta.js` habla con un proyecto de Supabase creado con `herramientas/supabase.sql`. Las tablas están cerradas y solo se llega a ellas por tres funciones que comprueban quién pregunta. La clave que aparece en `puerta.js` es la pública, pensada para estar a la vista: la secreta (`sb_secret_…`) no debe escribirse nunca en el repositorio. Si Supabase no contesta, quien ya estaba dentro sigue dentro. Protege la lista, pero no el programa: con el código a la vista, alguien con conocimientos puede abrir una copia vacía.
+**Lista de acceso:** `puerta.js` habla con un proyecto de Supabase creado con `herramientas/supabase.sql` y después `herramientas/supabase-2-apuntes.sql`. Las tablas están cerradas y solo se llega a ellas por funciones que comprueban quién pregunta. La clave que aparece en `puerta.js` es la pública, pensada para estar a la vista: la secreta (`sb_secret_…`) no debe escribirse nunca en el repositorio. Si Supabase no contesta, quien ya estaba dentro sigue dentro. Protege la lista, pero no el programa: con el código a la vista, alguien con conocimientos puede abrir una copia vacía.
+
+**Apuntes en la nube:** `nube.js` junta lo del móvil con lo guardado comparándolos con la última versión que vieron los dos. Un móvil vacío o con los datos rotos nunca borra nada. El servidor rechaza lo que venga de una versión atrasada, bloquea los intentos de adivinar un PIN y guarda las 30 últimas versiones de cada persona.
 
 **Buscadores de sitios:** al pulsar Buscar, el texto (y nada más) va a [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) y, si falla o no encuentra nada, a [Photon](https://photon.komoot.io). Ambos son gratuitos y para uso ocasional: Nominatim prohíbe buscar en cada tecla y limita a una consulta por segundo entre todos los usuarios de la app.
 

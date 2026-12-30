@@ -5,18 +5,31 @@ const { chromium, devices } = require('playwright'), http = require('http'), fs 
 const raiz = path.resolve(process.argv[2] || path.join(__dirname, '..')), CLAVE = 'apuntamela-v1', DIA = 864e5;
 const TIPO = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webmanifest: 'application/manifest+json', png: 'image/png', woff2: 'font/woff2' };
 const [parte, partes] = (process.argv[3] || '1/1').split('/').map(Number); let turno = 0;
-// La lista de quién entra, de mentira: hace lo mismo que herramientas/supabase.sql sin tocar la de verdad
+// La lista de quién entra, de mentira: hace lo mismo que herramientas/supabase*.sql sin tocar la de verdad
 let gente = [], cortado = false; const LLAVE = 'a'.repeat(64);
 function lista(que, q) {
-  const yo = gente.find(p => p.llave === q.secreto), mal = message => ({ status: 400, json: { code: 'P0001', message } }), nueva = mas => gente.push({ id: 'id-' + gente.length + '-' + Date.now(), llave: q.secreto, nombre: q.nombre, estado: 'espera', jefe: false, pedido: '2027-07-01T10:00:00Z', ...mas });
-  if (que === 'pedir' && !yo) nueva();
+  const yo = gente.find(p => p.llave === q.secreto || p.mas?.includes(q.secreto)), mal = message => ({ status: 400, json: { code: 'P0001', message } }), nueva = mas => gente.push({ id: 'id-' + gente.length + '-' + Date.now(), llave: q.secreto, nombre: q.nombre, estado: 'espera', jefe: false, pedido: '2027-07-01T10:00:00Z', ...mas });
+  if (que === 'entrar' && (!yo || yo.estado === 'espera')) {
+    const o = gente.find(p => p !== yo && p.nombre.toLowerCase() === q.nombre.toLowerCase());
+    if (o) { if (!o.pin) return { json: { fallo: 'sinpin' } }; if (o.pin !== q.pin) return { json: (o.fallos = (o.fallos || 0) + 1) > 5 ? { fallo: 'bloqueo', minutos: 15 } : { fallo: 'pin' } }; (o.mas ||= []).push(q.secreto); gente = gente.filter(p => p !== yo); }
+    else if (yo) Object.assign(yo, { nombre: q.nombre, pin: q.pin }); else nueva({ pin: q.pin });
+  }
+  if (que === 'pin') { if (!yo) return mal('permiso'); Object.assign(yo, { pin: q.pin, temporal: false, llave: q.secreto, mas: [] }); }
+  if (que === 'pin_nuevo') { Object.assign(gente.find(p => p.id === q.quien), { pin: '482913', temporal: true, fallos: 0 }); return { json: { pin: '482913' } }; }
+  if (['traer', 'guardar', 'versiones'].includes(que)) {
+    if (yo?.estado !== 'dentro') return mal('permiso'); const a = yo.nube ||= { rev: 0, viejas: [] };
+    if (que === 'versiones') return { json: q.cual ? a.viejas[q.cual - 1] : a.viejas.map((v, i) => ({ id: i + 1, n: v.tragos.length, cuando: '2027-07-13T22:00:00Z' })).reverse() };
+    if (que === 'traer') return { json: { id: yo.id, rev: a.rev, datos: a.rev && a.rev !== q.rev ? a.datos : null } };
+    if (a.rev !== q.rev) return { json: { id: yo.id, rev: a.rev, datos: a.datos, choque: true } };
+    if (a.datos) a.viejas.push(a.datos); a.datos = q.datos; a.rev++; return { json: { id: yo.id, rev: a.rev } };
+  }
   if (que === 'lista') {
     if (!yo?.jefe) return mal('permiso'); const p = gente.find(x => x.id === q.quien && x !== yo);
     if (p && q.que === 'olvidar') gente = gente.filter(x => x !== p); else if (p && q.que !== 'mirar') p.estado = q.que;
-    return { json: gente.map(({ llave, ...x }) => ({ ...x, yo: llave === q.secreto })) };
+    return { json: gente.map(({ llave, mas, pin, nube, ...x }) => ({ ...x, yo: llave === q.secreto })) };
   }
-  const p = gente.find(x => x.llave === q.secreto);
-  return { json: !p ? { estado: 'nada' } : p.jefe ? { estado: p.estado, jefe: true, esperan: gente.filter(x => x.estado === 'espera').map(x => x.nombre) } : { estado: p.estado } };
+  const p = gente.find(x => x.llave === q.secreto || x.mas?.includes(q.secreto)); if (!p) return { json: { estado: 'nada' } };
+  return { json: { estado: p.estado, id: p.id, ...(p.id !== 'yo' && { nombre: p.nombre, pin: !!p.pin && !p.temporal }), ...(p.jefe && { jefe: true, esperan: gente.filter(x => x.estado === 'espera').map(x => x.nombre) }) } };
 }
 let bien = 0; const mal = [];
 const ok = (n, c, extra) => { if (c) bien++; else { mal.push(n); console.log('  FALLA', n, extra === undefined ? '' : JSON.stringify(extra).slice(0, 700)); } };
@@ -79,7 +92,7 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
     igual('permiso denegado apaga', (await p.est()).donde, false); ok('y lo explica', /permiso/.test(await p.aviso()));
   });
   const puerta = p => p.isVisible('#puerta[open]'), acceso = p => p.evaluate(() => JSON.parse(localStorage.getItem('apuntamela-acceso')));
-  const pedirA = async (p, n) => { await p.fill('#quien', n); await p.click('[data-pide]'); };
+  const pedirA = async (p, n, pin = '604812') => { await p.fill('#quien', n); await p.fill('#puerta .clavepin', pin); await p.click('[data-pide]'); };
   await caso('Pedir entrar y decidir', async () => {
     const ana = await abrir({ pase: false }); ok('pide el nombre', await puerta(ana)); ok('no saluda aún', !(await ana.isVisible('#hola[open]')));
     await ana.keyboard.press('Escape'); await ana.keyboard.press('Escape'); await ana.waitForTimeout(100); ok('Escape no la quita', await puerta(ana));
@@ -98,8 +111,8 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
     await ana.reload(); await ana.waitForSelector('#puerta[open]'); ok('quitada: se cierra', /no puedes pasar/.test(await ana.tx('#puerta'))); igual('sin borrarle nada', (await ana.est()).tragos.length, 1);
     const [d] = await Promise.all([ana.waitForEvent('download'), ana.click('[data-llevar]')]); igual('puede llevarse lo suyo', JSON.parse(fs.readFileSync(await d.path(), 'utf8')).tragos.length, 1);
     cortado = true; await ana.reload(); await ana.waitForTimeout(200); ok('quitada: sin red tampoco', await puerta(ana)); cortado = false;
-    await jefe.click('[data-que=olvidar]'); await jefe.waitForFunction(() => !document.querySelector('[data-que=olvidar]')); await ana.reload(); await ana.waitForSelector('#quien'); await pedirA(ana, 'Ana'); await ana.waitForSelector('[data-mira]'); ok('olvidada: puede pedirlo, pero espera fuera', await puerta(ana));
-    ok('nunca viaja lo que se bebe', ana.lista.length > 5 && ana.lista.every(x => !x || Object.keys(JSON.parse(x)).every(k => ['secreto', 'nombre'].includes(k))), ana.lista);
+    await jefe.click('[data-que=olvidar]'); igual('olvidar pide confirmar', gente.length, 2); await jefe.click('[data-que=olvidar]'); await jefe.waitForFunction(() => !document.querySelector('[data-que=olvidar]')); await ana.reload(); await ana.waitForSelector('#quien'); await pedirA(ana, 'Ana'); await ana.waitForSelector('[data-mira]'); ok('olvidada: puede pedirlo, pero espera fuera', await puerta(ana));
+    ok('los sitios de fuera no ven nada', ana.fuera.every(u => u.includes('tile')), ana.fuera);
     ok('los buscadores no la muestran', /noindex/.test(await ana.getAttribute('meta[name=robots]', 'content')));
   });
   await caso('Quien ya la usaba', async () => {
@@ -111,6 +124,48 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
     cortado = false; await p.reload(); ok('y se le pregunta otro día', /Ahora hay lista/.test(await p.tx('#puerta'))); await pedirA(p, 'Eva'); await p.waitForFunction(() => !document.querySelector('#puerta').open); igual('apuntada', gente.map(g => g.nombre), ['Eva']);
     p = await abrir({ pase: false, prep: () => localStorage.setItem('apuntamela-pase', '1') }); ok('vale el código de antes', /Ahora hay lista/.test(await p.tx('#puerta')));
     p = await abrir({ pase: false, crudo: '{roto' }); ok('datos dañados cuentan como de antes', /Ahora hay lista/.test(await p.tx('#puerta')));
+  });
+  const nubeDe = n => gente.find(g => g.nombre === n)?.nube, hasta = async (f, n) => { for (let i = 0; i < 80 && !f(); i++) await new Promise(r => setTimeout(r, 100)); ok(n, f()); };
+  const usuario = (nombre, mas = {}) => gente.push({ id: 'u-' + nombre, llave: 'b'.repeat(64), nombre, estado: 'dentro', jefe: false, pedido: '2027-01-01', ...mas });
+  const conLlave = (llave, mas = {}) => `if (!localStorage.getItem('apuntamela-acceso')) localStorage.setItem('apuntamela-acceso', '${JSON.stringify({ secreto: llave, estado: 'dentro', ...mas })}')`;
+  await caso('Guardar en mi usuario', async () => {
+    usuario('Leo'); const p = await abrir({ pase: false, datos: base(ANIO), prep: { content: conLlave('b'.repeat(64)) } });
+    await p.waitForSelector('#clave[open]'); ok('avisa antes de subir', /en internet/.test(await p.tx('#clave')) && !nubeDe('Leo'));
+    await p.click('[data-luego]'); await p.click('[data-pon=mahou-verde]'); await p.waitForTimeout(2600); ok('sin decir que sí, no sube nada', !nubeDe('Leo') && !p.lista.some(x => /tragos/.test(x)));
+    await p.reload(); await p.waitForTimeout(900); ok('no insiste', !(await p.isVisible('#clave[open]')));
+    await p.ir('cuenta'); await p.click('[data-ajustes]'); ok('se puede desde Ajustes', /Solo en este móvil/.test(await p.tx('#al-dia'))); await p.click('[data-pin]');
+    await p.fill('#clave .clavepin', '12'); await p.click('[data-poner]'); ok('PIN corto', /6 cifras/.test(await p.tx('#nota-pin'))); await p.fill('#clave .clavepin', '111111'); await p.click('[data-poner]'); ok('PIN fácil', /fácil/.test(await p.tx('#nota-pin')));
+    await p.fill('#clave .clavepin', '604812'); await p.click('[data-poner]'); await hasta(() => nubeDe('Leo')?.rev === 1, 'sube'); igual('todo', nubeDe('Leo').datos.tragos.length, ANIO.length + 1);
+    ok('ni permiso de ubicación ni nombres de juegos', !['donde', 'mesa', 'copia'].some(k => k in nubeDe('Leo').datos)); await p.waitForFunction(() => /Todo guardado/.test(document.querySelector('#al-dia').textContent));
+    await p.click('#ajustes .cerrar'); await p.ir('barra'); await p.click('[data-pon=eg-especial]'); await hasta(() => nubeDe('Leo').datos.tragos.length === ANIO.length + 2, 'lo nuevo sube solo');
+    // Móvil nuevo
+    const q = await abrir({ pase: false }); await pedirA(q, 'leo', '999888'); await q.waitForFunction(() => /PIN no es ese/.test(document.querySelector('#portero').textContent)); ok('con otro PIN no se entra', await puerta(q)); igual('ni se ve nada', await q.est(), null);
+    await pedirA(q, 'leo'); await q.waitForFunction(() => !document.querySelector('#puerta').open); igual('móvil nuevo: vuelve todo', (await q.est()).tragos.length, ANIO.length + 2); ok('sin saludar como a alguien nuevo', !(await q.isVisible('#carta[open]')) && !/Esta es tu barra/.test(await q.locator('#hola').textContent()));
+    igual('vacío no pisa', nubeDe('Leo').datos.tragos.length, ANIO.length + 2); if (await q.isVisible('#hola[open]')) await q.click('[data-no]');
+    // Los dos a la vez, uno sin red
+    const corta = (x, si) => x.context().setOffline(si);
+    await corta(p, true); await p.click('[data-pon=mahou-roja]'); await p.waitForTimeout(100);
+    await q.click('[data-pon=mahou-verde]'); await q.ir('cuenta'); await q.click('[data-hoja=historial]'); await q.locator('summary').evaluateAll(l => l.forEach(x => { x.parentElement.open = true; })); await q.click('[data-quitar=a]'); await hasta(() => !nubeDe('Leo').datos.tragos.some(t => t.id === 'a'), 'borrar también sube');
+    await corta(p, false); await hasta(() => nubeDe('Leo').datos.tragos.some(t => t.d === 'mahou-roja'), 'lo apuntado sin red sube al volver'); await p.waitForTimeout(300);
+    const fin = nubeDe('Leo').datos.tragos.map(t => t.id).sort(); igual('juntos: ni se pierde ni resucita', [fin.length, fin.includes('a'), (await p.est()).tragos.map(t => t.id).sort().join() === fin.join()], [ANIO.length + 3, false, true]);
+    // Datos perdidos o rotos en el móvil: no borran lo guardado
+    await p.evaluate(k => localStorage.removeItem(k), CLAVE); await p.reload(); await p.waitForFunction(([k, n]) => JSON.parse(localStorage.getItem(k) || '{}').tragos?.length === n, [CLAVE, fin.length]); igual('móvil vaciado: se recupera', nubeDe('Leo').datos.tragos.length, fin.length);
+    await p.evaluate(k => localStorage.setItem(k, '{"tragos":[{"mal":1}]}'), CLAVE); await p.reload(); await p.waitForFunction(([k, n]) => JSON.parse(localStorage.getItem(k) || '{}').tragos?.length === n, [CLAVE, fin.length]); igual('datos rotos: se recupera', nubeDe('Leo').datos.tragos.length, fin.length);
+    // Versiones
+    if (await p.isVisible('#hola[open]')) { await p.click('#hola button:last-child'); if (await p.isVisible('#hola[open]')) await p.click('#hola button:last-child'); }
+    await p.ir('cuenta'); await p.click('[data-ajustes]'); await p.click('[data-borrar]'); await p.click('[data-borrar]'); await hasta(() => nubeDe('Leo').datos.tragos.length === 0, 'borrar todo llega'); await p.click('[data-ajustes]'); await p.click('[data-versiones]'); await p.locator('[data-version]').first().click();
+    await hasta(() => nubeDe('Leo').datos.tragos.length === fin.length, 'y se puede volver a la de antes');
+    // Lo que no se entiende no se usa ni se pisa
+    nubeDe('Leo').datos = { ...nubeDe('Leo').datos, v: 2 }; nubeDe('Leo').rev += 5; const rev = nubeDe('Leo').rev; await p.ir('barra'); await p.click('[data-pon=mahou-verde]'); await p.waitForTimeout(2600); igual('versión futura intacta', nubeDe('Leo').rev, rev);
+  });
+  await caso('PIN olvidado y nombres', async () => {
+    usuario('Jefa', { jefe: true, pin: '604812' }); usuario('Teo', { llave: 'c'.repeat(64), pin: '135790', nube: { rev: 1, viejas: [], datos: base(ANIO) } });
+    const j = await abrir({ pase: false, datos: base(), prep: { content: conLlave('b'.repeat(64), { jefe: true, nube: true }) } }), t = await abrir({ pase: false });
+    await pedirA(t, 'Teo2'); await t.waitForSelector('[data-otro]'); await t.click('[data-otro]'); for (let i = 0; i < 6; i++) { await pedirA(t, 'Teo', '22233' + i); await t.waitForFunction(() => /PIN no|Demasiados/.test(document.querySelector('#portero').textContent)); } ok('demasiados intentos', /Demasiados intentos. Prueba dentro de 15 minutos/.test(await t.tx('#portero')));
+    await j.ir('cuenta'); await j.click('[data-gente]'); await j.click('[data-que=pin]'); igual('pide confirmar', gente.find(g => g.nombre === 'Teo').pin, '135790'); await j.click('[data-que=pin]'); await j.waitForFunction(() => /482913/.test(document.querySelector('#nota-gente').textContent));
+    await pedirA(t, 'Teo', '482913'); await t.waitForFunction(() => !document.querySelector('#puerta').open); igual('recupera lo suyo', (await t.est()).tragos.length, ANIO.length); igual('sin fantasma en la lista', gente.map(g => g.nombre), ['Jefa', 'Teo']);
+    if (await t.isVisible('#hola[open]')) await t.click('[data-no]'); await t.waitForSelector('#clave[open]'); ok('se le pide uno propio', /de paso/.test(await t.tx('#clave'))); await t.fill('#clave .clavepin', '246813'); await t.click('[data-poner]'); await t.waitForFunction(() => !document.querySelector('#clave').open); igual('cambiado', gente[1].pin, '246813');
+    gente[1].llave = 'd'.repeat(64); await t.reload(); await t.waitForSelector('#puerta[open]'); igual('móvil cerrado: conserva lo suyo y recuerda el nombre', [(await t.est()).tragos.length, await t.inputValue('#quien')], [ANIO.length, 'Teo']);
   });
   await caso('Apuntar y deshacer', async () => {
     const p = await abrir({ datos: base(), ahora: J });
