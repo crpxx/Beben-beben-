@@ -66,7 +66,7 @@ De día la app es rubia y de noche, negra: sigue el modo claro u oscuro de tu m�
 
 <img src="docs/penultima.png" alt="Cuatro pantallas de La penúltima: tu amor del año, el podio, el mapa de España y la imagen para compartir" width="100%">
 
-El resumen de tu año, pantalla a pantalla: tu bebida del alma, el podio, tu mes, tu segunda casa y qué clase de cliente eres. Termina con una imagen para mandar al grupo, que **no enseña los sitios** donde has estado.
+El resumen de tu año, pantalla a pantalla: tu bebida del alma, el podio, tu mes, tu segunda casa, qué clase de cliente eres y cuánto te has gastado, más o menos. Termina con una imagen para mandar al grupo, que **no enseña los sitios** donde has estado.
 
 La tienes todo el año en **La cuenta**, a partir de tres bebidas. Del 15 de diciembre al 31 de enero también te avisa en La barra.
 
@@ -162,7 +162,7 @@ Web estática, sin compilación ni servidor.
 
 **Buscadores de sitios:** al pulsar Buscar, el texto (y nada más) va a [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) y, si falla o no encuentra nada, a [Photon](https://photon.komoot.io). Ambos son gratuitos y para uso ocasional: Nominatim prohíbe buscar en cada tecla y limita a una consulta por segundo entre todos los usuarios de la app.
 
-**La penúltima:** está en `resumen.js`. Los contornos de los países de `mundo.json` se generan con `herramientas/mundo.cjs`.
+**La penúltima:** está en `resumen.js`. El dinero se estima con los precios medios de `precios.js`: para ajustarlos, cambia los números. Los contornos de los países de `mundo.json` se generan con `herramientas/mundo.cjs`.
 </details>
 
 ## Créditos

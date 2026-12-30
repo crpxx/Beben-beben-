@@ -251,9 +251,17 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
   await caso('La penúltima', async () => {
     let p = await abrir({ datos: base(ANIO, { tope: 1 }), ahora: '2027-12-20T12:00' }); ok('se anuncia', await p.isVisible('#estreno')); await p.click('#estreno'); const vistas = [];
     for (let i = 0; i < 14; i++) { const id = await p.getAttribute('#penultima', 'data-p'); if (vistas.at(-1) !== id) vistas.push(id); if (id === 'final') break; await p.waitForTimeout(30); await p.mouse.click(300, 400); }
-    igual('pantallas', vistas, ['portada', 'total', 'torre', 'amor', 'podio', 'mes', 'hora', 'sitio', 'seco', 'alma', 'final']);
-    await p.waitForSelector('[data-envia]:enabled'); const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-envia]')]); ok('imagen', fs.statSync(await d.path()).size > 5e4); await p.mouse.click(30, 400); igual('atrás', await p.getAttribute('#penultima', 'data-p'), 'alma'); await p.click('#penultima .cerrar'); await p.waitForTimeout(100); ok('no se vuelve a anunciar', !(await p.isVisible('#estreno'))); igual('nada sale a internet', p.fuera, []);
+    igual('pantallas', vistas, ['portada', 'total', 'torre', 'amor', 'podio', 'mes', 'hora', 'sitio', 'seco', 'alma', 'dinero', 'final']);
+    await p.waitForSelector('[data-envia]:enabled'); const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-envia]')]); ok('imagen', fs.statSync(await d.path()).size > 5e4); await p.mouse.click(30, 400); igual('atrás', await p.getAttribute('#penultima', 'data-p'), 'dinero'); await p.click('#penultima .cerrar'); await p.waitForTimeout(100); ok('no se vuelve a anunciar', !(await p.isVisible('#estreno'))); igual('nada sale a internet', p.fuera, []);
     p = await abrir({ datos: base(ANIO.slice(1, 3)), ahora: J }); await p.ir('cuenta'); ok('con 2 está apagada', await p.isDisabled('[data-penultima]'));
+  });
+  await caso('Dinero gastado', async () => {
+    const t = [T('a', 'mahou-verde', '2027-02-01T20:00'), T('b', 'mahou-verde', '2027-02-01T21:00', { f: 'cana', cl: 20 }), T('c', 'larios', '2027-02-02T01:00', { f: 'tubo', cl: 30 }), T('d', 'tinto-verano', '2027-02-03T14:00', { f: 'sidra', cl: 30 })];
+    const p = await abrir({ datos: base(t), ahora: J });
+    igual('suma', await p.evaluate(() => gasto(S.tragos)), { lineas: [{ n: 'Cervezas', c: 2, e: 5 }, { n: 'Cubatas', c: 1, e: 7 }, { n: 'Tintos y más', c: 1, e: 3 }], total: 15 });
+    igual('todo tiene precio y lo grande no cuesta menos', await p.evaluate(() => CATALOGO.filter(d => { const v = d.f.map(f => [FORMATOS[f].cl, precio({ d: d.id, f, cl: FORMATOS[f].cl })]).sort((a, b) => a[0] - b[0]); return v.some(([, e]) => !(e > .5 && e < 25)) || v.some(([c, e], i) => i && c > v[i - 1][0] * 1.35 && e < v[i - 1][1]); }).map(d => d.id)), []);
+    ok('medida a mano y bebida desconocida', await p.evaluate(() => [precio({ d: 'mahou-verde', f: 'medida', cl: 66 }), precio({ d: 'no-existe', f: 'medida', cl: 1 })].every(e => e > 0 && e < 15)));
+    await p.ir('cuenta'); await p.click('[data-penultima]'); await p.evaluate(() => pantalla(W.ps.findIndex(x => x.id === 'dinero'))); ok('recibo', /15\s€/.test(await p.tx('.recibo .suma')) && /precios medios/.test(await p.tx('#penultima')), await p.tx('#penultima'));
   });
   await caso('Sin cobertura y actualización', async () => {
     swViejo = 'apuntamela-1'; const p = await abrir({ datos: base(ANIO), sw: true }); await p.waitForFunction(() => navigator.serviceWorker.controller); await p.waitForTimeout(300);
