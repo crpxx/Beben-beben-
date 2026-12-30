@@ -1,7 +1,10 @@
 'use strict';
 // Lo que sale en los juegos (juegos.js). Para añadir algo basta con escribir una línea más: el orden da igual.
 // Norma de la casa: ninguna carta manda beber, ni premia haber bebido más.
+// Cada juego tiene dos mazos: suave («Para todos») y extremo («Sin filtros»), este al final del archivo.
 const renglones = t => t.trim().split('\n').map(x => x.trim()).filter(Boolean);
+const leerPares = t => renglones(t).map(l => l.split('|'));
+const leerProhibidas = t => leerPares(t).map(([p, ...no]) => ({ p, no }));
 
 /* ---------- El impostor: palabras por categoría, separadas por | ---------- */
 const PALABRAS = {
@@ -16,7 +19,7 @@ const PALABRAS = {
 };
 
 /* ---------- La bomba ---------- */
-const TEMAS = renglones(`
+const TEMAS = { suave: renglones(`
 Cosas que hay en un bar
 Tapas y raciones
 Marcas de cerveza
@@ -81,8 +84,8 @@ Juegos de mesa
 Personajes de Disney
 Cosas que haces cuando no hay wifi
 Cosas que puedes romper
-`);
-const PRENDAS = renglones(`
+`) };
+const PRENDAS = { suave: renglones(`
 Te toca ir a por servilletas.
 Cuenta tu última búsqueda en Google.
 Habla con acento de otro sitio hasta la próxima bomba.
@@ -101,10 +104,10 @@ Confiesa el último mensaje que dejaste sin contestar.
 No puedes decir «no» hasta la próxima bomba.
 Haz tu mejor imitación de un animal que elija la mesa.
 Explica a qué te dedicas usando solo gestos.
-`);
+`) };
 
 /* ---------- Prohibido decirlo: palabra | cuatro que no se pueden decir ---------- */
-const PROHIBIDAS = renglones(`
+const PROHIBIDAS = { suave: leerProhibidas(`
 Paella|arroz|Valencia|marisco|domingo
 Siesta|dormir|tarde|sofá|comer
 Resaca|cabeza|beber|dolor|ayer
@@ -181,7 +184,7 @@ Mando|tele|canal|botones|pilas
 Maleta|viaje|ropa|ruedas|avión
 Pijama|dormir|ropa|cama|noche
 Vecino|casa|lado|ruido|edificio
-`).map(l => { const [p, ...no] = l.split('|'); return { p, no }; });
+`) };
 
 /* ---------- Yo nunca: se lee detrás de «Yo nunca» ---------- */
 const NUNCA = { suave: renglones(`
@@ -235,7 +238,7 @@ he pagado un año de algo que no he usado.
 me he enterado de un secreto y no he aguantado ni un día.
 he buscado mi propio nombre en internet.
 he puesto una excusa para no venir a una quedada como esta.
-`), picante: renglones(`
+`), extremo: renglones(`
 he besado a alguien de esta mesa.
 he tenido un lío con alguien del trabajo.
 he vuelto con un ex. Más de una vez.
@@ -264,7 +267,7 @@ he borrado una conversación por si acaso.
 `) };
 
 /* ---------- ¿Quién es más probable…? ---------- */
-const PROBABLE = renglones(`
+const PROBABLE = { suave: renglones(`
 que acabe saliendo en las noticias?
 que se haga famoso por una tontería?
 que se case en Las Vegas?
@@ -320,10 +323,10 @@ que viva hasta los cien años?
 que le hable a las plantas?
 que pague la cuenta y nunca lo reclame?
 que reclame dos euros con quince por Bizum?
-`);
+`) };
 
 /* ---------- ¿Qué prefieres?: una cosa | otra ---------- */
-const PREFIERES = renglones(`
+const PREFIERES = { suave: leerPares(`
 No volver a comer queso|No volver a comer chocolate
 Hablar siempre a gritos|Hablar siempre en susurros
 Saber cuándo vas a morir|Saber cómo vas a morir
@@ -369,4 +372,263 @@ Repetir el mismo día una semana|Perder una semana de golpe
 Playa con viento|Montaña con mosquitos
 Tener un doble que trabaje por ti|Tener un doble que vaya a tus compromisos
 Ser siempre el que organiza|Ser siempre el que se entera tarde
-`).map(l => l.split('|'));
+`) };
+
+/* ---------- Sin filtros (+18): humor adulto entre amigos. Atrevidas, pero sin obligar a nadie a tocar, besar ni desnudarse ---------- */
+Object.assign(PALABRAS, {
+  'Picantes (+18)': 'Preservativo|Tanga|Vibrador|Orgía|Striptease|Kamasutra|Látigo|Esposas|Trío|Beso negro|Orgasmo|Viagra|Lencería|Playa nudista|Sexting|Tinder|Chupetón|Follamigo|Ligue de una noche|Calentón|Masaje con final feliz|Juguete erótico|Motel por horas|Sexo en el coche|Cinturón de castidad|Lubricante|OnlyFans|Gatillazo|Pezón|Condón de sabores|Ladillas|Polvo de reconciliación|Fetichista de pies|Amante|Ducha compartida|Bóxer',
+  'Raras y extremas': 'Vasectomía|Exorcismo|Secta|Colonoscopia|Diarrea|Taxidermia|Canibalismo|Autopsia|Pedo en un ascensor|Lentillas usadas|Hemorroides|Momia|Pacto con el diablo|Vómito|Uña encarnada|Depilación integral|Resaca de tres días|Testamento|Ouija|Dentadura postiza|Tatuaje en el culo|Circuncisión|Funeral|Urinario público|Boda con tu ex|Placenta|Moco|Croqueta con pelo|Piojos|Crimen perfecto|Abducción|Supositorio',
+});
+TEMAS.extremo = renglones(`
+Sitios raros para echar un polvo
+Formas de llamar al pene
+Formas de llamar a las tetas
+Formas de decir «follar»
+Cosas que no quieres oír en la cama
+Cosas que gritarías en un orgasmo
+Cosas que hay en un sex shop
+Excusas para no acostarte con alguien
+Posturas, reales o inventadas
+Nombres para una película porno
+Motivos para salir corriendo de una cita
+Cosas que encontrarías en el cajón de la mesilla
+Cosas que nunca meterías en la cama
+Peores sitios para que te dé un apretón
+Formas de decir «cagar»
+Cosas que dirías si te pillan tus suegros en pelotas
+Cosas que nunca debes buscar en Google
+Frases que sirven en la cama y en un funeral
+Frases que sirven en la cama y en el dentista
+Sitios para esconder un cadáver
+Mentiras que se cuentan en Tinder
+Cosas que te quitan el calentón de golpe
+Cosas que un ex se merece
+Fetiches raros
+Motes cariñosos asquerosos
+Cosas que huelen peor que un baño de festival
+Partes del cuerpo que lamerías
+Partes del cuerpo que jamás lamerías
+Formas ridículas de morir
+Motivos para que te echen de una orgía
+Cosas que no se dicen en una primera cita
+Nombres para una secta
+Cosas que harías si fueras invisible
+Lo peor que puedes decir en un entierro
+Cosas que esconderías si viene tu madre
+Insultos que rozan la poesía
+Cosas que hacer desnudo que son mala idea
+Motivos para acabar en comisaría
+Comidas con doble sentido
+Cosas que no quieres encontrar en una cama ajena
+`);
+PRENDAS.extremo = renglones(`
+Gime como si estuvieras montando un mueble de Ikea.
+Lee en voz alta tu último mensaje subido de tono. Si no hay, inventa uno.
+Confiesa tu fantasía más rara. En una sola frase.
+Di con quién de tu trabajo te liarías. Sin apellidos.
+Finge un orgasmo pidiendo la cuenta. Bajito, que hay gente.
+Puntúa del uno al diez tu último polvo.
+Cuenta el sitio más raro donde lo has hecho.
+Describe tu última cita como si fuera un crimen.
+Haz un striptease de una sola prenda: vale un calcetín.
+Dile a la persona de enfrente una frase guarra con voz de GPS.
+Cuenta la vez que más vergüenza has pasado sin ropa.
+Enseña lo último que borraste del móvil o cuéntalo.
+Imita tu cara en el mejor momento. La mesa decide si cuela.
+Confiesa la peor excusa que has puesto para no acostarte con alguien.
+Ponle nombre artístico de porno a cada uno de la mesa.
+Coquetea con una silla durante treinta segundos.
+Cuenta la mayor guarrada que has comido o bebido.
+Di a quién de la mesa llamarías para esconder un cadáver y por qué.
+Cuenta tu peor apretón fuera de casa, con detalles.
+Vende un vibrador a la mesa como en la teletienda.
+Confiesa lo más ilegal que has hecho. Si ha prescrito, mejor.
+Deja que la mesa te haga una pregunta y contesta la verdad.
+Haz un audio de amor para tu ex. No hace falta mandarlo.
+Baila perreo con una columna, una pared o tu propia dignidad.
+Di qué harías si te quedaran diez minutos de vida. Lo de verdad.
+`);
+PROHIBIDAS.extremo = leerProhibidas(`
+Preservativo|condón|sexo|látex|proteger
+Vibrador|pilas|juguete|placer|mujer
+Orgasmo|placer|sexo|llegar|gemir
+Trío|tres|cama|sexo|pareja
+Tanga|ropa|culo|hilo|interior
+Striptease|quitarse|ropa|bailar|desnudo
+Kamasutra|posturas|libro|sexo|India
+Viagra|pastilla|azul|levantar|hombre
+Gatillazo|levantar|hombre|cama|fallar
+Orgía|gente|sexo|grupo|romanos
+Lubricante|resbalar|bote|sexo|crema
+Follamigo|amigo|sexo|novio|compromiso
+Chupetón|cuello|boca|marca|morado
+Nudista|playa|ropa|desnudo|bañador
+Sexting|móvil|foto|mensaje|desnudo
+Tinder|ligar|aplicación|deslizar|cita
+Lencería|ropa|interior|encaje|sexi
+Esposas|manos|policía|atar|cama
+Porno|vídeo|sexo|ver|internet
+Infiel|cuernos|pareja|engañar|otro
+Amante|casado|secreto|pareja|cuernos
+Masturbarse|solo|mano|tocarse|placer
+Pezón|pecho|teta|punta|sujetador
+Depilarse|pelo|cera|piernas|cuchilla
+Hemorroides|culo|doler|sentarse|almorranas
+Diarrea|baño|líquido|cagar|barriga
+Pedo|culo|oler|gas|ruido
+Supositorio|culo|medicina|meter|fiebre
+Vasectomía|cortar|hombre|hijos|operación
+Colonoscopia|culo|médico|cámara|prueba
+Vómito|boca|beber|comida|echar
+Ladillas|picar|pelo|bicho|contagiar
+Exorcismo|demonio|cura|niña|película
+Canibalismo|comer|persona|carne|Hannibal
+Secta|líder|grupo|creer|salir
+Autopsia|muerto|abrir|forense|cadáver
+Ouija|espíritu|tablero|vaso|muerto
+Suegro|padre|pareja|familia|yerno
+Motel|habitación|carretera|hotel|horas
+Afrodisíaco|comida|ostras|sexo|ganas
+`);
+NUNCA.extremo.push(...renglones(`
+he hecho un trío.
+he fantaseado con hacer un trío con gente de esta mesa.
+he fingido un orgasmo.
+he fingido un orgasmo y me han pillado.
+he pensado en otra persona durante el sexo.
+he dicho otro nombre en la cama.
+me he quedado dormido en pleno polvo.
+me ha dado un ataque de risa en el peor momento.
+me ha dado un tirón en pleno asunto y he disimulado.
+se me ha escapado un pedo en la cama con alguien nuevo.
+lo he hecho en la cama de mis padres.
+lo he hecho en el trabajo.
+lo he hecho en la playa y me he arrepentido por la arena.
+lo he hecho con alguien durmiendo en la misma habitación.
+lo he hecho en casa de unos amigos y no lo saben.
+he usado un juguete erótico.
+he grabado un vídeo que no puede ver nadie.
+me he liado con alguien y luego he conocido a su pareja.
+he sido el amante de alguien.
+he puesto los cuernos y no lo he contado.
+me he acostado con alguien por pena.
+me he acostado con alguien solo por dormir en su casa.
+me he acostado con alguien que me caía fatal.
+me he liado con dos personas de la misma familia.
+me he liado con dos personas de este grupo.
+he escuchado a mis vecinos con un vaso en la pared.
+me han escuchado los vecinos a mí y me lo han dicho.
+he mandado una nota de voz gimiendo.
+he pagado por contenido subido de tono.
+he buscado a alguien de esta mesa en una aplicación de ligar.
+he mirado cuánto se gana en OnlyFans pensando en mí.
+me he probado la ropa interior de otra persona.
+he salido de casa sin ropa interior a propósito.
+he olido una prenda para decidir si aguantaba otro día y la respuesta era no.
+he meado en una ducha ajena.
+he meado en una piscina con gente.
+me he cagado encima siendo adulto.
+he vomitado encima de alguien.
+he vomitado y he seguido la noche como si nada.
+me he comido un moco siendo mayor de edad.
+he guardado algo de un ex que no debería tener.
+he deseado que a un ex le fuera fatal y ha funcionado.
+he planeado mentalmente cómo esconder un cadáver.
+me he excitado con algo que no pienso contar aquí.
+he tenido que borrar el historial antes de prestar el ordenador.
+he acabado en urgencias por una tontería sexual.
+`));
+PROBABLE.extremo = renglones(`
+que haya hecho un trío y no lo cuente?
+que monte una orgía y se le olvide comprar hielo?
+que abra un OnlyFans y se forre?
+que abra un OnlyFans y tenga un solo suscriptor: su primo?
+que grite más en la cama?
+que se quede dormido a mitad de un polvo?
+que diga el nombre equivocado en la cama?
+que tenga un cajón secreto que da miedo?
+que tenga el fetiche más raro de la mesa?
+que se líe con el ex de un amigo?
+que se líe con alguien de esta mesa este año?
+que se haya liado ya con alguien de esta mesa en secreto?
+que se acueste con su jefe?
+que se enamore de un ligue de una noche?
+que mande una foto desnudo al grupo de la familia?
+que acabe en urgencias con algo metido donde no debe?
+que lo haga en un baño público esta misma semana?
+que salga desnudo al rellano y se le cierre la puerta?
+que tenga un vídeo comprometido en el móvil ahora mismo?
+que no llegue al baño?
+que atasque el váter en casa de su suegra?
+que se tire un pedo y le eche la culpa a otro?
+que mate a alguien sin querer?
+que mate a alguien queriendo y no lo pillen nunca?
+que se coma a otro el primero si se estrella el avión?
+que funde una secta y le vaya bien?
+que acabe en la cárcel por la causa más tonta?
+que se case con alguien a quien conoció hace una semana?
+que tenga una doble vida con otra familia?
+que haga llorar a su terapeuta?
+que ponga los cuernos y se delate solo?
+que perdone unos cuernos por pereza de mudarse?
+que se tatúe una guarrada en el culo?
+que se acueste con alguien por su piscina?
+que stalkee al ex de su pareja hasta 2014?
+que escriba a su ex antes de que acabe la noche?
+que haga un striptease por veinte euros?
+que haga un striptease gratis y sin que se lo pidan?
+que se excite con una voz de GPS?
+que use el sexo para no fregar?
+que ponga música épica para acostarse con alguien?
+que pida opinión al grupo en pleno asunto?
+que lleve la cuenta de con cuánta gente se ha acostado en un Excel?
+que haya mentido hoy sobre esa cuenta?
+que se muera de la forma más ridícula?
+que robe algo en su propio velatorio?
+que venda un riñón para irse de festival?
+que beba agua de un florero por una apuesta?
+que se coma algo del suelo de este bar por diez euros?
+que acabe la noche sin una prenda y sin explicación?
+`);
+PREFIERES.extremo = leerPares(`
+Que tu madre vea tu historial de porno|Ver tú el de tu madre
+Oír a tus padres hacerlo cada noche|Que ellos te oigan a ti
+No volver a tener sexo|No volver a comer nada rico
+Sexo increíble una vez al año|Sexo regular todos los días
+Gemir como una cabra|Que tu pareja gima como una cabra
+Llorar siempre al terminar|Aplaudir siempre al terminar
+Que te pille tu jefe en pleno polvo|Pillar tú a tu jefe
+Un trío con tu ex|Un trío con el ex de tu pareja
+Mandar un desnudo al grupo del trabajo|Mandarlo al grupo de la familia
+Decir el nombre de tu ex en la cama|Que te llamen por el nombre de su ex
+Tirarte un pedo en el mejor momento|Que te dé hipo hasta el final
+Que tu pareja te ponga los cuernos una vez|Que esté siempre enamorada de otra persona
+Que todos sepan con quién te has acostado|Saber lo que opinan todos ellos de ti
+Que narren tus polvos en la radio|Que los puntúe un jurado con cartelitos
+Tener un pezón en la frente|Tener el culo del revés
+Oler siempre a pies|Que todo te huela siempre a pies
+Cagarte encima en una boda|Vomitar encima de la novia
+Pasar una noche con un cadáver|Pasar un mes con tu ex
+Comerte una cucaracha viva|Lamer el suelo de este bar
+Beber un vaso de sudor ajeno|Comerte un bocadillo de uñas
+Ir desnudo a trabajar un día|Ir un año entero con la misma ropa interior
+Que se te vea todo cada vez que estornudas|Mearte un poco cada vez que te ríes
+Morir en pleno orgasmo|Vivir hasta los cien sin ninguno
+Que tu muerte sea ridícula y viral|Que nadie se entere en un mes
+Comerte a un amigo para sobrevivir|Que tus amigos te coman a ti
+Acostarte con alguien de esta mesa|Que lo hagan los demás y te lo cuenten
+Vivir con tus suegros para siempre|Vivir con todos tus ex un año
+Sexo solo con la luz de un quirófano|Sexo solo con la música del telediario
+No poder ducharte antes|No poder ducharte después
+Una pareja buenísima que besa fatal|Alguien del montón que te deja temblando
+Tener que pedir permiso a tu madre cada vez|Tener que contárselo con detalles después
+Que tu pareja venda tus calcetines usados|Que venda tus audios roncando
+Pelo de sobaco por todo el cuerpo|Ni un pelo, ni cejas ni pestañas
+Que tu ex escriba un libro sobre ti|Que tu ex se case con tu mejor amigo
+Un gatillazo legendario|Durar cuatro segundos
+Hacerlo en un cementerio|Hacerlo en el coche de tu padre
+Que te crezca un dedo con cada mentira|Que te suene un pedo con cada mentira
+Un tatuaje de la cara de tu suegro en el pecho|El nombre de tu ex en el culo
+Dormir con mil arañas|Dormir en un váter de festival
+Ser el peor polvo de alguien famoso|Ser el mejor de alguien que lo cuenta todo
+`);

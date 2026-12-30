@@ -262,7 +262,7 @@ input:focus-visible{outline-offset:-3px}
 .ju h3{font:800 21px/1 Sofia,sans-serif;width:100%;text-align:left;margin-top:12px}
 .ju-gente{display:flex;flex-wrap:wrap;gap:8px;width:100%}.ju .ficha-op{background:color-mix(in srgb,var(--l) 17%,transparent)}.ju .ficha-op[aria-pressed=true]{background:var(--l);color:var(--f)}
 .ju-nuevo{display:flex;gap:8px;width:100%}.ju-nuevo input{flex:1;background:#FFFAEC;color:#2B1206}.ju-nuevo input::placeholder{color:#755440}.ju-nuevo .boton{width:auto;min-height:48px;font-size:18px;border-radius:14px;background:#F9B71C;color:#2B1206}
-.ju .ju-nota{margin:-6px 0 0;font-size:15px;max-width:none;width:100%;text-align:left}.ju-nota:empty{display:none}
+.ju .ju-nota{margin:-4px 0 0;font-size:15px;max-width:none;width:100%;text-align:left}.ju-nota:empty{display:none}
 .ju-fila{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;font-size:17px}.ju-fila small{display:block;font-size:14px;font-weight:500}
 .ju .paso{background:color-mix(in srgb,var(--l) 17%,transparent);flex:none}.ju .paso button{height:48px}.ju .paso button:disabled{opacity:.35}
 .ju-papel{background:#FFFAEC;color:#2B1206;border-radius:24px;padding:26px 20px;width:100%;max-width:400px;display:grid;gap:10px;justify-items:center;transform:rotate(-1.2deg)}
