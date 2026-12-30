@@ -387,9 +387,11 @@ img.grande{display:block;margin:auto;max-width:100%;max-height:46dvh;border-radi
 .tz-luces{position:absolute;top:0;left:0;width:100%;height:46px}
 .tz-noche strong{display:block;font:900 clamp(84px,27vw,120px)/.85 Sofia,sans-serif;font-variant-numeric:tabular-nums}.tz-noche p{font-weight:600;font-size:17px;line-height:1.25;margin:10px auto 0;max-width:19em;text-wrap:balance}
 .tz-hoy{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:34px;margin-top:10px;font-size:14px;font-weight:600}.tz-hoy div{display:flex;flex-wrap:wrap;gap:8px}.tz-hoy svg{height:24px;display:block}.tz-hoy span{margin-left:auto;text-align:right}
-.tz-dice{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 4px;font-weight:600;line-height:1.25}.tz-dice button{color:var(--rojo);font-weight:800;min-height:44px;flex:none}
+.tz-dice{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 4px;font-weight:600;line-height:1.25}.tz-dice small{margin:auto;font:400 16px/1.25 Oleo,cursive;color:var(--rojo);transform:rotate(-1deg);text-align:center;text-wrap:balance}.tz-dice button{color:var(--rojo);font-weight:800;min-height:44px;flex:none}
 .tz-tipos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.tz-tipos .trago b{min-height:0}.tz-tipos .trago svg{height:70px}.tz-tipos .trago small{font:800 22px/1 Sofia,sans-serif;color:var(--tinta);padding:5px 0 10px}
 .tz-cifras{grid-template-columns:repeat(4,1fr);text-align:center;margin-top:18px}
 #terraza .linea b{font-size:16px}
+#tz-rank{margin-top:14px}#tz-rank:empty{display:none}#tz-rank h3{font:800 22px/1 Sofia,sans-serif;margin-bottom:12px}#tz-rank>h3+p{color:var(--suave);font-size:15px;margin-bottom:14px;text-wrap:pretty}#tz-rank .cuales{margin-top:8px}#tz-rank .cuales svg{height:26px;width:26px}
+.tz-nota{text-align:center;font-weight:600;margin-top:10px}.tz-nota:empty{display:none}
 .tz-humo i{position:absolute;bottom:-30px;width:44px;height:44px;border-radius:50%;background:#fff;filter:blur(9px);animation:tz-sube 2.2s ease-out both}
 @keyframes tz-sube{from{opacity:.6;transform:scale(.4)}to{opacity:0;transform:translate(var(--x),-230px) scale(2.4)}}
