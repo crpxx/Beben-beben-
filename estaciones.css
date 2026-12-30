@@ -1,0 +1,67 @@
+/* Vestidos de la app según la fecha (estaciones.js). Aquí van solo colores, dibujos y animaciones: la forma de las pantallas está en styles.css.
+   Cada vestido rellena las variables de color; osc va siempre sobre a1, o1 y cla, y cla sobre r1, z1, v1, m1 y g1. */
+#decor,.bum{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+/* Debajo de la hora y la batería del iPhone, igual que la cabecera */
+#decor{top:env(safe-area-inset-top)}
+.bum{z-index:3}.bum i{position:absolute;font-style:normal;font-size:30px;bottom:0;opacity:0;animation:salpica 1.6s cubic-bezier(.2,.7,.5,1)}
+@keyframes salpica{0%{transform:translateY(40px);opacity:1}45%{transform:translate(var(--x),-210px) rotate(var(--g))}80%{opacity:1}100%{transform:translate(calc(var(--x)*1.6),60px) rotate(calc(var(--g)*2));opacity:0}}
+@keyframes llueven{0%{transform:translateY(-420px);opacity:1}80%{opacity:1}100%{transform:translate(var(--x),40px) rotate(var(--g));opacity:0}}
+:root[data-vestido]{font-synthesis:none;
+  .conteo,.hoy{color:var(--tb)}
+  nav button[data-e]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:62px;font-size:clamp(12px,3.6vw,15px)}
+  nav button[data-e]::after{content:attr(data-e);order:-1;font:22px/1 "Apple Color Emoji","Noto Color Emoji",sans-serif;transition:transform .2s cubic-bezier(.3,1.8,.5,1);opacity:.75}
+  nav button[aria-current]::after{transform:scale(1.25) translateY(-1px);opacity:1}
+  .litros{color:var(--tb)}.top i{background:var(--n2)}.meses i{background:var(--rojo)}
+  .calor .n1{background:var(--n1)}.calor .n2{background:var(--n2)}
+  .cartel{background:var(--g1)}.espuma{color:var(--sobreespuma,var(--osc))}
+  .chapa svg>polygon{fill:var(--r1)}.chapa:nth-child(4n+2) svg>polygon{fill:var(--v1)}.chapa:nth-child(4n+3) svg>polygon{fill:var(--z1)}.chapa:nth-child(4n) svg>polygon{fill:var(--g1)}
+  .leaflet-container{background:var(--plato)}
+}
+
+@keyframes olea{to{transform:translate(70px,5px)}}
+@keyframes olea2{to{transform:translate(-60px,9px)}}
+@keyframes boya{50%{transform:translateY(-9px) rotate(9deg)}}
+@keyframes boyazo{20%{transform:translateY(26px) scale(1.06,.86)}50%{transform:translateY(-16px) rotate(-3deg)}75%{transform:translateY(7px) rotate(2deg)}}
+@keyframes mece{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+/* Las cuatro estaciones: la misma letra y las mismas formas de la app, para que no parezca otra al cambiar */
+.cae{position:absolute;top:-34px;font-style:normal;animation:nieva linear infinite;scale:var(--s)}
+@keyframes nieva{25%{transform:translate(var(--x),110px) rotate(80deg)}50%{transform:translate(0,220px) rotate(170deg)}75%{transform:translate(var(--x),330px) rotate(250deg)}to{transform:translate(0,460px) rotate(360deg)}}
+[data-vestido=primavera]{--birra:light-dark(#BCE59F,#1F4F2B);--birra2:light-dark(#8FCF7C,#12351C);--tb:light-dark(#12331A,#F3FBE6);--espuma:light-dark(#FFE3EC,#F7CBD9);
+  --tinta:light-dark(#12331A,#F6F7E9);--logo:#A81654;--papel:light-dark(#FFFCFA,#12301A);--plato:light-dark(#FDEAF0,#23492C);--suave:light-dark(#4F6653,#BAD3B8);
+  --rojo:light-dark(#B51B5E,#FF9FC4);--sobre:light-dark(#fff,#3D041D);--raya:light-dark(#F1D3DD,#3B6543);--agua:light-dark(#17637F,#9ADDF0);--n1:light-dark(#A9DB8B,#4E8B50);--n2:light-dark(#4FA552,#8FD67F);
+  --osc:#12331A;--cla:#FFF6F9;--a1:#FFC4D8;--r1:#B51B5E;--z1:#1F6B3A;--v1:#2B7336;--m1:#7A1650;--o1:#F7A8C4;--g1:#A81654;
+  .cae{width:17px;height:17px;border-radius:90% 10% 90% 30%;background:light-dark(#FFD0E0,#E58BAF)}.burbujas{display:none}
+  .abeja{position:absolute;font-size:26px;left:0;top:92px;animation:zumba 13s linear infinite}
+  .brinda #total{animation:brota .8s cubic-bezier(.3,1.5,.5,1)}}
+@keyframes zumba{0%{transform:translate(-40px,0)}15%{transform:translate(70px,26px)}30%{transform:translate(150px,-8px)}45%{transform:translate(240px,20px)}60%{transform:translate(330px,-12px)}75%,100%{transform:translate(620px,10px)}}
+@keyframes brota{0%{transform:translateY(45px) scale(.55,.2)}55%{transform:translateY(-10px) scale(.95,1.14)}}
+[data-vestido=verano]{--birra:light-dark(#8EDCF8,#0D4A70);--birra2:light-dark(#45BDEB,#083150);--tb:light-dark(#062B45,#FFF6D2);--espuma:light-dark(#FFF3C4,#F5DC93);
+  --tinta:light-dark(#062B45,#FFF6DF);--logo:light-dark(#BE2A1B,#A12012);--papel:light-dark(#FFFEF8,#08293F);--plato:light-dark(#FFF2BF,#134260);--suave:light-dark(#46616F,#B2CFE0);
+  --rojo:light-dark(#C42B1C,#FF9C86);--sobre:light-dark(#fff,#3A0802);--raya:light-dark(#F0DFA0,#255979);--agua:light-dark(#0B6390,#9BE0FF);--n1:light-dark(#FFD84A,#B18F1E);--n2:light-dark(#1E9FD6,#6CCBF2);
+  --osc:#062B45;--cla:#FFF8DE;--a1:#FFDE59;--r1:#C42B1C;--z1:#0B6390;--v1:#0A5F6B;--m1:#1B4A9C;--o1:#FF9C86;--g1:#0B6390;
+  .espuma::after,.burbujas{display:none}.espuma{border-radius:0 0 26px 26px;padding-bottom:9px}
+  --astro:light-dark(#FFDE59,#5F93B5);--rayos:light-dark(#FFDE59,#0000);#barra{background:light-dark(#1E9FD6,#0F5F8C)}
+  .sol{position:absolute;width:150px;right:-52px;top:56px;animation:gira 30s linear infinite}
+  .mar{position:absolute;left:-120px;right:-120px;bottom:0;height:62px;background:light-dark(#1E9FD6,#0F5F8C);--w:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='62'%3E%3Cpath d='M0 62H120V10C90 -4 90 -4 60 10S30 22 0 10Z'/%3E%3C/svg%3E") 0 0/120px 62px repeat-x;-webkit-mask:var(--w);mask:var(--w);animation:olea 5s ease-in-out infinite alternate}
+  .mar.m2{bottom:14px;opacity:.55;animation:olea2 6s ease-in-out infinite alternate}.pato{position:absolute;left:43%;bottom:42px;font-size:30px;animation:surfea 9s ease-in-out infinite alternate}
+  .hoy{color:light-dark(#03192A,#FFF6D2)!important;padding-bottom:12px}.conteo{padding:12px 24px 34px}
+  .brinda #total{animation:boyazo .9s}.brinda .sol{animation-duration:3s}}
+@keyframes surfea{from{transform:translateX(-120px) rotate(-8deg)}50%{transform:translate(0,-9px) rotate(8deg)}to{transform:translateX(120px) rotate(-8deg)}}
+[data-vestido=otono]{--birra:light-dark(#F5B04C,#6B2A16);--birra2:light-dark(#E68642,#3E130C);--tb:light-dark(#2E1206,#FFEBD0);--espuma:light-dark(#FFF1DA,#EBC99A);
+  --tinta:light-dark(#2E1206,#FFEBD5);--logo:#7F1D2D;--papel:light-dark(#FFFBF5,#2C120D);--plato:light-dark(#FBE6CC,#4B2318);--suave:light-dark(#76503D,#DDB99C);
+  --rojo:light-dark(#7F1D2D,#F6A84B);--sobre:light-dark(#fff,#2E1206);--raya:light-dark(#EDD2B0,#683626);--agua:light-dark(#22607A,#A3D8EA);--n1:light-dark(#F3BE6C,#8E4A22);--n2:light-dark(#DB6E2A,#E08A3C);
+  --osc:#2E1206;--cla:#FFF1DA;--a1:#F5B04C;--r1:#7F1D2D;--z1:#6B4A12;--v1:#56591A;--m1:#541530;--o1:#EE9452;--g1:#7F1D2D;
+  .cae::before{content:"🍁";font-size:25px}.cae:nth-child(even)::before{content:"🍂"}.burbujas{display:none}
+  .espuma::after{height:16px;background:conic-gradient(from 135deg at 50% 100%,#0000,#0000) ,linear-gradient(135deg,var(--espuma) 50%,#0000 50.500%) 0 0/16px 16px repeat-x,linear-gradient(-135deg,var(--espuma) 50%,#0000 50.500%) 0 0/16px 16px repeat-x}
+  .brinda #total{animation:hoja .9s}.bum i{bottom:auto;top:100%;animation:llueven 1.9s ease-in}}
+@keyframes hoja{20%{transform:translate(-20px,-14px) rotate(-9deg)}45%{transform:translate(16px,-6px) rotate(7deg)}70%{transform:translate(-7px,3px) rotate(-4deg)}}
+[data-vestido=invierno]{--birra:light-dark(#D6EAF9,#163B5E);--birra2:light-dark(#9ECAEC,#0A2036);--tb:light-dark(#0E2A47,#F2F9FF);--espuma:light-dark(#fff,#E4F0FA);
+  --tinta:light-dark(#0E2A47,#EEF6FF);--logo:#A83C0A;--papel:light-dark(#FBFDFF,#0D2239);--plato:light-dark(#E4F0FA,#1C3B5A);--suave:light-dark(#48617A,#B3CBE2);
+  --rojo:light-dark(#B2430E,#FFAA73);--sobre:light-dark(#fff,#361202);--raya:light-dark(#CADFF0,#31547A);--agua:light-dark(#135F93,#9AD6FF);--n1:light-dark(#A5CDEC,#3F6C99);--n2:light-dark(#3F86C2,#82BBEB);
+  --osc:#0E2A47;--cla:#fff;--a1:#B4D7F1;--r1:#B2430E;--z1:#1F6199;--v1:#17506B;--m1:#1E3F75;--o1:#FFB283;--g1:#17466F;
+  .cae{width:11px;height:11px;border-radius:50%;background:#fff;opacity:.95}.burbujas{display:none}
+  .espuma::after{height:20px;background:radial-gradient(46px 19px at 50% 0,var(--espuma) 98%,#0000) 0 0/76px 20px repeat-x,radial-gradient(34px 11px at 50% 0,var(--espuma) 98%,#0000) 38px 0/76px 20px repeat-x}
+  .muneco{position:absolute;font-size:30px;left:calc(50% - 20px);bottom:43px;animation:mece 3.5s ease-in-out infinite alternate;transform-origin:50% 100%}
+  .birra::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-26px;height:74px;border-radius:50% 50% 0 0/100% 100% 0 0;background:light-dark(#fff,#D5E6F5);z-index:0}.hoy{color:#0E2A47!important;z-index:1}.conteo{z-index:1;padding:20px 24px 36px}#barra{background:light-dark(#fff,#D5E6F5)}
+  .brinda #total{animation:tirita .7s linear}}
+@keyframes tirita{10%,30%,50%,70%,90%{transform:translateX(-5px) rotate(-1.5deg)}20%,40%,60%,80%{transform:translateX(5px) rotate(1.5deg)}}

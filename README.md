@@ -60,7 +60,11 @@ Apunta aquí con la cámara del móvil y sigue los pasos de arriba.
 - **El mapa:** tus bares, y cuántas han caído en cada uno.
 - **Medallas:** por probar cosas distintas, por ser fiel a la tuya y también por descansar. Con las flechas ves las de otros años.
 
-De día la app es rubia y de noche, negra: sigue el modo claro u oscuro de tu móvil.
+**La app se viste sola según la estación.** Cambian los colores, los dibujos y las animaciones el 20 de marzo, el 21 de junio, el 23 de septiembre y el 21 de diciembre. Tus apuntes y los botones siguen donde estaban, aunque en las demás capturas de esta guía veas los colores de antes.
+
+<img src="docs/estaciones.png" alt="La barra en primavera, verano, otoño e invierno, de día y de noche" width="100%">
+
+Cada estación tiene versión de día y de noche: sigue el modo claro u oscuro de tu móvil.
 
 ## Juegos para la mesa
 
