@@ -90,17 +90,9 @@ Todo tiene versión de día y de noche: sigue el modo claro u oscuro de tu móvi
 
 <img src="docs/amigos.png" alt="Tres pantallas: el podio de la semana con los personajes, un amigo hablando y un cara a cara" width="100%">
 
-Una competición con podios de la semana, del mes y del año. **No gana quien más bebe, sino quien bebe con más cabeza.** Tiene su propia pestaña, al lado de La barra.
+El ranking de tu gente: quién lleva más consumiciones apuntadas esta semana, este mes y este año. Las 0,0 también cuentan. Tiene su propia pestaña, al lado de La barra.
 
-Cada amigo es un personaje. Tócalo y te dice algo; después puedes retarlo a un **Cara a cara**, prueba a prueba:
-
-| Prueba | Quién gana |
-| --- | --- |
-| **Con cabeza** | Quien suma más puntos. Cada día acabado da 3 sin alcohol, 2 con una o dos, 1 con tres o cuatro y 0 con cinco o más. Y uno más si has bebido agua. |
-| **Secano** | Quien pasa más días sin alcohol. |
-| **Camello** | Quien bebe agua más días. |
-| **Paladar** | Quien prueba más bebidas distintas. Solo del mes y del año, para que nadie corra. |
-| **Medallas** | Quien tiene más. Solo del año. |
+Cada amigo es un personaje. Tócalo y te dice algo; después puedes ponerte con él en un **Cara a cara**. En el del año sale además el reparto entre cervezas, cubatas y tintos, y los días sin beber. Es para reírse un rato, no para beber más por subir puestos.
 
 Está apagado hasta que entras, y puedes dejarlo cuando quieras. Qué se ve y qué no, en [Qué pasa con tus datos](#qué-pasa-con-tus-datos).
 
@@ -132,13 +124,13 @@ La tienes todo el año en **La cuenta**, a partir de tres bebidas. Del 15 de dic
 
 ## Qué pasa con tus datos
 
-**Lo que apuntas se queda en tu móvil.** No hay publicidad, y quien lleva la lista no puede ver lo que bebes, salvo que compitas en Amigos o actives la copia en la nube.
+**Lo que apuntas se queda en tu móvil.** No hay publicidad, y quien lleva la lista no puede ver lo que bebes, salvo que entres en el ranking de Amigos o actives la copia en la nube.
 
 Solo salen estas cosas:
 
 - **Tu nombre y si tienes acceso**, que se guardan en Supabase, en la lista de quién puede entrar. Solo la ve quien la lleva. Si quieres que te borren, pídeselo.
 - **La copia en la nube, solo si la activas.** Se guardan también en Supabase tus bebidas, notas y sitios. La app no se los enseña a nadie, pero quien lleva la lista podría llegar a verlos.
-- **Tus totales, solo si entras en la competición de Amigos.** Se guardan en Supabase los de esta semana y la pasada, este mes y el pasado, y cada año: cuántas apuntas, bebidas distintas, días sin beber, días con agua y puntos. De cada año, también cervezas, cubatas y tintos, litros, mejor racha y medallas. Los ven, con tu nombre, quienes también compiten. Si compartías de antes y no has entrado, solo se comparten los de cada año. Nunca salen las marcas, las horas, los sitios ni las fotos. Si lo dejas, se borran.
+- **Tus totales, solo si entras en el ranking de Amigos.** Se guarda en Supabase cuántas apuntas esta semana y la pasada, este mes y el pasado, y cada año. De cada año, también cervezas, cubatas y tintos, litros, bebidas distintas, días sin beber, mejor racha y medallas. Lo ven, con tu nombre, quienes también están en el ranking. Si compartías de antes y no has entrado, solo se comparte lo de cada año. Nunca salen las marcas, las horas, los sitios ni las fotos. Si lo dejas, se borra.
 - **La zona del mapa que miras**, que se pide a OpenStreetMap para poder dibujarla.
 - **Lo que escribes al buscar un sitio**, que va a OpenStreetMap y, si falla o no encuentra nada, a Photon.
 
@@ -240,7 +232,7 @@ Web estática, sin compilación ni servidor.
 
 **Nota y foto:** están en `momento.js`. La nota va con los apuntes. Las fotos van aparte, en IndexedDB, con el id de su apunte: así no les quitan sitio ni pueden estropearlos.
 
-**Amigos:** `amigos.js` envía los totales de `marca()` y `rato()` y recibe los de los demás. El servidor solo se los da a quien también compite. Un dato que se añada ahí lo ven todos. Las pruebas están en `PRUEBAS` y los puntos en `puntosDia()`: ninguna debe premiar beber más.
+**Amigos:** `amigos.js` envía los totales de `marca()` y `rato()` y recibe los de los demás. El servidor solo se los da a quien también está en el ranking. Un dato que se añada ahí lo ven todos.
 
 **La guía:** está en `guia.js`. Si cambia un apartado, o qué se guarda y dónde, hay que cambiarla también.
 
