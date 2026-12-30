@@ -1,6 +1,6 @@
 // Funciona sin cobertura. IMPORTANTE: subir el número de CACHE en cada cambio que se publique,
 // porque es lo que hace que los móviles descarguen la versión nueva, entera y de una vez.
-const CACHE = 'apuntamela-40';
+const CACHE = 'apuntamela-41';
 const FICHEROS = ['./', 'index.html', 'styles.css', 'estaciones.css', 'fiestas.css', 'catalogo.js', 'dibujos.js', 'estaciones.js', 'fiestas.js', 'app.js', 'mapa.js', 'momento.js', 'mundo.js', 'mundo.json', 'pasaporte.js', 'ciudades.json', 'precios.js', 'resumen.js', 'cartas.js', 'lotes.js', 'juegos.js', 'nube.js', 'puerta.js', 'amigos.js', 'avisos.js', 'guia.js', 'huevo.js', 'arranque.js', 'leaflet/leaflet.js', 'leaflet/leaflet.css', 'manifest.webmanifest', 'fonts/oleo.woff2', 'fonts/sofia.woff2', 'fonts/figtree.woff2', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHEROS.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 // github.io comparte almacén entre proyectos: solo se borran las cachés propias

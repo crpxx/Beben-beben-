@@ -84,7 +84,7 @@ function personaje(q, gesto = 'bien') {
 /* ---------- El ranking ---------- */
 // Un podio para el total y otro para cada tipo: clave, emoji, pestaña, qué cuenta, uno y varios
 const PODIOS = [['n', '🍻', 'Total', 'Todo lo apuntado. Las 0,0 también cuentan.', 'consumición', 'consumiciones'], ['cerveza', '🍺', 'Cervezas', 'Solo cervezas. Las 0,0 también cuentan.', 'cerveza', 'cervezas'],
-  ['otra', '🍷', 'Tintos y más', 'Tintos, vermuts y todo lo que no es cerveza, cubata ni chupito.', 'de tintos y más', 'de tintos y más'], ['cubata', '🍹', 'Cubatas', 'Solo cubatas.', 'cubata', 'cubatas'], ['chupito', '🥃', 'Chupitos', 'De lo que sea, también de ron o de ginebra.', 'chupito', 'chupitos']];
+  ['otra', '🍷', 'Tintos y más', 'Tintos, vermuts y todo lo que no es cerveza, cubata, cóctel ni chupito.', 'de tintos y más', 'de tintos y más'], ['cubata', '🍹', 'Cubatas', 'Cubatas y cócteles.', 'cubata', 'cubatas'], ['chupito', '🥃', 'Chupitos', 'De lo que sea, también de ron o de ginebra.', 'chupito', 'chupitos']];
 let cual = 'n';
 // Los números de alguien en el periodo que se mira. null: no ha pasado por la app desde que empezó
 function datosDe(q, p = periodo()) {

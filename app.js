@@ -90,8 +90,8 @@ const DESCONOCIDA = id => ({ ...propia({ id, n: 'Misterio', k: 'cerveza' }) });
 const bebida = id => CATALOGO.find(d => d.id === id) || (p => p && propia(p))(S.propias.find(p => p.id === id)) || DESCONOCIDA(id);
 // De qué cuenta cada apunte. Un chupito es chupito aunque sea de ron o de ginebra: manda el vaso, no la botella
 const deChupito = d => d.f.find(f => FORMATOS[f].n === 'Chupito');
-const tipoDe = x => { const d = bebida(x.d); return FORMATOS[x.f]?.n === 'Chupito' || x.f === 'medida' && x.cl <= 6 && d.k === 'cubata' ? 'chupito' : d.k; };
-const conMezcla = (d, x) => d.k === 'cubata' && tipoDe({ ...x, d: d.id }) === 'cubata';
+const tipoDe = x => { const d = bebida(x.d); return FORMATOS[x.f]?.n === 'Chupito' || x.f === 'medida' && x.cl <= 6 && d.k === 'cubata' && !d.coctel ? 'chupito' : d.k; };
+const conMezcla = (d, x) => d.k === 'cubata' && !d.coctel && tipoDe({ ...x, d: d.id }) === 'cubata';
 
 /* ---------- Fechas: la noche acaba a las 6, salvo Nochevieja ---------- */
 const anioDe = t => new Date(t).getFullYear();
@@ -191,7 +191,7 @@ function pintarBarra() {
 }
 
 /* ---------- La carta ---------- */
-const FILTROS = [['todo', 'Todo'], ['cerveza', 'Cervezas'], ['cubata', 'Cubatas'], ['otra', 'Tintos y más'], ['chupito', 'Chupitos'], ['sin', 'Sin alcohol']];
+const FILTROS = [['todo', 'Todo'], ['cerveza', 'Cervezas'], ['cubata', 'Cubatas y cócteles'], ['otra', 'Tintos y más'], ['chupito', 'Chupitos'], ['sin', 'Sin alcohol']];
 let filtro = 'todo', E = null; // E: ids elegidos cuando la carta está en modo «elige las tuyas»
 const llano = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const ESPANA = /Madrid|Galicia|Granada|Sevilla|Barcelona|Málaga|Zaragoza|Murcia|San Sebastián|Bilbao|Valencia|Gran Canaria|Tenerife|Mallorca|Ibiza|Burgos|Ourense|Jaén|España/;
@@ -208,23 +208,23 @@ function pintarCarta() {
   const q = llano($('#buscar').value.trim()), pal = q.split(/\s+/).filter((p, i, l) => l.length === 1 || p !== 'de');
   const corto = !E && (filtro === 'chupito' || pal.some(p => /^chupitos?$/.test(p))); // se piden en chupito: cada una se abre ya con ese tamaño
   const r = todas().filter(d => (filtro === 'todo' || (filtro === 'sin' ? d.sin : filtro === 'chupito' && corto ? deChupito(d) : d.k === filtro)) &&
-    (!q || pal.every(p => llano([d.n, d.o, d.k, TONOS[d.tono] || '', d.sin ? 'sin alcohol' : '', deChupito(d) ? 'chupitos' : '', d.id].join(' ')).includes(p))));
+    (!q || pal.every(p => llano([d.n, d.o, d.k, TONOS[d.tono] || '', d.sin ? 'sin alcohol' : '', deChupito(d) ? 'chupitos' : '', d.coctel ? 'cócteles cocktails' : '', d.id].join(' ')).includes(p))));
   if (corto) r.sort((a, b) => ORDEN_CORTO[a.k] - ORDEN_CORTO[b.k]);
   const g = {};
   if (E && !q && filtro === 'todo') g['Para empezar'] = [...new Set([...S.siempre, ...ranking(S.tragos).slice(0, 6).map(x => x.d.id), ...DE_SIEMPRE, 'cruzcampo', 'estrella-damm', 'clara-limon', 'heineken', 'barcelo', 'beefeater', 'vermut-rojo'])].map(bebida);
-  for (const d of r) (g[d.propia ? 'De tu cosecha' : d.k === 'cubata' ? d.o : d.k === 'chupito' || corto ? 'Chupitos' : d.k === 'otra' ? 'Tintos y más' : ESPANA.test(d.o) || /^otra-|Mercadona|Lidl/.test(d.id + d.o) ? 'Cervezas de aquí' : 'Cervezas de fuera'] ||= []).push(d);
+  for (const d of r) (g[d.propia ? 'De tu cosecha' : d.coctel && !corto ? d.sin ? 'Cócteles sin alcohol' : 'Cócteles' : d.k === 'cubata' ? d.o : d.k === 'chupito' || corto ? 'Chupitos' : d.k === 'otra' ? 'Tintos y más' : ESPANA.test(d.o) || /^otra-|Mercadona|Lidl/.test(d.id + d.o) ? 'Cervezas de aquí' : 'Cervezas de fuera'] ||= []).push(d);
   const invento = q => `<div class="nada"><p>${r.length ? '¿No está la tuya?' : 'Esa no la tenemos. Ni en el almacén.'}</p>${q ? `<p>Apunta «${esc(q)}» como:</p><div class="fila">${[['cerveza', 'Cerveza'], ['cubata', 'Cubata'], ['chupito', 'Chupito'], ['otra', 'Otra cosa']].map(([k, n]) => `<button class="ficha-op" data-crear="${k}">${n}</button>`).join('')}</div>` : '<p>Escribe su nombre arriba y la creas en un segundo.</p>'}</div>`;
   $('#lista').innerHTML = Object.entries(g).map(([n, ds]) => `<h3>${esc(n)}</h3>` + ds.map(d => `<div class="trago ${E?.includes(d.id) ? 'si' : ''}"><button class="pon" ${E ? `data-elige="${esc(d.id)}" aria-pressed="${E.includes(d.id)}"` : `data-ficha="${esc(d.id)}"${corto ? ` data-tam="${deChupito(d)}"` : ''}`}>${dibuja(d, corto ? FORMATOS[deChupito(d)] : undefined)}<b>${esc(d.n)}</b><small>${esc(d.o)}</small>${conNota(d.id)}</button></div>`).join('')).join('') + invento($('#buscar').value.trim());
 }
 
 /* ---------- La ficha ---------- */
 let F;
-const ELLAS = ['clara-limon', 'clara-casera', 'sangria', 'manzanilla', 'sidra', 'margarita', 'agua-valencia', 'pina-colada'];
-const esUn = (d, x) => tipoDe({ ...x, d: d.id }) === 'chupito' || d.k === 'cubata' || d.k === 'otra' && !d.propia && !ELLAS.includes(d.id);
+const ELLAS = ['clara-limon', 'clara-casera', 'sangria', 'manzanilla', 'sidra'];
+const esUn = (d, x) => tipoDe({ ...x, d: d.id }) === 'chupito' || d.k === 'cubata' && !d.una || d.k === 'otra' && !d.propia && !ELLAS.includes(d.id);
 const fechaLocal = t => { const d = new Date(t - new Date(t).getTimezoneOffset() * 6e4); return d.toISOString().slice(0, 16); };
 function abrirFicha(id, tam) {
   const d = bebida(id), g = FORMATOS[tam] ? { f: tam, cl: FORMATOS[tam].cl } : elegido(d);
-  F = { d, f: g.f, cl: g.cl, m: d.k === 'cubata' ? S.mezcla[id] || d.m : '', n: 1, cuando: 'ahora', t: 0 };
+  F = { d, f: g.f, cl: g.cl, m: d.k === 'cubata' && !d.coctel ? S.mezcla[id] || d.m : '', n: 1, cuando: 'ahora', t: 0 };
   pintarFicha(); $('#ficha').showModal(); $('#ficha').scrollTop = 0;
   const f = $('#ficha .fila'), on = f.querySelector('[aria-pressed=true]'); if (on) f.scrollLeft += on.getBoundingClientRect().right - f.getBoundingClientRect().right + 16; // que se vea el tamaño elegido
 

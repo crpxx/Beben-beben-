@@ -52,7 +52,7 @@ La primera vez, la app te enseña una guía corta con lo esencial y lo que puede
 | --- | --- |
 | **Apuntar lo de siempre** | En La barra, toca la bebida. Con un toque está. |
 | **Cambiar el tamaño** | Toca la medida que sale debajo de la bebida: caña, tercio, jarra… |
-| **Pedir otra cosa** | Toca **Otra cosa** y busca. Hay cervezas, cubatas con su refresco, tintos, soju y más. En **Chupitos** están todos, del tequifresa al orujo, y también los de ron, ginebra, whisky y vodka. Si falta la tuya, puedes crearla. |
+| **Pedir otra cosa** | Toca **Otra cosa** y busca. Hay cervezas, cubatas con su refresco, más de cien cócteles, tintos, soju y más. En **Chupitos** están todos, del tequifresa al orujo, y también los de ron, ginebra, whisky y vodka. Si falta la tuya, puedes crearla. |
 | **Elegir mis favoritas** | Toca **Cambiar**, al lado de «Las de siempre». Caben hasta ocho. |
 | **Apuntar la de anoche** | Toca su medida y elige **Anoche** u **Otro día**. El 1 de enero, «Anoche» se parte en **Antes de las uvas** y **Después de las uvas**. |
 | **Corregir un error** | Toca **Deshacer** nada más apuntar, o bórrala después en **La cuenta → Historial**. |

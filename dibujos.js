@@ -137,4 +137,49 @@ function dibujoOtra(d, f) {
   const chico = f && f.cl <= 10;
   return vaso({ arriba: chico ? 31 : forma[0], abajo: chico ? 35 : forma[1], y: chico ? 98 : y, liq: d.liq, espuma: chico ? '' : espuma, asa: v === 'jarra', dentro: chico ? '' : espuma && d.ad === 'limon' ? rodaja(72, y + 2, 14, '#F2CF2B') : ad });
 }
-const dibuja = (d, f, mezcla) => d.k === 'cerveza' ? dibujoCerveza(d, f) : d.k === 'cubata' ? dibujoCubata(d, f, mezcla) : dibujoOtra(d, f);
+// Cócteles: silueta, dónde empieza el líquido, si lleva pie y dónde se apoya el adorno del borde
+const CRISTAL = {
+  martini: ['M12 42H88L50 92Z', 50, 1, 74, 44], coupe: ['M18 48H82C82 74 66 92 50 92C34 92 18 74 18 48Z', 55, 1, 74, 48],
+  margarita: ['M16 42H84C84 62 66 64 64 72C62 86 57 93 50 93C43 93 38 86 36 72C34 64 16 62 16 42Z', 49, 1, 76, 42],
+  balon: ['M22 34H78C84 66 74 96 50 96C26 96 16 66 22 34Z', 48, 1, 72, 38], flauta: ['M36 18H64C66 60 62 96 50 98C38 96 34 60 36 18Z', 30, 1, 63, 22],
+  huracan: ['M27 28H73C78 54 63 66 66 88C70 110 62 124 50 126C38 124 30 110 34 88C37 66 22 54 27 28Z', 40, 1, 72, 32],
+  bajo: ['M20 86H80L75 151H25Z', 97, 0, 74, 88], largo: ['M27 36H73L69 151H31Z', 48, 0, 70, 40], mini: ['M14 28H86L74 151H26Z', 42, 0, 80, 34],
+  taza: ['M18 76H70V143Q70 151 62 151H26Q18 151 18 143Z', 76, 0, 60, 74], 'taza-cafe': ['M20 74H70L66 132Q65 140 57 140H33Q25 140 24 132Z', 84, 0, 62, 76],
+};
+function dibujoCoctel(d, f) {
+  if (esVasito(f)) return vasito(d.liq);
+  const v = f && f.v === 'mini' ? 'mini' : d.v, [p, y, pie, bx, by] = CRISTAL[v], l = d.liq.split('/'), i = 'q' + (copa.i = (copa.i || 0) + 1), hondo = !['martini', 'coupe', 'margarita', 'flauta', 'taza-cafe', 'taza'].includes(v);
+  const color = l.length > 1 ? `url(#${i}g)` : l[0], fin = pie ? 96 : 151, gajo = (c, r = 12) => rodaja(bx, by, r, c), hoja = (x, z, g, c) => `<path d="M0 0C-9 -8 -7 -20 0 -26C7 -20 9 -8 0 0Z" fill="${c}" transform="translate(${x} ${z}) rotate(${g})"/>`;
+  const bola = (x, z, c) => `<circle cx="${x}" cy="${z}" r="6" fill="${c}"/><circle cx="${x - 2}" cy="${z - 2}" r="1.700" fill="#fff" opacity=".7"/>`, grano = (x, z, g) => `<g transform="translate(${x} ${z}) rotate(${g})"><ellipse rx="5" ry="3.300" fill="#6B3A1E"/><path d="M-4 0Q0 1.500 4 0" stroke="#1C0B05" fill="none"/></g>`;
+  const mora = c => [[0, -5], [-5, 0], [5, 0], [0, 3], [-3, 7], [4, 7]].map(([a, b]) => `<circle cx="${bx - 8 + a}" cy="${by - 3 + b}" r="4" fill="${c}"/>`).join(''), palo = (dentro, z = y + 6) => `<path d="M30 ${z - 18}L68 ${z + 14}" stroke="#A9773A" stroke-width="2"/>${dentro(49, z - 2)}`;
+  // Detrás del vaso, dentro del líquido y por delante
+  const DETRAS = {
+    sombrilla: `<path d="M34 ${y + 26}L22 ${y - 22}" stroke="#A9773A" stroke-width="2"/><path d="M4 ${y - 14}Q18 ${y - 40} 40 ${y - 24}Z" fill="#E5484A"/><path d="M14 ${y - 18}Q19 ${y - 32} 21 ${y - 33}Q27 ${y - 30} 30 ${y - 21}Z" fill="#FBD34D"/>`,
+    apio: `<path d="M38 ${y + 40}L30 ${y - 20}" stroke="#7DB24A" stroke-width="7" stroke-linecap="round"/>` + hoja(30, y - 14, -30, '#4E9A3A') + hoja(30, y - 14, 25, '#63B04A'),
+    canela: v === 'coupe' || v === 'martini' ? '' : `<path d="M36 ${y + 30}L26 ${y - 24}" stroke="#8A4B22" stroke-width="6" stroke-linecap="round"/><path d="M37 ${y + 26}L28 ${y - 22}" stroke="#B9733B" stroke-width="2"/>`,
+    pina: `<g transform="translate(${bx} ${by}) rotate(18)">${hoja(-5, -10, -20, '#3D9A50')}${hoja(5, -10, 20, '#54B066')}<path d="M-13 -12H13L0 16Z" fill="#F7CE3E" stroke="#C98B1E" stroke-width="2"/></g>`,
+  };
+  const capa = c => `<rect y="${y - 1}" width="100" height="${pie && v !== 'huracan' ? 8 : 11}" fill="${c}"/>`;
+  const DENTRO = {
+    espuma: capa('#FFFBEF'), crema: capa(v === 'martini' ? '#C99A66' : '#FFF6E4'), burbujas: [44, 58, 72, 84].map((q, n) => `<circle cx="${45 + n % 3 * 5}" cy="${pie ? q : q + 60}" r="2" fill="#fff" opacity=".85"/>`).join(''),
+    pepino: `<circle cx="42" cy="${y + 28}" r="10" fill="#5E9E45"/><circle cx="42" cy="${y + 28}" r="8" fill="#DDEFC0"/>`,
+  };
+  const DELANTE = {
+    limon: gajo('#F2CF2B'), lima: gajo('#7DB83A'), naranja: gajo('#F48A1E'), pomelo: gajo('#EE6A5A'), menta: hoja(40, y + 4, -28, '#3D9A50') + hoja(44, y + 4, 22, '#54B066') + hoja(42, y + 5, -4, '#2F8344'),
+    cereza: `<path d="M50 ${y - 3}Q52 ${y - 18} 60 ${y - 22}" stroke="#5B2E17" stroke-width="1.500" fill="none"/>` + bola(50, y + 1, '#C8102E'), fresa: `<g transform="translate(${bx - 10} ${by - 8})"><path d="M-10 -4C-10 -13 10 -13 10 -4C10 5 3 13 0 13C-3 13 -10 5 -10 -4Z" fill="#D9263E"/><path d="M-8 -9L0 -5L8 -9L0 -16Z" fill="#3D9A50"/><path d="M-4 0v2M4 0v2M0 5v2" stroke="#FBE9A0" stroke-width="1.600" stroke-linecap="round"/></g>`,
+    aceituna: palo((x, z) => `<ellipse cx="${x}" cy="${z}" rx="9" ry="7" fill="#7E9B3A"/><circle cx="${x + 4}" cy="${z}" r="2.500" fill="#D43A2F"/>`), cebolleta: palo((x, z) => `<circle cx="${x}" cy="${z}" r="7" fill="#FFFDF4" stroke="#D5CDB4"/>`),
+    mora: mora('#4A1846'), frambuesa: mora('#D42A55'), manzana: `<path d="M${bx - 12} ${by + 8}A15 15 0 0 1 ${bx + 12} ${by - 12}Z" fill="#F4F6D2" stroke="#6FAE2E" stroke-width="3"/>`, cafe: grano(43, y + 3, 20) + grano(53, y + 1, -25) + grano(57, y + 6, 50),
+    maracuya: `<ellipse cx="50" cy="${y}" rx="12" ry="7" fill="#6A2A4E"/><ellipse cx="50" cy="${y - 1}" rx="9" ry="5" fill="#F7B92E"/><path d="M46 ${y - 2}h1M50 ${y}h1M54 ${y - 2}h1" stroke="#2A130B" stroke-width="2" stroke-linecap="round"/>`,
+    guindilla: `<path d="M${bx - 14} ${by - 12}Q${bx + 6} ${by - 12} ${bx + 8} ${by + 12}Q${bx - 10} ${by + 6} ${bx - 14} ${by - 12}Z" fill="#3F9E3A"/><path d="M${bx - 13} ${by - 11}l-5 -6" stroke="#2F6B2A" stroke-width="3" stroke-linecap="round"/>`,
+    fuego: '<g transform="translate(-3 12)"><path d="M50 34C60 48 70 54 65 68C62 76 38 76 35 68C31 56 47 52 50 34Z" fill="#4C8FE0"/><path d="M50 48C55 56 60 62 57 67C54 72 46 72 43 67C41 60 48 58 50 48Z" fill="#FBC23A"/></g>',
+    sal: { margarita: 'M16 42H84', martini: 'M12 42H88', coupe: 'M18 48H82', bajo: 'M20 86H80', largo: 'M27 36H73', mini: 'M14 28H86', balon: 'M22 34H78' }[v]?.replace(/^.*$/, q => `<path d="${q}" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="${q}" stroke="#C6D3D8" stroke-width="5" stroke-dasharray="1 5"/>`) || '',
+  };
+  const pon = de => d.ad.map(a => Object.hasOwn(de, a) ? de[a] : '').join('');
+  const cubos = !hondo ? '' : v === 'bajo' ? hielo(32, y + 4, 12) + hielo(53, y + 8, -16) : hielo(33, y + 8, 14) + hielo(50, y + 18, -18) + (v === 'balon' ? '' : hielo(38, y + 36, 28));
+  const asa = v === 'taza' || v === 'taza-cafe' ? `<path d="M${v === 'taza' ? '68 92H80Q86 92 86 99V120Q86 127 80 127H68' : '68 88C88 84 88 122 65 120'}" fill="none" stroke="${v === 'taza' ? '#B5662F' : '#CFDDE1'}" stroke-width="6"/>` : '';
+  const cobre = v === 'taza' ? `<path d="${p}" fill="#CD7F44"/><path d="M18 76H70V83H18Z" fill="#E8A66E"/><path d="M27 90V140" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".4"/>` : '';
+  return svg(suelo(pie ? 22 : 26) + (l.length > 1 ? `<linearGradient id="${i}g" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${y}" y2="${fin}">${l.map((c, n) => `<stop offset="${(.12 + .76 * n / (l.length - 1)).toFixed(2)}" stop-color="${c}"/>`).join('')}</linearGradient>` : '') +
+    pon(DETRAS) + asa + (pie ? `<path d="M48 90H52V148H48Z" fill="#CFDDE1"/><rect x="30" y="147" width="40" height="5" rx="2.500" fill="#CFDDE1"/>` : v === 'taza-cafe' ? '<ellipse cx="46" cy="147" rx="34" ry="5" fill="#DDE7EA"/><path d="M34 138H58V146H34Z" fill="#CFDDE1"/>' : '') +
+    (cobre || `<clipPath id="${i}"><path d="${p}"/></clipPath><path d="${p}" fill="#EAF3F5" stroke="#CFDDE1" stroke-width="2"/><g clip-path="url(#${i})"><rect y="${y}" width="100" height="${151 - y - (pie ? 0 : 4)}" fill="${color}"/>${cubos}${pon(DENTRO)}</g><path d="${p}" fill="none" stroke="#fff" stroke-width="1.500" opacity=".5"/>`) + pon(DELANTE));
+}
+const dibuja = (d, f, mezcla) => d.coctel ? dibujoCoctel(d, f) : d.k === 'cerveza' ? dibujoCerveza(d, f) : d.k === 'cubata' ? dibujoCubata(d, f, mezcla) : dibujoOtra(d, f);
