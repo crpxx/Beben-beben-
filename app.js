@@ -11,7 +11,7 @@ const pl = (n, uno, varios) => `${num(n)} ${n === 1 ? uno : varios}`;
 // Los objetos con claves que vienen de fuera no heredan nada: una bebida llamada «constructor» no debe encontrar nada raro
 const vacio = o => Object.assign(Object.create(null), o);
 const NUEVO = () => ({ v: 1, tragos: [], agua: [], siempre: [...DE_SIEMPRE], formato: vacio(), mezcla: vacio(), propias: [], tope: 0, desde: Date.now(), copia: 0, donde: null, paso: 0, vistas: {}, mesa: [], notas: vacio(), limpios: [] });
-const MAX = 8, TIPOS = ['cerveza', 'cubata', 'otra', 'chupito'];
+const MAX = 100, TIPOS = ['cerveza', 'cubata', 'otra', 'chupito'];
 // guardado: lo que hay escrito en el móvil. bueno: el último estado sano, para volver a él si no se puede escribir
 let guardado = null, bueno = '', danado = false;
 function leer() { try { return localStorage.getItem(CLAVE); } catch { return null; } }
@@ -190,7 +190,7 @@ function pintarBarra() {
   $('#siempre').innerHTML = S.siempre.map(id => {
     const d = bebida(id), g = elegido(d), f = { ...(FORMATOS[g.f] || { n: 'A medida', v: 'pinta' }), cl: g.cl };
     return `<div class="trago"><button class="pon" data-pon="${esc(id)}" aria-label="Apuntar ${esc(d.n)}, ${num(g.cl)} centilitros">${dibuja(d, f, S.mezcla[id])}<b>${esc(d.n.replace(/ \(.*/, m => m === ' (verde)' || m === ' (roja)' ? m : ''))}</b></button><button class="cl" data-ficha="${esc(id)}" aria-label="Cambiar tamaño de ${esc(d.n)}">${esc(f.n)} ${num(g.cl)} cl</button></div>`;
-  }).join('') + `<button class="otra" id="abrir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="7"/><path d="M16 16L21.500 21.500"/></svg>Otra cosa</button>`;
+  }).join('') + `<button class="otra${S.siempre.length > 8 ? ' ancha' : ''}" id="abrir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="7"/><path d="M16 16L21.500 21.500"/></svg>Otra cosa</button>`;
 }
 
 /* ---------- La carta ---------- */
@@ -204,9 +204,11 @@ function abrirCarta(eleccion) {
   $('#carta-titulo').textContent = E ? 'Elige las tuyas' : '¿Qué va a ser?'; $('#eleccion').hidden = !E;
   pintarCarta(); $('#carta').showModal(); $('#lista').scrollTop = 0; $('#buscar').blur();
 }
+// Guiños a quien ha echado una mano en cada sección, como el de Jsanch en El draft (juegos.js)
+const COLABOS = { Chupitos: 'Colaboración de Sali. Si pica, las quejas a su mesa.', 'Cócteles': 'Colaboración de Leyre. La sombrillita es cosa suya.' };
 const ORDEN_CORTO = { chupito: 0, otra: 1, cubata: 2 };
 function pintarCarta() {
-  if (E) { const b = $('#eleccion button'); b.textContent = E.length ? `Listo, ${E.length} de ${MAX}` : 'Toca las que más bebes'; b.disabled = !E.length; }
+  if (E) { const b = $('#eleccion button'); b.textContent = E.length ? `Listo, ${pl(E.length, 'elegida', 'elegidas')}` : 'Toca las que más bebes'; b.disabled = !E.length; }
   $('#filtros').innerHTML = FILTROS.map(([k, n]) => `<button class="ficha-op" data-filtro="${k}" aria-pressed="${filtro === k}">${n}</button>`).join('');
   const q = llano($('#buscar').value.trim()), pal = q.split(/\s+/).filter((p, i, l) => l.length === 1 || p !== 'de');
   const corto = !E && (filtro === 'chupito' || pal.some(p => /^chupitos?$/.test(p))); // se piden en chupito: cada una se abre ya con ese tamaño
@@ -217,7 +219,7 @@ function pintarCarta() {
   if (E && !q && filtro === 'todo') g['Para empezar'] = [...new Set([...S.siempre, ...ranking(S.tragos).slice(0, 6).map(x => x.d.id), ...DE_SIEMPRE, 'cruzcampo', 'estrella-damm', 'clara-limon', 'heineken', 'barcelo', 'beefeater', 'vermut-rojo'])].map(bebida);
   for (const d of r) (g[d.propia ? 'De tu cosecha' : d.coctel && !corto ? d.sin ? 'Cócteles sin alcohol' : 'Cócteles' : d.k === 'cubata' ? d.o : d.k === 'chupito' || corto ? 'Chupitos' : d.k === 'otra' ? 'Tintos y más' : ESPANA.test(d.o) || /^otra-|Mercadona|Lidl/.test(d.id + d.o) ? 'Cervezas de aquí' : 'Cervezas de fuera'] ||= []).push(d);
   const invento = q => `<div class="nada"><p>${r.length ? '¿No está la tuya?' : 'Esa no la tenemos. Ni en el almacén.'}</p>${q ? `<p>Apunta «${esc(q)}» como:</p><div class="fila">${[['cerveza', 'Cerveza'], ['cubata', 'Cubata'], ['chupito', 'Chupito'], ['otra', 'Otra cosa']].map(([k, n]) => `<button class="ficha-op" data-crear="${k}">${n}</button>`).join('')}</div>` : '<p>Escribe su nombre arriba y la creas en un segundo.</p>'}</div>`;
-  $('#lista').innerHTML = Object.entries(g).map(([n, ds]) => `<h3>${esc(n)}</h3>` + ds.map(d => `<div class="trago ${E?.includes(d.id) ? 'si' : ''}"><button class="pon" ${E ? `data-elige="${esc(d.id)}" aria-pressed="${E.includes(d.id)}"` : `data-ficha="${esc(d.id)}"${corto ? ` data-tam="${deChupito(d)}"` : ''}`}>${dibuja(d, corto ? FORMATOS[deChupito(d)] : undefined)}<b>${esc(d.n)}</b><small>${esc(d.o)}</small>${conNota(d.id)}</button></div>`).join('')).join('') + invento($('#buscar').value.trim());
+  $('#lista').innerHTML = Object.entries(g).map(([n, ds]) => `<h3>${esc(n)}${COLABOS[n] ? `<small>${COLABOS[n]}</small>` : ''}</h3>` + ds.map(d => `<div class="trago ${E?.includes(d.id) ? 'si' : ''}"><button class="pon" ${E ? `data-elige="${esc(d.id)}" aria-pressed="${E.includes(d.id)}"` : `data-ficha="${esc(d.id)}"${corto ? ` data-tam="${deChupito(d)}"` : ''}`}>${dibuja(d, corto ? FORMATOS[deChupito(d)] : undefined)}<b>${esc(d.n)}</b><small>${esc(d.o)}</small>${conNota(d.id)}</button></div>`).join('')).join('') + invento($('#buscar').value.trim());
 }
 
 /* ---------- La ficha ---------- */
@@ -259,7 +261,7 @@ $('#ficha').addEventListener('click', e => {
   else if (x.n) F.n = Math.min(12, Math.max(1, F.n + +x.n));
   else if ('fijar' in x) {
     const i = S.siempre.indexOf(F.d.id);
-    if (i >= 0) S.siempre.splice(i, 1); else if (S.siempre.length >= MAX) { b.textContent = 'Ya hay 8. Quita alguna antes.'; return; } else S.siempre.push(F.d.id);
+    if (i >= 0) S.siempre.splice(i, 1); else if (S.siempre.length >= MAX) { b.textContent = `Ya hay ${MAX}. Quita alguna antes.`; return; } else S.siempre.push(F.d.id);
     guardar(); pintarBarra();
   }
   else if ('olvidar' in x) {

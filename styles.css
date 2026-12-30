@@ -53,6 +53,8 @@ h2{font:800 26px/1 Sofia,sans-serif}
 .trago .cl::after{content:"";display:inline-block;margin:0 0 2px 5px;border:4px solid transparent;border-top-color:currentColor;border-bottom:0}
 .otra{background:var(--rojo);color:var(--sobre,#fff);border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:130px;font:800 21px/1 Sofia,sans-serif}
 .otra svg{width:38px;height:38px}
+/* Con muchas de siempre, el buscador se queda a mano abajo sin tener que bajar */
+.otra.ancha{grid-column:1/-1;flex-direction:row;min-height:56px;position:sticky;bottom:10px;z-index:1;box-shadow:0 0 0 10px var(--papel)}.otra.ancha svg{width:26px;height:26px}
 nav{display:flex;background:var(--papel);border-top:1.500px solid var(--raya);padding-bottom:max(env(safe-area-inset-bottom) - 10px,0px)}
 nav button{flex:1 1 auto;white-space:nowrap;min-height:52px;font:700 clamp(15px,4.5vw,18px)/1 Sofia,sans-serif;color:var(--suave);position:relative}
 nav button[aria-current]{color:var(--rojo)}
@@ -80,6 +82,7 @@ input::placeholder{color:var(--suave);opacity:1}
 .ficha-op[aria-pressed=true]{background:var(--rojo);color:var(--sobre,#fff)}
 .lista{overflow-y:auto;align-content:start;flex:1;padding-bottom:calc(env(safe-area-inset-bottom) + 20px);overscroll-behavior:contain}
 .lista h3{grid-column:1/-1;font:800 19px/1 Sofia,sans-serif;padding:8px 2px 0}
+.lista h3 small{display:block;width:fit-content;font:400 16px/1.25 Oleo,cursive;color:var(--rojo);transform:rotate(-1deg);margin:8px 0 2px}
 .lista .nada{grid-column:1/-1;text-align:center;padding:24px 10px;display:grid;gap:14px;justify-items:center}
 .boton{background:var(--rojo);color:var(--sobre,#fff);font:800 21px/1 Sofia,sans-serif;min-height:56px;border-radius:18px;padding:0 24px;width:100%}
 .boton.flojo{background:var(--plato);color:var(--tinta)}
