@@ -15,6 +15,8 @@ function lista(que, q) {
   } else if (que === 'pedir' && !yo) nueva();
   if (que === 'copia') { if (gente.some(p => p !== yo && p.pin && p.nombre === q.nombre)) return mal('nombre'); Object.assign(yo, { nombre: q.nombre, pin: q.pin }); }
   if (que === 'sin_copia') Object.assign(yo, { pin: '', nube: null });
+  if (que === 'compartir') { if (!yo || q.si && yo.estado !== 'dentro') return mal('permiso'); yo.comparte = q.si; if (!q.si) yo.marcas = null; }
+  if (que === 'amigos') { if (yo?.estado !== 'dentro') return mal('permiso'); if (!yo.comparte) return mal('apagado'); yo.marcas = q.marcas; return { json: gente.filter(x => x.comparte && x.estado === 'dentro').map(x => ({ id: x.id, nombre: x.nombre, yo: x === yo, anios: x.marcas || {} })) }; }
   if (que === 'pin') { if (!yo) return mal('permiso'); Object.assign(yo, { pin: q.pin, temporal: false, llave: q.secreto, mas: [] }); }
   if (que === 'pin_nuevo') { Object.assign(gente.find(p => p.id === q.quien), { pin: '482913', temporal: true, fallos: 0 }); return { json: { pin: '482913' } }; }
   if (['traer', 'guardar', 'versiones'].includes(que)) {
@@ -30,7 +32,7 @@ function lista(que, q) {
     return { json: gente.map(({ llave, mas, pin, nube, ...x }) => ({ ...x, copia: !!pin, yo: llave === q.secreto })) };
   }
   const p = gente.find(x => x.llave === q.secreto || x.mas?.includes(q.secreto)); if (!p) return { json: { estado: 'nada' } };
-  return { json: { estado: p.estado, id: p.id, ...(p.id !== 'yo' && { nombre: p.nombre, copia: !!p.pin, pin: !!p.pin && !p.temporal }), ...(p.jefe && { jefe: true, esperan: gente.filter(x => x.estado === 'espera').map(x => x.nombre) }) } };
+  return { json: { estado: p.estado, id: p.id, comparte: !!p.comparte, ...(p.id !== 'yo' && { nombre: p.nombre, copia: !!p.pin, pin: !!p.pin && !p.temporal }), ...(p.jefe && { jefe: true, esperan: gente.filter(x => x.estado === 'espera').map(x => x.nombre) }) } };
 }
 let bien = 0; const mal = [];
 const ok = (n, c, extra) => { if (c) bien++; else { mal.push(n); console.log('  FALLA', n, extra === undefined ? '' : JSON.stringify(extra).slice(0, 700)); } };
@@ -445,6 +447,30 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     await p.click('[data-pon=mahou-verde]'); ok('salpica', await p.locator('.bum i').count() === 12); ok('emoji en el aviso', /^\p{Extended_Pictographic}/u.test(await p.aviso()));
     await p.clock.setFixedTime(new Date('2027-03-20T00:05')); await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); igual('cambia sola sin cerrar la app', await cual(), 'primavera');
     igual('un emoji por pestaña', await p.locator('nav button[data-e]').count(), 5); igual('un solo decorado', await p.locator('#decor').count(), 1); igual('sin errores', p.err, []);
+  });
+  await caso('Amigos', async () => {
+    const num = (n, mas = {}) => ({ n, cl: n * 33, cerveza: n, cubata: 0, otra: 0, distintas: 1, secos: 9, racha: 3, medallas: 2, ...mas });
+    gente.push({ id: 'ana', llave: 'b'.repeat(64), nombre: '<b>Ana</b>', estado: 'dentro', comparte: true, marcas: { 2027: num(40), 2026: num(7) } }, { id: 'luis', llave: 'c'.repeat(64), nombre: 'Luis', estado: 'dentro', comparte: true, marcas: { 2027: num(2, { distintas: 9 }) } },
+      { id: 'eva', llave: 'd'.repeat(64), nombre: 'Eva', estado: 'dentro' }, { id: 'fue', llave: 'e'.repeat(64), nombre: 'Fuera', estado: 'fuera', comparte: true, marcas: { 2027: num(99) } });
+    const p = await abrir({ datos: base(ANIO), ahora: J }), yo = () => gente.find(g => g.id === 'yo'), filas = () => p.locator('.puesto').allInnerTexts().then(l => l.map(x => x.replace(/\s*\n\s*/g, ' ')));
+    await p.click('[data-pon=mahou-verde]'); await p.clock.runFor(6000); ok('sin encenderlo no sale nada', !p.lista.some(x => /marcas/.test(x)) && !yo().marcas);
+    await p.deshacer().catch(() => {}); await p.evaluate(() => { S.tragos = S.tragos.slice(0, 6); guardar(); });
+    await p.ir('cuenta'); await p.click('[data-hoja=amigos]'); ok('explica qué se ve', /Nunca las marcas, las horas, los sitios ni las fotos/.test(await p.tx('#cuenta')) && !/Ana/.test(await p.tx('#cuenta')));
+    cortado = true; await p.click('[data-comparte=si]'); await p.waitForFunction(() => /No me contestan/.test(document.querySelector('#nota-amigos').textContent)); ok('sin red sigue apagado', !yo().comparte && !(await acceso(p)).comparte); cortado = false;
+    await p.click('[data-comparte=si]'); await p.waitForSelector('.puesto'); igual('por total, sin quien no comparte ni quien está fuera', await filas(), ['1 <b>Ana</b> 40', '2 Prueba (tú) 5', '3 Luis 2']);
+    igual('solo salen cifras', [...new Set(Object.values(yo().marcas).flatMap(Object.keys))].sort(), ['cerveza', 'cl', 'cubata', 'distintas', 'medallas', 'n', 'otra', 'racha', 'secos']); ok('y todas son números', Object.values(yo().marcas).flatMap(Object.values).every(Number.isInteger)); ok('ni bebidas ni sitios', !p.lista.some(x => /mahou|Bar Uno|garrafon/.test(x)));
+    await p.click('[data-orden=distintas]'); igual('por variedad', (await filas())[0], '1 Luis 9'); await p.click('[data-orden=secos]'); ok('los empates comparten puesto', (await filas()).filter(x => / 9$/.test(x)).map(x => x[0]).every((x, i, l) => x === l[0]));
+    await p.click('[data-amigo=ana]'); ok('perfil comparado', /13,2/.test(await p.tx('.litros')) && /Total\s*40\s*5/.test(await p.tx('.cara')), await p.tx('#cuenta')); await p.click('[data-anio="-1"]'); ok('perfil de otro año', /Total\s*7\s*1/.test(await p.tx('.cara')));
+    await p.click('.atras'); ok('vuelve a la lista', await p.locator('.puesto').count() === 3); await p.click('.atras'); ok('y a La cuenta', await p.isVisible('[data-hoja=numeros]'));
+    await p.ir('barra'); await p.click('[data-pon=mahou-verde]'); await p.clock.runFor(6000); await p.waitForTimeout(100); igual('al apuntar se pone al día solo', yo().marcas[2027].n, 6);
+    const antes = p.lista.filter(x => /marcas/.test(x)).length; await p.evaluate(() => revisar()); await p.waitForTimeout(300); igual('sin cambios no repite el envío', p.lista.filter(x => /marcas/.test(x)).length, antes); ok('al volver sigue encendido', (await acceso(p)).comparte);
+    await p.ir('cuenta'); await p.click('[data-hoja=amigos]'); await p.waitForSelector('.puesto'); await p.click('[data-comparte=no]'); await p.waitForSelector('[data-comparte=si]'); ok('al dejarlo se borra', !yo().marcas && !yo().comparte);
+    yo().comparte = true; await p.reload(); await p.waitForTimeout(300); yo().comparte = false; await p.ir('cuenta'); await p.click('[data-hoja=amigos]'); await p.waitForSelector('[data-comparte=si]'); ok('apagado desde otro móvil', !(await acceso(p)).comparte);
+  });
+  await caso('Amigos con la copia en la nube', async () => {
+    gente.push({ id: 'yo2', llave: 'f'.repeat(64), nombre: 'Marta', estado: 'dentro', pin: '604812', comparte: true, marcas: { 2027: { n: 5 } }, nube: { rev: 3, viejas: [], datos: base(ANIO) } });
+    const p = await abrir({ pase: false, ahora: J }); await recupera(p, 'Marta'); await p.waitForFunction(() => document.querySelector('#total').textContent === '5'); await p.clock.runFor(6000); await p.waitForTimeout(200);
+    const envios = p.lista.filter(x => /"marcas"/.test(x)).map(x => JSON.parse(x).marcas[2027].n); ok('un móvil recién recuperado no publica ceros', envios.length > 0 && envios.every(n => n === 5), envios);
   });
   await caso('Nota y foto', async () => {
     const foto = { name: 'foto.png', mimeType: 'image/png', buffer: fs.readFileSync(path.join(raiz, 'docs/apuntar.png')) }, os = require('os');

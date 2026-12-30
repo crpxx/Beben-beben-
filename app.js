@@ -266,7 +266,7 @@ $('#ficha').addEventListener('click', e => {
 });
 
 /* ---------- La cuenta ---------- */
-// hoja: '' es la portada de La cuenta; 'historial', 'fotos' y 'numeros', sus páginas. meses: los desplegados en el historial (null = el último)
+// hoja: '' es la portada de La cuenta; 'historial', 'fotos', 'numeros', 'amigos' y 'perfil' (de un amigo), sus páginas. meses: los desplegados en el historial (null = el último)
 let anioVisto = anioDe(Date.now()), hoja = '', abiertos = null;
 function secos(a) {
   // Días del año ya acabados (desde que se usa la app) y días con alcohol. Hoy solo cuenta si ya se ha bebido: seco no es hasta que acabe
@@ -297,13 +297,15 @@ const flechas = () => {
   return `<div class="anios"><button data-anio="-1" ${a <= min ? 'disabled' : ''} aria-label="Año anterior">‹</button>${a}<button data-anio="1" ${a >= act ? 'disabled' : ''} aria-label="Año siguiente">›</button></div>`;
 };
 const cabCuenta = titulo => {
-  return `<div class="cab">${hoja ? '<button class="atras" data-hoja="" aria-label="Volver a La cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button>' : ''}<h2>${titulo}</h2>${flechas()}</div>`;
+  return `<div class="cab">${hoja ? `<button class="atras" data-hoja="${hoja === 'perfil' ? 'amigos' : ''}" aria-label="Volver a ${hoja === 'perfil' ? 'Amigos' : 'La cuenta'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button>` : ''}<h2>${titulo}</h2>${flechas()}</div>`;
 };
 const opcion = (dato, texto, valor = '') => `<button class="opcion" ${dato}><b>${texto}</b><span>${valor}</span></button>`;
 function pintarCuenta() {
   if (hoja === 'historial') return pintarHistorial();
   if (hoja === 'fotos') return pintarFotos();
   if (hoja === 'numeros') return pintarNumeros();
+  if (hoja === 'amigos') return pintarAmigos();
+  if (hoja === 'perfil') return pintarPerfil();
   const a = anioVisto, t = delAnio(a), litros = t.reduce((s, x) => s + x.cl, 0) / 100, k = q => t.filter(x => bebida(x.d).k === q).length;
   const ios = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone && !PREVIA ? '<div class="instala"><b>Ponla en la pantalla de inicio</b>En Safari, Compartir y «Añadir a pantalla de inicio». El icono lleva su propia cuenta.</div>' : '';
   const cifra = (n, uno, varios) => `<div><b>${num(n)}</b><span>${n === 1 ? uno : varios}</span></div>`;
@@ -311,7 +313,7 @@ function pintarCuenta() {
   $('#cuenta').innerHTML = cabCuenta('La cuenta') + ios + (t.length ? `<div class="litros cifras"><div><strong>${num(litros, litros < 100 ? 1 : 0)}</strong><span>litros</span></div>${cifra(k('cerveza'), 'cerveza', 'cervezas')}${cifra(k('cubata'), 'cubata', 'cubatas')}${cifra(k('otra'), 'tintos y más', 'tintos y más')}</div>
   ${graficos(a, t)}
   <button class="cartel" data-penultima ${falta > 0 ? 'disabled' : ''}><b>La penúltima</b><span>${falta > 0 ? `Apunta ${falta} más` : `Tu ${a}`}</span></button>` : `<div class="vacio">${dibuja(bebida('mahou-roja'), FORMATOS.cana)}<h2>Aquí no debes nada</h2></div>`)
-  + `<div class="opciones">${t.length ? opcion('data-hoja="historial"', 'Historial', num(t.length)) + (fotosDe(a).length ? opcion('data-hoja="fotos"', 'Fotos', num(fotosDe(a).length)) : '') + opcion('data-hoja="numeros"', 'Estadísticas') + opcion('data-compartir', 'Compartir imagen') + opcion('data-csv', 'Exportar a Excel') : ''}${mandoYo() ? opcion('data-gente', 'Quién entra', enPuerta()) : ''}${opcion('data-ajustes', 'Ajustes y copia de seguridad', avisoCopia())}</div>`;
+  + `<div class="opciones">${t.length ? opcion('data-hoja="historial"', 'Historial', num(t.length)) + (fotosDe(a).length ? opcion('data-hoja="fotos"', 'Fotos', num(fotosDe(a).length)) : '') + opcion('data-hoja="numeros"', 'Estadísticas') + opcion('data-compartir', 'Compartir imagen') + opcion('data-csv', 'Exportar a Excel') : ''}${PREVIA ? '' : opcion('data-hoja="amigos"', 'Amigos')}${mandoYo() ? opcion('data-gente', 'Quién entra', enPuerta()) : ''}${opcion('data-ajustes', 'Ajustes y copia de seguridad', avisoCopia())}</div>`;
 }
 const nada = () => `<p class="nada">Nada apuntado en ${anioVisto}.</p>`;
 function pintarHistorial() {

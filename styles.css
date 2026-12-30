@@ -312,6 +312,9 @@ summary{display:flex;align-items:center;gap:10px;min-height:56px;list-style:none
 .clavepin{font-variant-numeric:tabular-nums;letter-spacing:.12em}.clavepin::placeholder{letter-spacing:0}#nota-pin{min-height:1.4em;margin-top:12px;text-align:center;font-weight:600}
 #nota .opcion{font-weight:400}#nota-gente strong{font:800 22px/1 Sofia,sans-serif;letter-spacing:.06em}
 .otro{display:block;margin:8px auto 0}#nota-gente:not(:empty){margin-bottom:14px}
+.puesto i{width:34px;height:34px;border-radius:50%;background:var(--plato);display:grid;place-items:center;font:800 18px/1 Sofia,sans-serif}.puesto span{font:800 24px/1 Sofia,sans-serif;color:inherit}.puesto b{overflow-wrap:anywhere}.puesto.yo b{color:var(--rojo)}
+.cara{width:100%;border-collapse:collapse;margin-top:14px}.cara tr{border-bottom:1.500px solid var(--raya)}.cara tbody tr:last-child{border:0}.cara th{text-align:left;font-weight:600;padding:14px 0}.cara td,.cara thead th{text-align:right;padding-left:14px;min-width:64px}.cara thead th{font-size:14px;color:var(--suave);overflow-wrap:anywhere}.cara td{font:800 24px/1 Sofia,sans-serif}
+#nota-amigos{margin-top:12px;font-weight:600}
 
 /* Nota y foto */
 #aviso span{flex:1}#a-foto{width:48px;padding:0!important;display:grid;place-items:center}#a-foto svg{width:26px}#a-foto+button{padding-left:4px!important}
