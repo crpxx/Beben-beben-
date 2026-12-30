@@ -15,9 +15,10 @@ function lista(que, q) {
   } else if (que === 'pedir' && !yo) nueva();
   if (que === 'copia') { if (gente.some(p => p !== yo && p.pin && p.nombre === q.nombre)) return mal('nombre'); Object.assign(yo, { nombre: q.nombre, pin: q.pin }); }
   if (que === 'sin_copia') Object.assign(yo, { pin: '', nube: null });
-  if (que === 'compartir') { if (!yo || q.si && yo.estado !== 'dentro') return mal('permiso'); yo.comparte = q.si; yo.ratos &&= q.si; if (!q.si) yo.marcas = yo.periodos = null; }
+  if (que === 'compartir') { if (!yo || q.si && yo.estado !== 'dentro') return mal('permiso'); yo.comparte = q.si; yo.ratos &&= q.si; if (!q.si) yo.marcas = yo.periodos = yo.cara = null; }
   if (que === 'entrar_competicion') { if (yo?.estado !== 'dentro') return mal('permiso'); yo.comparte = yo.ratos = true; }
   if (que === 'competir') { if (!yo?.ratos) return mal('apagado'); Object.assign(yo, { marcas: q.marcas, periodos: q.periodos }); return { json: gente.filter(x => x.comparte && x.estado === 'dentro').map(x => ({ id: x.id, nombre: x.nombre, yo: x === yo, anios: x.marcas || {}, ratos: x.periodos || {} })) }; }
+  if (que === 'caras') { if (!yo?.ratos) return mal('apagado'); if (q.cara != null) { if (!/^[0-9a-z]{6}$/.test(q.cara)) return mal('datos'); yo.cara = q.cara; } return { json: Object.fromEntries(gente.filter(x => x.comparte && x.estado === 'dentro' && x.cara).map(x => [x.id, x.cara])) }; }
   if (que === 'amigos') { if (yo?.estado !== 'dentro') return mal('permiso'); if (!yo.comparte) return mal('apagado'); yo.marcas = q.marcas; return { json: gente.filter(x => x.comparte && x.estado === 'dentro').map(x => ({ id: x.id, nombre: x.nombre, yo: x === yo, anios: x.marcas || {} })) }; }
   if (que === 'avisos') {
     if (q.que === 'quitar') { if (yo) yo.movil = null; return { json: { si: false } }; } if (!yo?.jefe) return mal('permiso');
@@ -380,6 +381,10 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     let p = await abrir({ datos: base(ANIO, { tope: 1 }), ahora: '2027-12-20T12:00' }); ok('se anuncia', await p.isVisible('#estreno')); await p.click('#estreno'); const vistas = [];
     for (let i = 0; i < 14; i++) { const id = await p.getAttribute('#penultima', 'data-p'); if (vistas.at(-1) !== id) vistas.push(id); if (id === 'final') break; await p.waitForTimeout(30); await p.mouse.click(300, 400); }
     igual('pantallas', vistas, ['portada', 'total', 'torre', 'amor', 'podio', 'mes', 'hora', 'sitio', 'seco', 'alma', 'dinero', 'final']);
+    // Una regla suelta de otra pantalla descolocó los rótulos una vez: se miden de verdad
+    igual('rótulos descolocados', await p.evaluate(() => W.ps.flatMap((x, i) => { pantalla(i); return $$('.escena .grande').filter(g => { const m = getComputedStyle(g); return m.position !== 'absolute' && (m.marginTop !== '0px' || m.marginBottom !== '0px' || m.marginLeft !== '0px'); }).map(() => x.id); })), []);
+    ok('el rótulo y la cifra no se pisan', await p.evaluate(() => { pantalla(1); return $('.escena .grande').getBoundingClientRect().bottom <= $('.escena .gigante').getBoundingClientRect().top; }));
+    ok('tocar al final no repinta', await p.evaluate(() => { pantalla(W.ps.length - 1); const s = $('.escena section'); $('.lamina').dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 300 })); return s === $('.escena section'); }));
     await p.waitForSelector('[data-envia]:enabled'); const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-envia]')]); ok('imagen', fs.statSync(await d.path()).size > 5e4); await p.mouse.click(30, 400); igual('atrás', await p.getAttribute('#penultima', 'data-p'), 'dinero'); await p.click('#penultima .cerrar'); await p.waitForTimeout(100); ok('no se vuelve a anunciar', !(await p.isVisible('#estreno'))); igual('nada sale a internet', p.fuera, []);
     p = await abrir({ datos: base(ANIO.slice(1, 3)), ahora: J }); await p.ir('cuenta'); ok('con 2 está apagada', await p.isDisabled('[data-penultima]'));
   });
@@ -521,6 +526,23 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     yo().comparte = true; await p.reload(); await p.waitForTimeout(400); ok('quien ya compartía sigue igual', yo().marcas && !yo().periodos); await p.ir('amigos'); ok('y se le explica lo nuevo', /Hasta ahora compartías/.test(await p.tx('#amigos'))); await p.click('[data-comparte=si]'); await p.waitForSelector('.podio'); ok('entra cuando quiere', !!yo().periodos);
     Object.assign(yo(), { comparte: false, ratos: false }); await p.ir('barra'); await p.ir('amigos'); await p.waitForSelector('[data-comparte=si]'); ok('apagado desde otro móvil', !(await acceso(p)).comparte);
   });
+  await caso('Tu personaje', async () => {
+    const R = n => ({ n, cerveza: n, cubata: 0, otra: 0, chupito: 0 }), S1 = 's2027-07-12', otro = (id, mas) => gente.push({ id, llave: id.repeat(64).slice(0, 64), nombre: id, estado: 'dentro', comparte: true, ratos: true, marcas: {}, periodos: { [S1]: R(9) }, ...mas });
+    otro('a1', { cara: '4a2347' }); otro('b2', { cara: '"><img src=x onerror=alert(1)>' }); otro('c3', { cara: 'zzzzzz' }); otro('d4', { periodos: { [S1]: R(3) } });
+    const p = await abrir({ datos: base(ANIO), ahora: J }), yo = () => gente.find(g => g.id === 'yo'), mio = () => p.evaluate(() => caraDe(amigos.find(q => q.yo)).join());
+    igual('sin tocar nada, el de siempre', await p.evaluate(() => ['Marta', 'Nacho', 'Lucía', 'Ana'].map(n => { const h = numeroDe(n), e = (h >>> 7) % 5; return caraDe({ nombre: n }).join() === [h % 3, (h >>> 3) % 7, ...[1, 2, 3, 4].map(i => +(e === i))].join(); })), [true, true, true, true]);
+    await p.ir('amigos'); await p.click('[data-comparte=si]'); await p.waitForSelector('.podio'); ok('se avisa antes de entrar y no se manda sin tocarlo', !yo().cara);
+    igual('se ve el de los demás, y lo raro no entra', await p.evaluate(() => ['a1', 'b2', 'c3'].map(i => caraDe(amigos.find(q => q.id === i)).join())), ['4,10,2,3,4,7', await p.evaluate(() => caraDeNombre('b2').join()), '0,0,0,0,0,0']); igual('nada se ejecuta', await p.locator('#amigos img').count(), 0);
+    ok('yo destaco, y solo yo, aunque vaya el último', await p.locator('.soy').count() === 1 && /tú/i.test(await p.tx('.banqueta.soy')));
+    await p.click('.cab [data-espejo]'); igual('seis apartados', await p.locator('[data-parte]').count(), 6);
+    for (const [a, b] of [[0, 6], [1, 8], [2, 2], [3, 1], [4, 3], [5, 4]]) { await p.click(`[data-parte="${a}"]`); await p.click(`[data-pieza="${b}"]`); igual('elegida ' + a, await p.getAttribute(`[data-pieza="${b}"]`, 'aria-pressed'), 'true'); }
+    await p.click('#espejo .cerrar'); ok('cerrar no guarda', !yo().cara && !(await acceso(p)).cara);
+    await p.click('.banqueta.soy'); await p.click('.voy [data-espejo]'); for (const [a, b] of [[0, 6], [1, 8], [2, 2]]) { await p.click(`[data-parte="${a}"]`); await p.click(`[data-pieza="${b}"]`); } cortado = true; await p.click('[data-guarda]'); await p.waitForFunction(() => /No me contestan/.test(document.querySelector('#nota-amigos').textContent)); ok('sin red se ve igual', /^6,8,2/.test(await mio()) && !yo().cara); cortado = false;
+    await p.ir('barra'); await p.ir('amigos'); await hasta(() => /^682/.test(yo().cara), 'y se manda cuando vuelve'); const c = yo().cara;
+    await p.waitForFunction(() => P.caraSinMandar === false); yo().cara = '111111'; await p.ir('barra'); await p.ir('amigos'); await p.waitForFunction(() => P.cara === '111111'); igual('cambiado desde otro móvil', await mio(), '1,1,1,1,1,1'); ok('no lo pisa', yo().cara === '111111' && c);
+    await p.click('[data-comparte=no]'); await p.waitForSelector('[data-comparte=si]'); ok('al salir se borra', !yo().cara); await p.click('[data-comparte=si]'); await hasta(() => yo().cara === '111111', 'al volver, el mismo');
+    const mal = await p.evaluate(() => { const l = []; PIEZAS.forEach(([, x], i) => x.forEach((_, j) => { for (const g of ['bien', 'gana', 'duerme']) { const c = [0, 0, 0, 0, 0, 0]; c[i] = j; const s = personaje({ nombre: 'Z', cara: escribirCara(c) }, g); if (/undefined|NaN/.test(s) || new DOMParser().parseFromString(s.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'), 'image/svg+xml').querySelector('parsererror')) l.push([i, j, g]); } })); return l; }); igual('todas las piezas se dibujan', mal, []);
+  });
   await caso('Semanas y meses', async () => {
     const p = await abrir({ datos: base([T('a', 'mahou-verde', '2027-06-30T23:00'), T('b', 'mahou-verde', '2027-07-01T03:00'), T('c', 'mahou-sin', '2027-07-11T20:00'), T('d', 'mahou-verde', '2027-07-12T04:00'), T('e', 'mahou-verde', '2027-07-12T20:00')]), ahora: J });
     igual('la noche acaba a las seis y las 0,0 cuentan', await p.evaluate(() => [['s', 0], ['s', 1], ['m', 0], ['m', 1], ['a', 0]].map(x => rato(periodo(...x)).n)), [1, 2, 3, 2, 5]);
@@ -573,9 +595,9 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     let p = await abrir({ pase: false, prep: sinVer() }); await p.click('[data-tipicas]'); await p.click('[data-si]'); await p.waitForSelector('#guia[open]'); ok('sale sola al nuevo', true);
     await p.waitForFunction(() => /permiso/.test(document.querySelector('#nota-guia')?.textContent)); ok('sin permiso, lo cuenta', true);
     igual('todos los apartados del menú', await p.$$eval('#guia li b', l => l.map(x => x.textContent)), await p.$$eval('nav button', l => l.map(x => x.textContent)));
-    const estados = () => p.$$eval('#guia summary span', l => l.map(x => x.textContent)); igual('todo apagado', await estados(), ['No', 'No', 'No', 'No', 'No']);
+    const estados = () => p.$$eval('#guia summary span', l => l.map(x => x.textContent)); igual('todo apagado', await estados(), ['No', 'No', 'No', 'No']);
     await p.click('[data-de=nube] summary'); await p.click('[data-activa=nube]'); await p.fill('#clave-nombre', 'Leo'); await p.fill('#clave .clavepin', '604812'); await p.click('[data-poner]'); await p.waitForFunction(() => !document.querySelector('#clave').open);
-    igual('copia activada desde la guía, y sigue abierta', [await estados(), await p.isVisible('[data-activa=nube]')], [['No', 'No', 'Sí', 'No', 'No'], true]); ok('el sitio dice que sube', /y en tu copia en la nube/.test(await p.locator('[data-de=sitio] p').textContent()));
+    igual('copia activada desde la guía, y sigue abierta', [await estados(), await p.isVisible('[data-activa=nube]')], [['No', 'No', 'Sí', 'No'], true]); ok('el sitio dice que sube', /y en tu copia en la nube/.test(await p.locator('[data-de=sitio] p').textContent()));
     await p.click('[data-de=tope] summary'); await p.click('[data-activa=tope]'); ok('lleva a Ajustes', await p.isVisible('#ajustes[open]') && !(await p.isVisible('#guia[open]'))); await p.click('#ajustes .cerrar');
     await p.click('[data-guia]'); await p.click('[data-de=numeros] summary'); await p.click('[data-activa=numeros]'); ok('lleva a Amigos', await p.isVisible('[data-comparte=si]'));
     await p.reload(); await p.waitForTimeout(900); ok('no vuelve a salir', !(await p.isVisible('#guia[open]')));
@@ -635,7 +657,7 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
   });
   await caso('Recordatorio de la racha', async () => {
     gente.push({ id: 'yo', llave: LLAVE, nombre: 'Prueba', estado: 'dentro', jefe: false, pedido: '2027-01-01' });
-    const movil = permiso => ({ content: `if (!localStorage.getItem('apuntamela-acceso')) localStorage.setItem('apuntamela-acceso', '${JSON.stringify({ secreto: LLAVE, estado: 'dentro', guia: true })}');
+    const movil = permiso => ({ content: `window.APUNTAMELA_RECORDATORIO = true; if (!localStorage.getItem('apuntamela-acceso')) localStorage.setItem('apuntamela-acceso', '${JSON.stringify({ secreto: LLAVE, estado: 'dentro', guia: true })}');
       (() => { let s = null, per = 'default'; Notification.requestPermission = async () => per = '${permiso}'; Object.defineProperty(Notification, 'permission', { get: () => localStorage.per || per });
       const pm = { getSubscription: async () => s, subscribe: async o => s = { options: o, toJSON: () => ({ endpoint: 'https://web.push.apple.com/x', keys: { p256dh: 'p', auth: 'a' } }), unsubscribe: async () => { s = null; } } };
       Object.defineProperty(navigator.serviceWorker, 'ready', { get: async () => ({ pushManager: pm }) }); })();` });
