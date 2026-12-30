@@ -24,6 +24,8 @@ const FORMATOS = {
   vermut: { n: 'Vasito', cl: 10, v: 'vaso' },
   coctel: { n: 'Copa', cl: 25, v: 'balon' },
   chupito:{ n: 'Chupito', cl: 4, v: 'vaso' },
+  sojin:  { n: 'Chupito', cl: 5, v: 'vaso' },
+  bot36:  { n: 'Botella', cl: 36, v: 'botella' },
   culin:  { n: 'Culín', cl: 10, v: 'vaso' },
   jarra1: { n: 'Jarra entera', cl: 100, v: 'jarra' },
 };
@@ -35,7 +37,7 @@ const JUEGOS = {
   de:  ['bot50','lata50','tercio','jarra','mass'],
   cub: ['tubo','balon','maceta','chupito'],
   tin: ['sidra','jarra','lata','maceta','jarra1'],
-  vin: ['copa'], ver: ['vermut','sidra'], coc: ['coctel','sidra'], chu: ['chupito'], sid: ['culin','sidra','bot75'],
+  vin: ['copa'], ver: ['vermut','sidra'], coc: ['coctel','sidra'], chu: ['chupito'], soj: ['sojin','bot36'], sid: ['culin','sidra','bot75'],
 };
 const CERVEZAS = `
 mahou-verde|Mahou Clásica (verde)|Mahou/Clásica|Madrid|m|#0B7A3B|#fff|#0B7A3B|estrella|r|es
@@ -255,6 +257,7 @@ margarita|Margarita|Con sal|#E5EFA6|limon|coc|balon
 agua-valencia|Agua de Valencia|De agua, poco|#F8B133|naranja|coc|balon
 pina-colada|Piña colada|Con sombrillita|#FBF1C7|naranja|coc|balon
 tequila|Tequila|Sal, limón y adentro|#EBD28A|limon|chu|vaso
+soju|Soju|Coreano y traicionero|#E4F1EC|nada|soj|vaso
 hierbas|Orujo de hierbas|Invita la casa|#D9D943|nada|chu|vaso
 pacharan|Pacharán|Con hielo|#A3202C|hielo|ver|vaso`;
 
