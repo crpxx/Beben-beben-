@@ -106,7 +106,7 @@ function pintarAmigos() {
   const m = $('#amigos'), cab = '<div class="cab"><h2>Amigos</h2></div>';
   if (!compito()) {
     const ya = comparto(), coro = ['Marta', 'Nacho', 'Lucía'].map((nombre, i) => personaje({ nombre }, i === 1 ? 'gana' : 'bien')).join('');
-    m.innerHTML = cab + `<div class="vacio coro">${coro}<h2>${ya ? 'Ahora hay semanas y meses' : '¿Cómo va la peña?'}</h2><p>El ranking de tus amigos: cuántas lleváis esta semana, este mes y este año, en total y por tipo de bebida.</p></div>
+    m.innerHTML = cab + filaChat() + `<div class="vacio coro">${coro}<h2>${ya ? 'Ahora hay semanas y meses' : '¿Cómo va la peña?'}</h2><p>El ranking de tus amigos: cuántas lleváis esta semana, este mes y este año, en total y por tipo de bebida.</p></div>
     <button class="boton" data-comparte="si">Entrar en el ranking</button><p id="nota-amigos" role="status">${notaAmigos}</p>
     <p class="pista">${ya ? 'Hasta ahora compartías tus cifras de cada año. Si entras, también verán cuántas cervezas, cubatas, tintos y chupitos apuntas en la semana y en el mes.' : 'Quienes están en el ranking verán tu nombre y cuántas cervezas, cubatas, tintos y chupitos apuntas en la semana, en el mes y en el año. Del año, también litros, bebidas distintas, días sin beber, mejor racha y medallas. Y tu personaje, que puedes cambiar.'} Nunca las marcas, las horas, los sitios ni las fotos. Si lo dejas, se borran.</p>${ya ? '<button class="enlace otro" data-comparte="no">Dejar de compartir</button>' : ''}`;
     return;
@@ -119,7 +119,7 @@ function pintarAmigos() {
   const antes = !atras && tipo !== 'a' ? tablaDe(periodo(tipo, 1)).filter(y => y.v > 0 && y.puesto === 1) : [];
   const voy = !amigos ? '' : !arriba.length ? 'Todos a cero. Qué paz.' : !yo?.v ? 'Tú, a cero. Tan a gusto.'
     : `${atras ? 'Quedaste' : 'Vas'} ${yo.puesto}.º de ${vivos}${yo.puesto === 1 && vivos > 1 && !atras ? '. Un agüita entre medias.' : ''}`;
-  m.innerHTML = '<div class="cab"><h2>Amigos</h2><button class="ficha-op" data-espejo>Mi personaje</button></div>' + mandos() + `<div class="cuales" role="group" aria-label="Podio">${PODIOS.map(([k, e, n]) => `<button data-cual="${k}" aria-pressed="${k === cual}"><i aria-hidden="true">${e}</i>${n}</button>`).join('')}</div>`
+  m.innerHTML = '<div class="cab"><h2>Amigos</h2><button class="ficha-op" data-espejo>Mi personaje</button></div>' + filaChat() + mandos() + `<div class="cuales" role="group" aria-label="Podio">${PODIOS.map(([k, e, n]) => `<button data-cual="${k}" aria-pressed="${k === cual}"><i aria-hidden="true">${e}</i>${n}</button>`).join('')}</div>`
     + (arriba.length ? `<div class="podio">${arriba.map((y, i) => boton(y, `p${i + 1} h${y.puesto}`, `<span><strong>${num(y.v)}</strong><em>${y.puesto}.º</em></span>`, y.puesto === 1 ? 'gana' : 'bien')).join('')}</div>` : '')
     + (amigos ? `<div class="voy" role="status">${dicho ? `<p><b>${dicho.quien}</b>«${dicho.frase}»</p>${dicho.id ? `<button class="ficha-op" data-reto="${esc(dicho.id)}">Cara a cara</button>` : '<button class="ficha-op" data-espejo>Cambiarme</button>'}` : `<p>${voy}</p>`}</div>` : '')
     + `<p class="que-es">${PODIOS.find(x => x[0] === cual)[3]}</p>`

@@ -40,7 +40,7 @@ function revisar() {
   return mirando ||= pedirle('estado', { secreto: s }).then(({ r }) => { if (P.secreto === s && apuntarEstado(r)) decidir(); }).finally(() => { mirando = null; });
 }
 function decidir() {
-  if (puede()) { if ($('#puerta').open) { abierta = false; $('#puerta').close(); } if (!entrado) { entrado = true; echar(); } if (Date.now() - miradaNube > 6e4) sincronizar(); mandarNumeros(); recordar(); renovarAvisos(); seguirAviso(); }
+  if (puede()) { if ($('#puerta').open) { abierta = false; $('#puerta').close(); } if (!entrado) { entrado = true; echar(); } if (Date.now() - miradaNube > 6e4) sincronizar(); mandarNumeros(); mirarChat(5e4); recordar(); renovarAvisos(); seguirAviso(); }
   else if (abierta && pantallaPuerta === 'recuperar') return;
   else pintarPuerta(P?.estado === 'espera' ? 'espera' : P?.estado === 'fuera' ? 'fuera' : P?.nube ? 'recuperar' : 'pedir');
 }
