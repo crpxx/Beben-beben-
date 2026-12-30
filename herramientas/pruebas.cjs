@@ -222,6 +222,11 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
     await p.reload(); igual('sigue al recargar', await p.tx('#total'), '2');
     await p.click('[data-pon=mahou-verde]'); await p.clock.runFor(5100); ok('el aviso se va', !(await p.isVisible('#aviso')));
   });
+  await caso('Derechos y licencias', async () => {
+    const p = await abrir({ datos: base(ANIO), ahora: J }); igual('reserva legible por máquinas', await p.getAttribute('meta[name=tdm-reservation]', 'content'), '1');
+    await p.ir('cuenta'); await p.click('[data-ajustes]'); await p.click('.firma a'); await p.waitForURL(/derechos\.html/);
+    ok('el aviso lleva el nombre', /© 2026 Pablo Crespo, España/.test(await p.tx('.legal'))); await p.click('.volver'); await p.waitForSelector('#barra'); igual('volver no pierde nada', (await p.est()).tragos.length, ANIO.length);
+  });
   await caso('La botella escondida', async () => {
     const p = await abrir({ datos: base(ANIO) }), h = p.locator('.espuma h1');
     for (let i = 0; i < 6; i++) await h.click(); await p.waitForTimeout(1000); await h.click(); ok('seis toques no bastan', !(await p.isVisible('#creador[open]')));

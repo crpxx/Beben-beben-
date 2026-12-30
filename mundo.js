@@ -1,3 +1,4 @@
+// © 2026 Pablo Crespo. Todos los derechos reservados. Condiciones en LICENSE
 'use strict';
 /* ---------- Mapas dibujados de La penúltima: todo ocurre en el móvil, sin pedir nada a nadie ---------- */
 let MUNDO = null;

@@ -1,3 +1,4 @@
+// © 2026 Pablo Crespo. Todos los derechos reservados. Condiciones en LICENSE
 'use strict';
 /* ---------- Precios medios de bar en España, en euros. Revisados en diciembre de 2026 ---------- */
 // Son redondeos a partir de cartas de bares publicadas en internet y de las medias por ciudad de beermaps.app. No hay una

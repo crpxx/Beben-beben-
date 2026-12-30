@@ -1,3 +1,4 @@
+// © 2026 Pablo Crespo. Todos los derechos reservados. Condiciones en LICENSE
 'use strict';
 /* ---------- La penúltima: el resumen del año en pantallas, estilo historias ---------- */
 const MINIMO = 3;

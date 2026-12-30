@@ -1,22 +1,48 @@
 Apúntamela
-Copyright © 2026 Pablo Crespo. Todos los derechos reservados.
+© 2026 Pablo Crespo, España. Todos los derechos reservados.
 
-Puedes usar la app desde su web oficial. Sin permiso previo y por escrito de Pablo Crespo no se permite copiar,
-modificar, redistribuir ni publicar este código, sus textos o sus ilustraciones, salvo en lo que ya permitan la ley
-o las condiciones de uso de GitHub (ver el repositorio y hacer copias dentro de GitHub).
+1. QUÉ CUBRE
+Este aviso cubre lo propio de este proyecto en la medida en que la ley lo proteja: el código, los textos, las
+ilustraciones, el diseño de las pantallas y la documentación. Se rige por la Ley de Propiedad Intelectual española
+(Real Decreto Legislativo 1/1996, en especial los artículos 95 a 104 sobre programas de ordenador) y por las normas de
+la Unión Europea, entre ellas las Directivas 2009/24/CE, 2001/29/CE y (UE) 2019/790.
 
-Este aviso cubre solo lo propio de este proyecto. Lo siguiente es de terceros y conserva sus condiciones:
+2. QUÉ PUEDES HACER
+- Usar la app gratis, para ti, desde su web oficial: https://crpxx.github.io/Beben-beben-/
+- Ver este repositorio y hacer copias (forks) dentro de GitHub, como prevén las condiciones de uso de GitHub.
+- Todo lo que la ley permite sin pedir permiso y no se puede prohibir por contrato.
 
+3. QUÉ NO PUEDES HACER SIN PERMISO PREVIO Y POR ESCRITO DE PABLO CRESPO
+- Copiar, publicar, distribuir o vender la app, su código, sus textos o sus ilustraciones, enteros o en parte.
+- Modificarla, traducirla o crear otra a partir de ella, salvo en lo que permite el punto 2.
+- Quitar o cambiar este aviso o el nombre del autor.
+
+4. MINERÍA DE TEXTOS Y DATOS E INTELIGENCIA ARTIFICIAL
+El titular se reserva expresamente el uso de este contenido para minería de textos y datos, incluido el entrenamiento de
+sistemas de inteligencia artificial, conforme al artículo 4.3 de la Directiva (UE) 2019/790 y al artículo 67 del Real
+Decreto-ley 24/2021. La web lo declara también de forma legible por máquinas (tdm-reservation: 1). Quedan a salvo la
+investigación científica en los términos de la ley y lo que ya autoricen las condiciones de uso de GitHub.
+
+5. LO QUE ES DE OTROS
+Este aviso no cubre lo siguiente, que conserva sus propias condiciones:
 - Leaflet (carpeta leaflet/): licencia BSD de 2 cláusulas, en leaflet/LICENSE.
 - Tipografías Oleo Script, Sofia Sans y Figtree (carpeta fonts/): SIL Open Font License 1.1, en fonts/LICENSE.
 - Mapas y búsqueda de sitios: © colaboradores de OpenStreetMap, https://www.openstreetmap.org/copyright
 - Contornos de países de mundo.json: Natural Earth, dominio público.
-- Los nombres y las marcas de las bebidas pertenecen a sus dueños. Este proyecto no tiene relación con ellos.
+- Los nombres y las marcas de las bebidas pertenecen a sus dueños. Se citan solo para identificar cada bebida. Este
+  proyecto no tiene relación con ellos ni cuenta con su patrocinio.
 
-La app se ofrece tal cual, sin garantías.
+6. GARANTÍA
+La app es gratuita y se ofrece tal cual, sin garantías, hasta donde lo permita la ley. Nada de lo anterior limita los
+derechos que la ley reconoce a los consumidores.
+
+7. CONTACTO
+Para pedir permiso o avisar de un problema de derechos: https://github.com/crpxx/Beben-beben-/issues
 
 ---
 
-Copyright © 2026 Pablo Crespo. All rights reserved.
-No permission is granted to copy, modify, redistribute or publish this work, except as allowed by law or by
-GitHub's Terms of Service. Third-party components listed above keep their own licenses.
+ENGLISH SUMMARY (the Spanish text prevails)
+© 2026 Pablo Crespo, Spain. All rights reserved. You may use the app from its official website, and view and fork this
+repository within GitHub as allowed by GitHub's Terms of Service. Any other copying, modification, redistribution or
+publication requires prior written permission, except as allowed by law. Text and data mining, including AI training, is
+expressly reserved under Article 4(3) of Directive (EU) 2019/790. Third-party components keep their own licenses.

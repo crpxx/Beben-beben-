@@ -1,3 +1,4 @@
+// © 2026 Pablo Crespo. Todos los derechos reservados. Condiciones en LICENSE
 // Catálogo de bebidas. Para añadir una cerveza basta con una línea más en CERVEZAS.
 // id | nombre | texto etiqueta ("/" = salto de línea) | origen | vidrio (v verde, m marrón, t transparente)
 // | color etiqueta | color texto | color chapa | emblema | tono (r rubia, t tostada, n negra, w trigo) | formatos | extra

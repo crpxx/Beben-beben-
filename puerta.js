@@ -1,3 +1,4 @@
+// © 2026 Pablo Crespo. Todos los derechos reservados. Condiciones en LICENSE
 'use strict';
 // Quién puede entrar. La lista está en Supabase (herramientas/supabase.sql) y la lleva quien manda, desde La cuenta → Quién entra. El mando se da en Supabase (columna jefe), nunca desde la app.
 // Cada móvil guarda un secreto al azar que lo une a su nombre en la lista. Lo que se bebe no sale de aquí, salvo que se active la copia de nube.js.

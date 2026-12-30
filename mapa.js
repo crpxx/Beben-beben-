@@ -1,3 +1,4 @@
+// © 2026 Pablo Crespo. Todos los derechos reservados. Condiciones en LICENSE
 'use strict';
 /* ---------- Sitios: cada apunte puede llevar p:[lat,lng] y s:'nombre del sitio' ---------- */
 const CERCA = 100; // metros: lo que cabe entre la barra y la terraza

@@ -1,3 +1,4 @@
+/* © 2026 Pablo Crespo. Todos los derechos reservados. Condiciones en LICENSE */
 @font-face{font-family:Oleo;src:url(fonts/oleo.woff2);font-weight:700;font-display:swap}
 @font-face{font-family:Sofia;src:url(fonts/sofia.woff2);font-weight:1 1000;font-display:swap}
 @font-face{font-family:Figtree;src:url(fonts/figtree.woff2);font-weight:300 900;font-display:swap}
@@ -286,3 +287,8 @@ summary{display:flex;align-items:center;gap:10px;min-height:56px;list-style:none
 .clavepin{font-variant-numeric:tabular-nums;letter-spacing:.12em}.clavepin::placeholder{letter-spacing:0}#nota-pin{min-height:1.4em;margin-top:12px;text-align:center;font-weight:600}
 #nota .opcion{font-weight:400}#nota-gente strong{font:800 22px/1 Sofia,sans-serif;letter-spacing:.06em}
 .otro{display:block;margin:8px auto 0}#nota-gente:not(:empty){margin-bottom:14px}
+.legal{padding:calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 28px);-webkit-user-select:text;user-select:text}
+.legal h1{font:800 30px/1.1 Sofia,sans-serif;margin:8px 0 14px}.legal h2{font-size:20px;margin:22px 0 6px}.legal ul{margin:0;padding-left:20px}.legal li+li{margin-top:6px}
+.legal a{color:inherit}.legal .volver{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:none}.legal .fin{margin-top:24px}
+.firma{margin-top:16px;text-align:center;font-size:14px;color:var(--suave)}.firma a{color:inherit;display:inline-block;padding:12px 4px}
+.legal p+p{margin-top:10px}

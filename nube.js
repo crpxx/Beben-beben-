@@ -1,3 +1,4 @@
+// © 2026 Pablo Crespo. Todos los derechos reservados. Condiciones en LICENSE
 'use strict';
 // Copia en la nube, solo para quien la activa en Ajustes con un PIN (herramientas/supabase-3-copia-opcional.sql). Sin ella, los apuntes no salen del móvil.
 // El móvil manda en lo inmediato: se apunta sin esperar a nadie y se sube después. Nunca se sustituye lo de un lado por lo del

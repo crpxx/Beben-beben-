@@ -1,3 +1,4 @@
+// © 2026 Pablo Crespo. Todos los derechos reservados. Condiciones en LICENSE
 'use strict';
 // Lo que sale en los juegos (juegos.js). Para añadir algo basta con escribir una línea más: el orden da igual.
 // Norma de la casa: ninguna carta manda beber, ni premia haber bebido más.
