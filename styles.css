@@ -126,10 +126,11 @@ input:focus-visible{outline-offset:-3px}
 .cab{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 .cab h2{font-size:34px}
 .anios{display:flex;align-items:center;font:800 20px/1 Sofia,sans-serif}.anios button{width:44px;height:44px;font-size:24px}.anios button:disabled{opacity:.25}
-.litros{background:var(--birra);border-radius:24px;padding:20px;margin-bottom:12px}.litros .cifras{margin:18px 0 0}.litros .cifras span{color:inherit}
-.litros strong{font:900 78px/.85 Sofia,sans-serif;display:block}
 .cifras{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:8px}
 .cifras b{font:800 34px/1 Sofia,sans-serif;display:block}.cifras span{font-size:14px;color:var(--suave);line-height:1.2;display:block}
+.litros{background:var(--birra);border-radius:20px;padding:14px 16px;margin-bottom:10px;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:6px;align-items:start}
+.litros strong{font:900 38px/30px Sofia,sans-serif;display:block}.litros b{font-size:28px;line-height:30px}.litros span{color:inherit;font-size:13px;margin-top:4px;white-space:nowrap}
+.historial{margin-top:20px}.historial>h3{font:800 22px/1 Sofia,sans-serif}.historial summary{min-height:50px}.historial summary b{font-size:18px}
 .bloque{margin-top:26px}.bloque>h3,#medallas h3{font:800 22px/1 Sofia,sans-serif;margin-bottom:12px}
 .meses{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;align-items:end}
 .meses div{text-align:center;font-size:13px;color:var(--suave)}.meses i{display:block;background:var(--rojo);border-radius:5px 5px 0 0;min-height:2px}.meses b{font:700 14px/1.3 Sofia,sans-serif;color:var(--tinta);display:block;min-height:1.3em}

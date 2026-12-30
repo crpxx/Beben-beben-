@@ -250,8 +250,11 @@ $('#ficha').addEventListener('click', e => {
 });
 
 /* ---------- La cuenta ---------- */
-// hoja: '' es la portada de La cuenta; 'historial' y 'numeros', sus dos páginas. meses: los desplegados en el historial (null = el último)
-let anioVisto = anioDe(Date.now()), hoja = '', abiertos = null;
+// hoja: '' es la portada de La cuenta y 'numeros' la página de estadísticas. abiertos: meses desplegados en el historial (null = el último).
+// enteros: meses de los que se ve todo y no solo lo más reciente
+const RECIENTES = 5;
+let anioVisto = anioDe(Date.now()), hoja = '', abiertos = null, enteros = new Set();
+const plegar = () => { abiertos = null; enteros = new Set(); };
 function secos(a) {
   // Días transcurridos del año (desde que se usa la app) y días con alcohol
   const hoy = diaDe(Date.now()), ini = Math.max(new Date(a, 0, 1).getTime(), Math.min(diaDe(S.desde), ...S.tragos.map(t => diaDe(t.t))));
@@ -281,28 +284,27 @@ const cabCuenta = titulo => {
 };
 const opcion = (dato, texto, valor = '') => `<button class="opcion" ${dato}><b>${texto}</b><span>${valor}</span></button>`;
 function pintarCuenta() {
-  if (hoja === 'historial') return pintarHistorial();
   if (hoja === 'numeros') return pintarNumeros();
   const a = anioVisto, t = delAnio(a), litros = t.reduce((s, x) => s + x.cl, 0) / 100, k = q => t.filter(x => bebida(x.d).k === q).length;
   const ios = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone && !PREVIA ? '<div class="instala"><b>Ponla en la pantalla de inicio</b>En Safari, Compartir y «Añadir a pantalla de inicio». El icono lleva su propia cuenta.</div>' : '';
   const cifra = (n, uno, varios) => `<div><b>${num(n)}</b><span>${n === 1 ? uno : varios}</span></div>`;
   const falta = MINIMO - t.length;
-  $('#cuenta').innerHTML = cabCuenta('La cuenta') + ios + (t.length ? `<div class="litros"><strong>${num(litros, litros < 100 ? 1 : 0)} L</strong><div class="cifras">${cifra(k('cerveza'), 'cerveza', 'cervezas')}${cifra(k('cubata'), 'cubata', 'cubatas')}${cifra(k('otra'), 'tintos y más', 'tintos y más')}</div></div>
-  <button class="cartel" data-penultima ${falta > 0 ? 'disabled' : ''}><b>La penúltima</b><span>${falta > 0 ? `Apunta ${falta} más` : `Tu ${a}`}</span></button>` : `<div class="vacio">${dibuja(bebida('mahou-roja'), FORMATOS.cana)}<h2>Aquí no debes nada</h2></div>`)
-  + `<div class="opciones">${t.length ? opcion('data-hoja="historial"', 'Historial', num(t.length)) + opcion('data-hoja="numeros"', 'Estadísticas') + opcion('data-compartir', 'Compartir imagen') + opcion('data-csv', 'Exportar a Excel') : ''}${mandoYo() ? opcion('data-gente', 'Quién entra', enPuerta()) : ''}${opcion('data-ajustes', 'Ajustes y copia')}</div>`;
+  $('#cuenta').innerHTML = cabCuenta('La cuenta') + ios + (t.length ? `<div class="litros cifras"><div><strong>${num(litros, litros < 100 ? 1 : 0)}</strong><span>litros</span></div>${cifra(k('cerveza'), 'cerveza', 'cervezas')}${cifra(k('cubata'), 'cubata', 'cubatas')}${cifra(k('otra'), 'tintos y más', 'tintos y más')}</div>
+  <button class="cartel" data-penultima ${falta > 0 ? 'disabled' : ''}><b>La penúltima</b><span>${falta > 0 ? `Apunta ${falta} más` : `Tu ${a}`}</span></button>${historial(t)}` : `<div class="vacio">${dibuja(bebida('mahou-roja'), FORMATOS.cana)}<h2>Aquí no debes nada</h2></div>`)
+  + `<div class="opciones">${t.length ? opcion('data-hoja="numeros"', 'Estadísticas') + opcion('data-compartir', 'Compartir imagen') + opcion('data-csv', 'Exportar a Excel') : ''}${mandoYo() ? opcion('data-gente', 'Quién entra', enPuerta()) : ''}${opcion('data-ajustes', 'Ajustes y copia de seguridad')}</div>`;
 }
 const nada = () => `<p class="nada">Nada apuntado en ${anioVisto}.</p>`;
-function pintarHistorial() {
-  const t = [...delAnio(anioVisto)].reverse(), hoy = diaDe(Date.now()), mesDe = x => new Date(x.t).getMonth();
+function historial(delAnio) {
+  const t = [...delAnio].reverse(), hoy = diaDe(Date.now()), mesDe = x => new Date(x.t).getMonth();
   const meses = [...new Set(t.map(mesDe))]; abiertos ??= new Set(meses.slice(0, 1));
-  $('#cuenta').innerHTML = cabCuenta('Historial') + (meses.map(m => {
-    const l = t.filter(x => mesDe(x) === m); let dia = 0;
-    return `<details data-mes="${m}" ${abiertos.has(m) ? 'open' : ''}><summary><b>${MESES[m]}</b><span>${num(l.length)}</span></summary>${l.map(x => {
+  return `<section class="historial"><h3>Historial</h3>${meses.map(m => {
+    const l = t.filter(x => mesDe(x) === m), ver = enteros.has(m) || l.length <= RECIENTES + 1 ? l : l.slice(0, RECIENTES); let dia = 0;
+    return `<details data-mes="${m}" ${abiertos.has(m) ? 'open' : ''}><summary><b>${MESES[m]}</b><span>${num(l.length)}</span></summary>${ver.map(x => {
       const d = bebida(x.d), f = formatoDe(x), q = diaDe(x.t), n = difDias(q, hoy);
       const cabd = q !== dia ? `<p class="dia">${n === 0 ? 'Hoy' : n === 1 ? 'Ayer' : new Date(q).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', ...(new Date(q).getMonth() !== m && { month: 'long' }) })}</p>` : ''; dia = q;
       return cabd + `<div class="linea">${dibuja(d, f, x.m)}<button class="que" data-donde="${esc(x.id)}"><b>${esc(d.n)}</b><small>${esc(f.n)} ${num(x.cl)} cl${REFRESCOS[x.m] ? ', ' + REFRESCOS[x.m].n.toLowerCase() : ''} · <u>${x.s ? esc(x.s) : x.p ? 'Poner nombre al sitio' : 'Poner sitio'}</u></small></button><time>${new Date(x.t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</time><button data-quitar="${esc(x.id)}" aria-label="Borrar ${esc(d.n)}">✕</button></div>`;
-    }).join('')}</details>`;
-  }).join('') || nada());
+    }).join('')}${ver.length < l.length ? `<button class="enlace" data-entero="${m}">Ver ${l.length - ver.length} más</button>` : ''}</details>`;
+  }).join('')}</section>`;
 }
 function pintarNumeros() {
   const a = anioVisto, t = delAnio(a);
@@ -322,8 +324,9 @@ function pintarNumeros() {
 $('#cuenta').addEventListener('toggle', e => { const m = e.target.dataset?.mes; if (m !== undefined && abiertos) e.target.open ? abiertos.add(+m) : abiertos.delete(+m); }, true);
 $('#cuenta').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const x = b.dataset;
-  if (x.anio) { anioVisto += +x.anio; abiertos = null; pintarCuenta(); if (!hoja) prepararTarjeta(); }
-  if ('hoja' in x) { const de = hoja; hoja = x.hoja; abiertos = null; pintar(); $('#cuenta').scrollTop = 0; $(hoja ? '#cuenta .atras' : `#cuenta [data-hoja=${de}]`)?.focus({ preventScroll: true }); }
+  if (x.anio) { anioVisto += +x.anio; plegar(); pintarCuenta(); if (!hoja) prepararTarjeta(); }
+  if (x.entero) { enteros.add(+x.entero); pintarCuenta(); }
+  if ('hoja' in x) { const de = hoja; hoja = x.hoja; pintar(); $('#cuenta').scrollTop = 0; $(hoja ? '#cuenta .atras' : `#cuenta [data-hoja=${de}]`)?.focus({ preventScroll: true }); }
   if (x.quitar) { const q = S.tragos.find(t => t.id === x.quitar); S.tragos = S.tragos.filter(t => t !== q); if (!guardar()) return; pintar(); avisar('Borrada. Aquí no ha pasado nada.', () => { S.tragos.push(q); S.tragos.sort((m, n) => m.t - n.t); }); }
   if ('ajustes' in x) { pintarAjustes(); $('#ajustes').showModal(); }
   if ('compartir' in x) compartir();
@@ -468,7 +471,7 @@ function prepararTarjeta() { if (delAnio(anioVisto).length) { const p = tarjeta(
 let vista = 'barra';
 function ir(v) { vista = v; $$('.vista').forEach(m => { m.hidden = m.id !== v; }); $$('nav button').forEach(b => b.dataset.ir === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); $('#' + v).scrollTop = 0; pintar(); }
 function pintar() { pintarBarra(); if (vista === 'cuenta') { pintarCuenta(); if (!hoja) prepararTarjeta(); } if (vista === 'mapa') pintarMapa(); if (vista === 'medallas') pintarMedallas(); if (vista === 'juegos') pintarJuegos(); }
-$('nav').addEventListener('click', e => { const b = e.target.closest('[data-ir]'); if (b) { if (b.dataset.ir === 'cuenta' || b.dataset.ir === 'mapa') { anioVisto = anioDe(Date.now()); hoja = ''; abiertos = null; } ir(b.dataset.ir); } });
+$('nav').addEventListener('click', e => { const b = e.target.closest('[data-ir]'); if (b) { if (b.dataset.ir === 'cuenta' || b.dataset.ir === 'mapa') { anioVisto = anioDe(Date.now()); hoja = ''; plegar(); } ir(b.dataset.ir); } });
 $('#agua').addEventListener('click', () => { const t = Date.now(); S.agua.push(t); if (!guardar()) return; pintar(); avisar(azar(['Agüita. Qué madurez.', 'Tu hígado manda un beso.', 'Hidratación nivel camello.']), () => { S.agua = S.agua.filter(x => x !== t); }); });
 $('#siempre').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
