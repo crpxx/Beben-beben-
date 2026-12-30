@@ -346,7 +346,7 @@ summary{display:flex;align-items:center;gap:10px;min-height:56px;list-style:none
 .podio .soy span{box-shadow:inset 0 0 0 4px var(--rojo)}.podio .soy strong,.podio .soy em{color:var(--rojo);opacity:1}.podio .soy.h1 strong,.podio .soy.h1 em{color:inherit}
 .banqueta.soy{border-color:var(--rojo)}.banqueta.soy.soy small{margin-top:auto;padding-top:4px;color:var(--rojo);font-weight:800}.soy .duerme{opacity:1}
 /* El espejo: cambiar tu personaje */
-#espejo{padding-bottom:0}.pie{position:sticky;bottom:0;background:var(--papel);padding:10px 0 calc(env(safe-area-inset-bottom) + 12px)}.pie p{font-weight:700;text-align:center;margin-bottom:8px;text-wrap:balance}
+#espejo{padding-bottom:0}#espejo .pie{position:sticky;bottom:0;background:var(--papel);padding:10px 0 calc(env(safe-area-inset-bottom) + 12px)}#espejo .pie p{font-weight:700;text-align:center;margin-bottom:8px;text-wrap:balance}
 .piezas .cerrada .muneco-a{opacity:.38;filter:grayscale(1)}.piezas .cerrada small::before{content:'🔒 '}
 .luna{position:relative;display:grid;place-items:center;background:var(--plato);border-radius:22px;padding:14px 0 10px}.luna .muneco-a{height:150px}.luna .ficha-op{position:absolute;right:10px;bottom:10px;background:var(--papel)}
 .partes{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:12px 0}.partes button{min-width:0;min-height:44px;border-radius:14px;font:700 15px/1 Sofia,sans-serif}.partes [aria-pressed=true]{background:var(--rojo);color:var(--sobre,#fff)}
