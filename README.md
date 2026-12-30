@@ -68,7 +68,8 @@ La primera vez, la app te enseña una guía corta con lo esencial y lo que puede
 - **La cuenta:** los litros del año, mes a mes y día a día. Dentro están el historial, para corregir lo apuntado, y las estadísticas. También puedes llevártelo a Excel.
 - **Nota y foto:** la nota, de una a cinco estrellas, es de la bebida y sale también en la carta. La foto es de ese momento. Las del año están juntas en **La cuenta → Fotos**.
 - **El mapa:** tus bares, y cuántas han caído en cada uno.
-- **Medallas:** por probar cosas distintas, por ser fiel a la tuya y también por descansar. Con las flechas ves las de otros años.
+- **Medallas:** más de cien, en siete secciones: cervezas, vinos y tintos, cubatas, cócteles, chupitos, con cabeza (agua, 0,0 y días sin beber) y momentos. Con las flechas ves las de otros años.
+- **Accesorios:** muchas medallas dan uno para tu personaje. Con la Guinness, por ejemplo, te llevas un trébol. Toca una medalla para ver qué da y cómo te queda. Lo que consigues un año no se pierde al siguiente.
 - **El pasaporte:** arriba, en Medallas. Un sello por cada marca de cerveza, por cada ciudad donde bebes y por cada país, tanto si bebes allí como si pruebas una cerveza de allí. Toca un sello para ver cuándo lo conseguiste. Las ciudades salen de los sitios que tienes en el mapa.
 
 <img src="docs/pasaporte.png" alt="Tres páginas del pasaporte: sellos de marcas, de ciudades y de países" width="100%">
@@ -98,7 +99,7 @@ Todo tiene versión de día y de noche: sigue el modo claro u oscuro de tu móvi
 
 El ranking de tu gente: quién lleva más consumiciones apuntadas esta semana, este mes y este año. Hay cinco podios: el total, cervezas, tintos y más, cubatas y chupitos. Un chupito cuenta como chupito aunque sea de ron o de ginebra. Las 0,0 también cuentan. Tiene su propia pestaña, al lado de La barra.
 
-Tú sales siempre con la etiqueta roja «TÚ», para encontrarte de un vistazo. Con «Mi personaje» eliges el vaso, el color, los ojos, la boca, lo que llevas en la cabeza y lo del cuello, y los demás te ven así. Si no lo tocas, te toca uno según tu nombre.
+Tú sales siempre con la etiqueta roja «TÚ», para encontrarte de un vistazo. Con «Mi personaje» eliges el vaso, el color, los ojos, la boca, lo que llevas en la cabeza y lo del cuello, y los demás te ven así. Las piezas con candado se abren con las medallas. Si no lo tocas, te toca uno según tu nombre.
 
 Cada amigo es un personaje. Tócalo y te dice algo; después puedes ponerte con él en un **Cara a cara**. Os compara en total y por tipo de bebida, y en el del año salen además los días sin beber. Es para reírse un rato, no para beber más por subir puestos.
 
@@ -247,6 +248,8 @@ Web estática, sin compilación ni servidor.
 **Buscadores de sitios:** al pulsar Buscar, el texto (y nada más) va a [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) y, si falla o no encuentra nada, a [Photon](https://photon.komoot.io). Ambos son gratuitos y para uso ocasional: Nominatim prohíbe buscar en cada tecla y limita a una consulta por segundo entre todos los usuarios de la app.
 
 **La penúltima:** está en `resumen.js`. El dinero se estima con los precios medios de `precios.js`: para ajustarlos, cambia los números. Los contornos de los países de `mundo.json` se generan con `herramientas/mundo.cjs`.
+
+**Las medallas:** están en `medallas.js`, una línea cada una. No cuentan cantidades de alcohol: premian probar cosas distintas y descansar. Lo que da cada una está en `premios.js`; los accesorios nuevos van siempre al final, con un máximo de 36 piezas por apartado contando las de `munecos.js`.
 
 **El pasaporte:** está en `pasaporte.js` y no guarda nada, lo deduce de los apuntes. Si añades una cerveza de una marca que ya existe, comprueba que su sello es el mismo en `FAMILIAS` y `PARIENTES`; si es de un país nuevo, añádelo a `ORIGEN`. La lista de `ciudades.json` se genera con `herramientas/ciudades.cjs`.
 </details>

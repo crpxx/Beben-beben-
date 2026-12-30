@@ -156,10 +156,15 @@ summary{display:flex;align-items:center;gap:10px;min-height:56px;list-style:none
 .instala b{display:block}
 /* Medallas */
 .chapas{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 10px}
-.chapa{text-align:center;font-size:13px;line-height:1.25;color:var(--suave)}
+.chapa{display:block;width:100%;align-self:start;text-align:center;font-size:13px;line-height:1.25;color:var(--suave)}
 .chapa svg{width:84px;height:84px;display:block;margin:0 auto 6px}
 .chapa b{display:block;color:var(--tinta);font:700 17px/1.1 Sofia,sans-serif;margin-bottom:3px}
 .chapa.no svg{opacity:.32;filter:grayscale(1)}
+.chapa em{display:block;font-style:normal;font-weight:700;color:var(--tinta);margin-top:3px}#medallas h3.luego{margin-top:30px}
+.secciones{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 26px}.secciones button{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;text-align:left;background:var(--plato);border-radius:18px;padding:12px 14px}.secciones button:last-child:nth-child(odd){grid-column:1/-1}
+.secciones button>i{font-style:normal;font-size:28px;grid-row:1/3}.secciones b{font:800 18px/1.1 Sofia,sans-serif}.secciones span{font-size:14px;color:var(--suave)}.secciones u{grid-column:1/-1;height:7px;border-radius:4px;background:var(--raya);overflow:hidden;margin-top:9px}.secciones u i{display:block;height:100%;border-radius:4px;background:var(--rojo)}
+.armario{justify-content:flex-start;padding:8px 20px 8px 14px}.armario .muneco-a{height:74px;flex:none}.armario span{margin-left:auto}
+#sello .luna{margin-bottom:14px}#sello .luna .chapa svg{width:120px;height:120px;margin:0 auto}#sello .boton{margin-top:14px}
 .ajuste{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 0;border-bottom:1.500px solid var(--raya)}
 .ajuste small{display:block;color:var(--suave);font-size:14px;line-height:1.3}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}.burbujas{display:none}}
@@ -341,7 +346,8 @@ summary{display:flex;align-items:center;gap:10px;min-height:56px;list-style:none
 .podio .soy span{box-shadow:inset 0 0 0 4px var(--rojo)}.podio .soy strong,.podio .soy em{color:var(--rojo);opacity:1}.podio .soy.h1 strong,.podio .soy.h1 em{color:inherit}
 .banqueta.soy{border-color:var(--rojo)}.banqueta.soy.soy small{margin-top:auto;padding-top:4px;color:var(--rojo);font-weight:800}.soy .duerme{opacity:1}
 /* El espejo: cambiar tu personaje */
-#espejo{padding-bottom:0}#espejo>.boton{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 12px);margin-bottom:calc(env(safe-area-inset-bottom) + 12px);box-shadow:0 0 0 12px var(--papel)}
+#espejo{padding-bottom:0}#espejo .pie{position:sticky;bottom:0;background:var(--papel);padding:10px 0 calc(env(safe-area-inset-bottom) + 12px)}#espejo .pie p{font-weight:700;text-align:center;margin-bottom:8px;text-wrap:balance}
+.piezas .cerrada .muneco-a{opacity:.38;filter:grayscale(1)}.piezas .cerrada small::before{content:'🔒 '}
 .luna{position:relative;display:grid;place-items:center;background:var(--plato);border-radius:22px;padding:14px 0 10px}.luna .muneco-a{height:150px}.luna .ficha-op{position:absolute;right:10px;bottom:10px;background:var(--papel)}
 .partes{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:12px 0}.partes button{min-width:0;min-height:44px;border-radius:14px;font:700 15px/1 Sofia,sans-serif}.partes [aria-pressed=true]{background:var(--rojo);color:var(--sobre,#fff)}
 .piezas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;min-height:236px;align-content:start}.piezas button{min-width:0;border-radius:16px;border:3px solid var(--plato);padding:6px 2px 7px;display:flex;flex-direction:column;align-items:center;gap:4px}.piezas [aria-pressed=true]{border-color:var(--rojo);background:var(--plato)}.piezas .muneco-a{height:76px;animation:none}.tintes{grid-template-columns:repeat(5,1fr);gap:6px}.piezas i{width:38px;height:38px;border-radius:50%}.piezas small{font-size:13px;line-height:1.1}

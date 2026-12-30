@@ -8,7 +8,7 @@ const APARTADOS = [
   ['cuenta', 'La cuenta', 'Tu año en números, el historial para corregir y La penúltima, tu resumen para compartir.'],
   ['juegos', 'Juegos', 'Para la mesa, con un solo móvil. Vienen sin filtros (+18) y se puede cambiar.'],
   ['mapa', 'El mapa', 'Tus bares y cuántas han caído en cada uno.'],
-  ['medallas', 'Medallas', 'Por probar, por ser fiel y por descansar. Dentro está el pasaporte, con sus sellos.'],
+  ['medallas', 'Medallas', 'Por probar de todo y por descansar. Muchas dan un accesorio para tu personaje. Dentro está el pasaporte, con sus sellos.'],
 ];
 // id, título, si está puesto, qué es y qué supone, y el botón: [texto, lo que hace]
 const activables = () => [
