@@ -40,6 +40,8 @@ Apunta aquí con la cámara del móvil y sigue los pasos de arriba.
 
 ## Cómo se usa
 
+La primera vez, la app te enseña una guía corta con lo esencial y lo que puedes activar. La tienes siempre en **La cuenta → Cómo funciona**.
+
 <img src="docs/apuntar.png" alt="Tres pantallas: una cerveza recién apuntada, la elección de tamaño y día, y la carta completa" width="100%">
 
 | Quiero… | Se hace así |
@@ -229,6 +231,8 @@ Web estática, sin compilación ni servidor.
 **Nota y foto:** están en `momento.js`. La nota va con los apuntes. Las fotos van aparte, en IndexedDB, con el id de su apunte: así no les quitan sitio ni pueden estropearlos.
 
 **Amigos:** `amigos.js` envía las cifras de `marca()` y recibe las de los demás. El servidor solo se las da a quien también comparte. Un dato que se añada ahí lo ven todos.
+
+**La guía:** está en `guia.js`. Si cambia un apartado, o qué se guarda y dónde, hay que cambiarla también.
 
 **Buscadores de sitios:** al pulsar Buscar, el texto (y nada más) va a [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) y, si falla o no encuentra nada, a [Photon](https://photon.komoot.io). Ambos son gratuitos y para uso ocasional: Nominatim prohíbe buscar en cada tecla y limita a una consulta por segundo entre todos los usuarios de la app.
 
