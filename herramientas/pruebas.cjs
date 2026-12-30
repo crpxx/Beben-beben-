@@ -292,12 +292,12 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
   await caso('Juegos de cartas', async () => {
     const p = await abrir({ datos: base(), ahora: J });
     for (const id of ['nunca', 'probable', 'prefieres']) {
-      await juego(p, id); if (id === 'nunca') await p.click('[data-v=picante]'); await toca(p, 'empezar'); const una = await p.tx('.ju'); ok(id + ': no hay anterior', await p.isDisabled('[data-a=carta][data-v="-1"]'));
+      await juego(p, id); if (id === 'nunca') { igual('de entrada, sin filtros', await p.getAttribute('[data-v=extremo]', 'aria-pressed'), 'true'); await p.click('[data-v=suave]'); } await toca(p, 'empezar'); const una = await p.tx('.ju'); ok(id + ': no hay anterior', await p.isDisabled('[data-a=carta][data-v="-1"]'));
       await toca(p, 'carta', 1); ok(id + ': cambia', await p.tx('.ju') !== una); await toca(p, 'carta', -1); igual(id + ': atrás', await p.tx('.ju'), una); await p.click('#juego .cerrar');
     }
-    await juego(p, 'nunca'); await toca(p, 'empezar'); const n = await p.evaluate(() => NUNCA.picante.length), v = new Set();
+    await juego(p, 'nunca'); ok('recuerda el tono', await p.getAttribute('[data-v=suave]', 'aria-pressed') === 'true'); await toca(p, 'empezar'); const n = await p.evaluate(() => NUNCA.suave.length), v = new Set();
     for (let i = 0; i < n - 2; i++) { v.add(await p.tx('.ju')); await toca(p, 'carta', 1); } igual('no repite hasta acabar el mazo', v.size, n - 2);
-    igual('cartas bien escritas', await p.evaluate(() => { const rep = l => l.filter((x, i) => l.indexOf(x) !== i); return [...rep(Object.values(PALABRAS).flatMap(x => rep(x.split('|')))), ...rep(TEMAS), ...rep(PRENDAS), ...rep(PROHIBIDAS.map(c => c.p)), ...PROHIBIDAS.filter(c => new Set(c.no).size !== 4 || c.no.some(x => llano(x) === llano(c.p))).map(c => c.p), ...rep(NUNCA.suave), ...rep(NUNCA.picante), ...rep(PROBABLE), ...PROBABLE.filter(x => !/^que .*\?$/.test(x)), ...PREFIERES.filter(x => x.length !== 2)]; }), []);
+    igual('cartas bien escritas', await p.evaluate(() => { const rep = l => l.filter((x, i) => l.indexOf(x) !== i); const los = m => [...m.suave, ...m.extremo], q = los(PROHIBIDAS); return [...Object.values(PALABRAS).flatMap(x => rep(x.split('|'))), ...[TEMAS, PRENDAS, NUNCA, PROBABLE].flatMap(m => rep(los(m))), ...rep(q.map(c => c.p)), ...q.filter(c => new Set(c.no).size !== 4 || c.no.some(x => llano(x) === llano(c.p))).map(c => c.p), ...los(PROBABLE).filter(x => !/^que .*\?$/.test(x)), ...los(PREFIERES).filter(x => x.length !== 2)]; }), []);
   });
   await caso('Sin cobertura y actualización', async () => {
     swViejo = 'apuntamela-1'; const p = await abrir({ datos: base(ANIO), sw: true }); await p.waitForFunction(() => navigator.serviceWorker.controller); await p.waitForTimeout(300);

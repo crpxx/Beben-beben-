@@ -73,9 +73,11 @@ Seis juegos para cuando os juntáis, todos con un solo móvil que se va pasando.
 | **El impostor** | Todos saben la palabra secreta menos uno, que disimula. Podéis poner hasta tres impostores y elegir categorías. |
 | **La bomba** | Sale un tema, se enciende la mecha y hay que decir algo y pasar el móvil antes de que estalle. |
 | **Prohibido decirlo** | Por equipos: explicar palabras en 60 segundos sin decir las tachadas. |
-| **Yo nunca** | Quien lo haya hecho baja un dedo. En versión para todos o con picante. |
+| **Yo nunca** | Quien lo haya hecho baja un dedo. |
 | **¿Quién es más probable?** | A la de tres, todos señaláis a alguien. |
 | **¿Qué prefieres?** | Dos opciones horribles y hay que elegir una. |
+
+Vienen en modo **Sin filtros (+18)**, con humor adulto. Antes de empezar se puede cambiar a **Para todos**; en El impostor, eligiendo otras categorías.
 
 ## La penúltima
 

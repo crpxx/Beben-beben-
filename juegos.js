@@ -35,7 +35,8 @@ const pintarJuegos = (() => {
   /* ---------- Partida ---------- */
   // J: la partida abierta. Los nombres de la mesa se guardan en S.mesa; lo demás dura lo que dura la app abierta
   let J = null, mesa = [], tic = 0, tocado = 0, luz = null, audio = null;
-  const op = { impostores: 1, pista: true, cats: new Set(Object.keys(PALABRAS)), nivel: 'suave' };
+  const ATREVIDAS = ['Picantes (+18)', 'Raras y extremas'], CATEGORIAS = [...ATREVIDAS, ...Object.keys(PALABRAS).filter(c => !ATREVIDAS.includes(c))]; // las atrevidas, primero y ya marcadas
+  const op = { impostores: 1, pista: true, cats: new Set(ATREVIDAS), nivel: 'extremo' };
   const boton = (a, t, c = '', x = '') => `<button class="boton ${c}" data-a="${a}" ${x}>${t}</button>`;
   const chip = (a, v, si, t) => `<button class="ficha-op" data-a="${a}" data-v="${esc(v)}" aria-pressed="${si}">${esc(t)}</button>`;
   const contador = (a, n, min, max, que) => `<div class="paso"><button data-a="${a}" data-v="-1" ${n <= min ? 'disabled' : ''} aria-label="Menos ${que}">−</button><span>${n}</span><button data-a="${a}" data-v="1" ${n >= max ? 'disabled' : ''} aria-label="Más ${que}">+</button></div>`;
@@ -50,6 +51,7 @@ const pintarJuegos = (() => {
     // Que no se apague la pantalla a mitad de partida, donde el móvil sepa hacerlo
     const mia = J; navigator.wakeLock?.request('screen').then(l => { if (J === mia) luz = l; else l.release(); }).catch(() => {});
   }
+  const reparte = (clave, mazo) => saca(`${clave}-${op.nivel}`, mazo[op.nivel]);
   function reglas(aviso = '', foco) {
     const m = MESA.find(x => x.id === J.id); J.fase = 'reglas'; let extra = '';
     if (J.id === 'impostor') {
@@ -58,9 +60,9 @@ const pintarJuegos = (() => {
         <div class="ju-nuevo"><input id="ju-nombre" maxlength="14" placeholder="Nombre" autocomplete="off" autocorrect="off" enterkeyhint="done" aria-label="Nombre del jugador"><button class="boton" data-a="nuevo">Añadir</button></div><p class="ju-nota" role="status">${aviso}</p>
         <div class="ju-fila"><div><b>Impostores</b><small>${max > 1 ? `Hasta ${max}, siendo ${mesa.length}` : 'Con 5 o más puede haber dos'}</small></div>${contador('impostores', op.impostores, 1, max, 'impostores')}</div>
         <div class="ju-fila"><div><b>Pista para el impostor</b><small>Sabrá de qué categoría es la palabra</small></div>${chip('pista', '', op.pista, op.pista ? 'Sí' : 'No')}</div>
-        <h3>Categorías</h3><div class="ju-gente">${Object.keys(PALABRAS).map(c => chip('cat', c, op.cats.has(c), c)).join('')}</div>`;
+        <h3>Categorías</h3><div class="ju-gente">${CATEGORIAS.map(c => chip('cat', c, op.cats.has(c), c)).join('')}</div>`;
     }
-    if (J.id === 'nunca') extra = `<h3>¿Cómo venís hoy?</h3><div class="ju-gente">${chip('nivel', 'suave', op.nivel === 'suave', 'Para todos')}${chip('nivel', 'picante', op.nivel === 'picante', 'Con picante')}</div>`;
+    else extra = `<h3>¿Cómo venís hoy?</h3><div class="ju-gente">${chip('nivel', 'extremo', op.nivel === 'extremo', 'Sin filtros (+18)')}${chip('nivel', 'suave', op.nivel === 'suave', 'Para todos')}</div>${op.nivel === 'extremo' ? '<p class="ju-nota">Picante, raro y sin vergüenza. Quien no quiera contestar, pasa y punto.</p>' : ''}`;
     const y = d.querySelector('.ju')?.scrollTop || 0, faltan = MINIMO_MESA - mesa.length;
     pon(`<div class="ju-dibujo">${DIBUJO[m.id]}</div><h2>${esc(m.n)}</h2><ol>${m.r.map(x => `<li>${esc(x)}</li>`).join('')}</ol>${extra}`,
       J.id === 'impostor' && faltan > 0 ? boton('empezar', `${faltan === 1 ? 'Falta' : 'Faltan'} ${pl(faltan, 'jugador', 'jugadores')}`, '', 'disabled') : boton('empezar', 'Empezar'), 'ju-reglas');
@@ -124,7 +126,7 @@ const pintarJuegos = (() => {
   }
   // iOS solo deja sonar lo que nace de un toque
   function despertarAudio() { try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume().catch(() => {}); } catch { audio = null; } }
-  function tema() { J.fase = 'tema'; J.tema = saca('bomba', TEMAS); pon(`<p class="grande">El tema es</p><h2>${esc(J.tema)}</h2><p>Enciéndela cuando estéis listos. Empieza quien tiene el móvil.</p>`, boton('mecha', 'Encender la mecha') + boton('tema', 'Otro tema', 'liso')); }
+  function tema() { J.fase = 'tema'; J.tema = reparte('bomba', TEMAS); pon(`<p class="grande">El tema es</p><h2>${esc(J.tema)}</h2><p>Enciéndela cuando estéis listos. Empieza quien tiene el móvil.</p>`, boton('mecha', 'Encender la mecha') + boton('tema', 'Otro tema', 'liso')); }
   function mecha() {
     J.fase = 'mecha'; J.dura = 15e3 + Math.random() * 40e3; J.fin = Date.now() + J.dura; despertarAudio();
     pon(`<h2>${esc(J.tema)}</h2><div class="ju-bomba">${DIBUJO.bomba}</div><p class="grande">Di una y pásala</p>`, ''); latir();
@@ -133,7 +135,7 @@ const pintarJuegos = (() => {
     if (J?.fase !== 'mecha') return; const q = J.fin - Date.now(); if (q <= 0) return estallar();
     sonar('tic'); tic = setTimeout(latir, Math.min(q, 280 + 620 * q / J.dura));
   }
-  function estallar() { J.fase = 'bum'; tocado = Date.now() + 500; sonar('bum'); navigator.vibrate?.(600); pon(`<h2 class="ju-bum">¡Bum!</h2><p class="grande">Le ha tocado a quien tiene el móvil. Su prenda:</p><div class="ju-papel"><strong class="frase">${esc(saca('prenda', PRENDAS))}</strong></div>`, boton('tema', 'Otra bomba'), 'ju-estalla'); }
+  function estallar() { J.fase = 'bum'; tocado = Date.now() + 500; sonar('bum'); navigator.vibrate?.(600); pon(`<h2 class="ju-bum">¡Bum!</h2><p class="grande">Le ha tocado a quien tiene el móvil. Su prenda:</p><div class="ju-papel"><strong class="frase">${esc(reparte('prenda', PRENDAS))}</strong></div>`, boton('tema', 'Otra bomba'), 'ju-estalla'); }
 
   /* ---------- Prohibido decirlo ---------- */
   const EQUIPOS = ['Rubias', 'Tostadas'];
@@ -141,7 +143,7 @@ const pintarJuegos = (() => {
   function equipo() { J.fase = 'equipo'; pon(`${marcador()}<p>Turno ${Math.floor(J.turno / 2) + 1} de ${TURNOS}. Jugáis</p><h2>Las ${EQUIPOS[J.turno % 2].toLowerCase()}</h2><p>Que coja el móvil quien vaya a explicar. Un rival se pone a su lado a vigilar.</p>`, boton('crono', `Empezar los ${TURNO} segundos`)); }
   function crono() { despertarAudio(); J.fase = 'crono'; J.antes = J.puntos[J.turno % 2]; J.fin = Date.now() + TURNO * 1e3; carta(); correr(); }
   function carta() {
-    const c = J.carta = saca('prohibido', PROHIBIDAS);
+    const c = J.carta = reparte('prohibido', PROHIBIDAS);
     pon(`<div class="ju-tiempo"><strong id="ju-seg"></strong><span>${J.puntos[J.turno % 2]} puntos</span></div><div class="ju-papel"><strong>${esc(c.p)}</strong><ul>${c.no.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`, `<div class="ju-tres">${boton('jugada', 'Ha dicho una', 'liso', 'data-v="-1"')}${boton('jugada', 'Paso', 'liso', 'data-v="0"')}</div>${boton('jugada', '¡Acertada!', '', 'data-v="1"')}`); segundos();
   }
   function segundos() { const s = Math.max(0, Math.ceil((J.fin - Date.now()) / 1e3)), e = $('#ju-seg'); if (e) { e.textContent = s; e.classList.toggle('poco', s <= 10); } return s; }
@@ -158,9 +160,9 @@ const pintarJuegos = (() => {
 
   /* ---------- Los de cartas: se lee, se pasa y se puede volver atrás ---------- */
   const CARTAS = {
-    nunca: () => { const [c, l] = op.nivel === 'picante' ? ['nunca-p', NUNCA.picante] : ['nunca-s', NUNCA.suave]; return `<p class="grande">Yo nunca</p><h2 class="ju-carta">${esc(saca(c, l))}</h2>`; },
-    probable: () => `<p class="grande">¿Quién es más probable</p><h2 class="ju-carta">${esc(saca('probable', PROBABLE))}</h2>`,
-    prefieres: () => { const [a, b] = saca('prefieres', PREFIERES); return `<div class="ju-dos"><div><h2>${esc(a)}</h2></div><span>o</span><div><h2>${esc(b)}</h2></div></div>`; },
+    nunca: () => `<p class="grande">Yo nunca</p><h2 class="ju-carta">${esc(reparte('nunca', NUNCA))}</h2>`,
+    probable: () => `<p class="grande">¿Quién es más probable</p><h2 class="ju-carta">${esc(reparte('probable', PROBABLE))}</h2>`,
+    prefieres: () => { const [a, b] = reparte('prefieres', PREFIERES); return `<div class="ju-dos"><div><h2>${esc(a)}</h2></div><span>o</span><div><h2>${esc(b)}</h2></div></div>`; },
   };
   function siguiente(n) {
     J.fase = 'carta'; J.i = Math.max(0, J.i + n); if (J.i >= J.vistas.length) J.vistas.push(CARTAS[J.id]());
