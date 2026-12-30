@@ -92,9 +92,11 @@ Todo tiene versión de día y de noche: sigue el modo claro u oscuro de tu móvi
 
 ## Amigos
 
-<img src="docs/amigos.png" alt="Tres pantallas: el podio total de la semana con los personajes, el de cervezas del año y un cara a cara" width="100%">
+<img src="docs/amigos.png" alt="Tres pantallas: el podio de la semana contigo destacado en rojo, el editor de tu personaje y un cara a cara" width="100%">
 
 El ranking de tu gente: quién lleva más consumiciones apuntadas esta semana, este mes y este año. Hay cinco podios: el total, cervezas, tintos y más, cubatas y chupitos. Un chupito cuenta como chupito aunque sea de ron o de ginebra. Las 0,0 también cuentan. Tiene su propia pestaña, al lado de La barra.
+
+Tú sales siempre con la etiqueta roja «TÚ», para encontrarte de un vistazo. Con «Mi personaje» eliges el vaso, el color, los ojos, la boca, lo que llevas en la cabeza y lo del cuello, y los demás te ven así. Si no lo tocas, te toca uno según tu nombre.
 
 Cada amigo es un personaje. Tócalo y te dice algo; después puedes ponerte con él en un **Cara a cara**. Os compara en total y por tipo de bebida, y en el del año salen además los días sin beber. Es para reírse un rato, no para beber más por subir puestos.
 
@@ -134,7 +136,7 @@ Solo salen estas cosas:
 
 - **Tu nombre y si tienes acceso**, que se guardan en Supabase, en la lista de quién puede entrar. Solo la ve quien la lleva. Cuando pides entrar o te unes al ranking, le puede llegar un aviso al móvil con tu nombre, cifrado y solo para esa persona. Si quieres que te borren, pídeselo.
 - **La copia en la nube, solo si la activas.** Se guardan también en Supabase tus bebidas, notas y sitios. La app no se los enseña a nadie, pero quien lleva la lista podría llegar a verlos.
-- **Tus totales, solo si entras en el ranking de Amigos.** Se guarda en Supabase cuántas cervezas, cubatas, tintos y chupitos apuntas esta semana y la pasada, este mes y el pasado, y cada año. De cada año, también litros, bebidas distintas, días sin beber, mejor racha y medallas. Lo ven, con tu nombre, quienes también están en el ranking. Si compartías de antes y no has entrado, solo se comparte lo de cada año. Nunca salen las marcas, las horas, los sitios ni las fotos. Si lo dejas, se borra.
+- **Tus totales, solo si entras en el ranking de Amigos.** Se guarda en Supabase cuántas cervezas, cubatas, tintos y chupitos apuntas esta semana y la pasada, este mes y el pasado, y cada año. De cada año, también litros, bebidas distintas, días sin beber, mejor racha y medallas. Si cambias tu personaje, también se guarda cómo es. Lo ven, con tu nombre, quienes también están en el ranking. Si compartías de antes y no has entrado, solo se comparte lo de cada año. Nunca salen las marcas, las horas, los sitios ni las fotos. Si lo dejas, se borra.
 - **La zona del mapa que miras**, que se pide a OpenStreetMap para poder dibujarla.
 - **Lo que escribes al buscar un sitio**, que va a OpenStreetMap y, si falla o no encuentra nada, a Photon.
 
@@ -230,13 +232,13 @@ Web estática, sin compilación ni servidor.
 
 **Seguridad:** `index.html` lleva una política que solo deja ejecutar los archivos de la app y conectar con el mapa, los dos buscadores y la lista de acceso. Si se añade otro servicio, hay que añadirlo ahí. Todo lo que se lee del móvil o de una copia pasa por `normal()`, en `app.js`, que lo rehace campo a campo: un dato nuevo que no se añada allí se pierde al recargar.
 
-**Lista de acceso:** `puerta.js` habla con un proyecto de Supabase creado con `herramientas/supabase.sql` y después, en orden, `supabase-2-apuntes.sql`, `supabase-3-copia-opcional.sql`, `supabase-4-amigos.sql`, `supabase-5-competicion.sql`, `supabase-6-tipos.sql`, `supabase-7-avisos.sql` y `supabase-8-chupitos.sql`. Las tablas están cerradas y solo se llega a ellas por funciones que comprueban quién pregunta. La clave que aparece en `puerta.js` es la pública, pensada para estar a la vista: la secreta (`sb_secret_…`) no debe escribirse nunca en el repositorio. Si Supabase no contesta, quien ya estaba dentro sigue dentro. Protege la lista, pero no el programa: con el código a la vista, alguien con conocimientos puede abrir una copia vacía.
+**Lista de acceso:** `puerta.js` habla con un proyecto de Supabase creado con `herramientas/supabase.sql` y después, en orden, `supabase-2-apuntes.sql`, `supabase-3-copia-opcional.sql`, `supabase-4-amigos.sql`, `supabase-5-competicion.sql`, `supabase-6-tipos.sql`, `supabase-7-avisos.sql`, `supabase-8-chupitos.sql` y `supabase-10-personajes.sql`. Las tablas están cerradas y solo se llega a ellas por funciones que comprueban quién pregunta. La clave que aparece en `puerta.js` es la pública, pensada para estar a la vista: la secreta (`sb_secret_…`) no debe escribirse nunca en el repositorio. Si Supabase no contesta, quien ya estaba dentro sigue dentro. Protege la lista, pero no el programa: con el código a la vista, alguien con conocimientos puede abrir una copia vacía.
 
 **Copia en la nube:** es opcional. Sin PIN, el servidor no acepta apuntes de nadie. `nube.js` junta lo del móvil con lo guardado comparándolos con la última versión que vieron los dos. Un móvil vacío o con los datos rotos nunca borra nada. El servidor rechaza lo que venga de una versión atrasada, bloquea los intentos de adivinar un PIN y guarda las 30 últimas versiones de cada persona.
 
 **Nota y foto:** están en `momento.js`. La nota va con los apuntes. Las fotos van aparte, en IndexedDB, con el id de su apunte: así no les quitan sitio ni pueden estropearlos.
 
-**Amigos:** `amigos.js` envía los totales de `marca()` y `rato()` y recibe los de los demás. El servidor solo se los da a quien también está en el ranking. Un dato que se añada ahí lo ven todos.
+**Amigos:** `amigos.js` envía los totales de `marca()` y `rato()` y recibe los de los demás. El servidor solo se los da a quien también está en el ranking. Un dato que se añada ahí lo ven todos. Los personajes están en `munecos.js`: las piezas nuevas se añaden al final de su lista, nunca en medio.
 
 **La guía:** está en `guia.js`. Si cambia un apartado, o qué se guarda y dónde, hay que cambiarla también.
 
