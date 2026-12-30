@@ -92,11 +92,12 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
     let p = await abrir({ permiso: true });
     ok('saluda', await p.isVisible('#hola[open]')); await p.click('[data-mias]');
     ok('listo apagado sin elegir', await p.isDisabled('[data-listo]'));
-    const b = p.locator('[data-elige]'); for (let i = 0; i < 9; i++) await b.nth(i).click();
-    ok('máximo 8', /Caben 8/.test(await p.tx('[data-listo]'))); await b.nth(0).click(); await p.click('[data-listo]');
-    igual('7 elegidas', (await p.est()).siempre.length, 7);
+    const b = p.locator('[data-elige]'); for (let i = 0; i < 12; i++) await b.nth(i).click();
+    igual('caben más de 8', await p.tx('[data-listo]'), 'Listo, 12 elegidas'); await b.nth(0).click(); await p.click('[data-listo]');
+    igual('11 elegidas', (await p.est()).siempre.length, 11);
     await p.click('[data-si]'); await p.waitForTimeout(200); igual('GPS activado', (await p.est()).donde, true);
-    await p.reload(); ok('no vuelve a preguntar', !(await p.isVisible('#hola[open]')));
+    await p.reload(); ok('no vuelve a preguntar', !(await p.isVisible('#hola[open]'))); igual('siguen las 11 al volver', await p.locator('#siempre [data-pon]').count(), 11);
+    const o = await p.locator('#abrir').boundingBox(), n = await p.locator('nav').boundingBox(); ok('Otra cosa se ve sin bajar', o.y + o.height <= n.y, [o, n]);
     p = await abrir({}); await p.click('[data-tipicas]'); await p.click('[data-no]'); await p.waitForTimeout(100);
     const s = await p.est(); igual('típicas', [s.siempre.length, s.donde, s.paso], [5, false, 1]);
     p = await abrir({}); await p.click('[data-tipicas]'); await p.click('[data-si]'); await p.waitForTimeout(400);
@@ -264,6 +265,7 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
     const p = await abrir({ datos: base(), ahora: J }); await p.click('#abrir');
     await p.fill('#buscar', 'MÁLAGA tostada'); ok('busca sin acentos y por varias palabras', await p.locator('#lista .trago').count() > 0);
     await p.fill('#buscar', ''); for (const f of ['cerveza', 'cubata', 'otra', 'chupito', 'todo']) { await p.click(`[data-filtro=${f}]`); ok('filtro ' + f, await p.locator('#lista .trago').count() > 5); }
+    for (const [f, t] of [['chupito', 'Chupitos Colaboración de Sali. Si pica, las quejas a su mesa.'], ['cubata', 'Cócteles Colaboración de Leyre. La sombrillita es cosa suya.']]) { await p.click(`[data-filtro=${f}]`); igual('colaboración en ' + f, (await p.locator('#lista h3:has(small)').allInnerTexts()).map(x => x.replace(/\s+/g, ' ')), [t]); }
     await p.click('[data-filtro=cubata]'); await p.locator('#lista .pon').first().click(); await p.click('[data-mez=limon]').catch(() => p.locator('[data-mez]').nth(1).click()); await p.click('[data-dentro]');
     ok('cubata con refresco', !!(await p.est()).tragos[0].m);
     await p.click('#abrir'); const malo = '<img src=x onerror=window.PWN=1>'; await p.fill('#buscar', malo); await p.click('[data-crear=cerveza]');
@@ -476,7 +478,7 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     const p = await abrir({ datos: base(viejos), ahora: J }); igual('los de antes cuentan como cubatas', await p.evaluate(() => S.tragos.map(tipoDe)), ['cubata', 'cubata', 'chupito']);
     igual('todos con vaso, tamaños y colores buenos', await p.evaluate(() => CATALOGO.filter(d => d.coctel && !(CRISTAL[d.v] && d.f?.length && d.f.every(f => FORMATOS[f]) && d.o && d.liq.split('/').every(c => /^#[0-9A-F]{6}$/.test(c)))).map(d => d.id)), []);
     igual('se dibujan en todos sus tamaños', await p.evaluate(() => CATALOGO.filter(d => d.coctel && [undefined, ...d.f.map(f => FORMATOS[f]), { n: 'A medida', cl: 20, v: 'vaso' }].some(f => /undefined|NaN/.test(dibuja(d, f)))).map(d => d.id)), []);
-    await p.click('#abrir'); await p.click('[data-filtro=cubata]'); const t = await p.locator('#lista h3').allTextContents(); ok('con su apartado', t.includes('Ron') && t.includes('Cócteles') && t.includes('Cócteles sin alcohol'), t);
+    await p.click('#abrir'); await p.click('[data-filtro=cubata]'); const t = await p.locator('#lista h3').allTextContents(); ok('con su apartado', t.includes('Ron') && t.some(x => x.startsWith('CóctelesColaboración')) && t.includes('Cócteles sin alcohol'), t);
     await p.fill('#buscar', 'cócteles'); igual('se buscan por cóctel', await p.locator('#lista .trago').count(), await p.evaluate(() => CATALOGO.filter(d => d.coctel).length));
     await p.fill('#buscar', 'negroni'); await p.click('#lista [data-ficha=negroni]'); igual('sin refresco que elegir', await p.locator('#ficha [data-mez]').count(), 0); igual('en masculino', await p.tx('#ficha h2'), 'Póngame un…'); await p.click('[data-dentro]');
     const x = (await p.est()).tragos.at(-1); igual('apuntado', [x.d, x.f, x.cl, x.m], ['negroni', 'corto', 12, undefined]);
