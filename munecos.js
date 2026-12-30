@@ -1,10 +1,14 @@
 'use strict';
 // Los personajes de Amigos y el espejo donde cada uno cambia el suyo. Mientras no lo toque, sale de su nombre.
-// Se guardan como seis letras, una por apartado de PIEZAS: su sitio en la lista, en base 36. Las piezas nuevas se añaden siempre al final, o a la gente le cambiaría la cara.
+// Se guardan en una línea: seis letras, una por apartado de PIEZAS (su sitio en la lista, en base 36), el color exacto en seis cifras y una letra con el baile. Quien tenga la app de antes solo recibe las seis primeras, con el color de la lista más parecido.
+// Las piezas y los bailes nuevos se añaden siempre al final, o a la gente le cambiaría el suyo.
 const TRAZO = '#2B1206', RAYA = `fill="none" stroke="${TRAZO}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"`, ROJO = '#C8102E';
 const TINTES = [['Amarillo', '#F9B71C'], ['Salmón', '#F58A6B'], ['Verde', '#7CC6A4'], ['Azul', '#7FB7E6'], ['Rosa', '#EE9BBE'], ['Morado', '#C3A2E3'], ['Vainilla', '#F2D06B'], ['Naranja', '#F79A3E'], ['Turquesa', '#4FC6C0'], ['Oliva', '#A9BF45'], ['Barro', '#CF9A72'], ['Gris', '#CDD3D8'], ['Eléctrico', '#0001F2']];
-// Sobre un color oscuro la cara no se vería: las líneas van en claro y lo relleno, con borde claro
-const OSCUROS = ['#0001F2'], aclarar = s => s.replaceAll(`stroke="${TRAZO}"`, 'stroke="#FFFAEC"').replace(/(<path [^>]*)fill="#2B1206"/g, '$1fill="#2B1206" stroke="#FFFAEC" stroke-width="2"');
+// El color puede ser cualquiera. Sobre uno oscuro, las líneas de la cara van en claro y lo relleno, con borde claro; sobre uno casi blanco se perfilan los ojos
+const cifras = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), claridad = h => cifras(h).map(x => (x /= 255) <= .04 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4).reduce((a, x, i) => a + x * [.2126, .7152, .0722][i], 0);
+const aclarar = s => s.replaceAll(`stroke="${TRAZO}"`, 'stroke="#FFFAEC"').replace(/(<path [^>]*)fill="#2B1206"/g, '$1fill="#2B1206" stroke="#FFFAEC" stroke-width="2"');
+const perfilar = s => s.replaceAll('fill="#fff"', `fill="#fff" stroke="${TRAZO}" stroke-width="1.600"`);
+const masParecido = h => { const a = cifras(h), d = TINTES.map(([, t]) => cifras(t).reduce((n, x, i) => n + (x - a[i]) ** 2, 0)); return d.indexOf(Math.min(...d)); };
 // y: dónde se apoya el gorro. tras: lo que va por detrás del cuerpo
 const espumita = x => `<g class="espumita" fill="#FFFAEC"><circle cx="${30 + x}" cy="32" r="10"/><circle cx="44" cy="27" r="12"/><circle cx="59" cy="28" r="11"/><circle cx="${71 - x}" cy="33" r="9"/></g>`;
 const VASOS = [
@@ -56,32 +60,43 @@ const CUELLOS = [
   ['Collar hawaiano', [[27, 88], [35, 94], [45, 98], [55, 98], [65, 94], [73, 88]].map(([x, y], i) => flor(x, y, 3.6, ['#EE5A9A', '#FFFAEC', '#8E5BD0'][i % 3])).join('')],
   ['Medalla', `<path d="M38 88L50 99L62 88" fill="none" stroke="${ROJO}" stroke-width="4"/><circle cx="50" cy="103" r="8" fill="#FFD84D" stroke="#C48A00" stroke-width="2"/>`],
   ['Cencerro', `<path d="M27 89Q50 98 73 89" fill="none" stroke="#6B3A1E" stroke-width="4"/><path d="M44 95H56L59 109H41Z" fill="#E0A92E" stroke="#8A5A00" stroke-width="2"/><circle cx="50" cy="111" r="3" fill="#8A5A00"/>`]];
-const PIEZAS = [['Vaso', VASOS.map(v => v.n)], ...[['Color', TINTES], ['Ojos', OJOS], ['Boca', BOCAS], ['Cabeza', GORROS], ['Cuello', CUELLOS]].map(([n, l]) => [n, l.map(x => x[0])])];
+// Bailes propios, no copiados de ningún juego. Los movimientos están en styles.css (.b0, .b1…). El segundo dato es lo que lleva en la mano
+const BAILES = [['Saltitos', ''], ['Molinillo', ''], ['La ola', ''], ['Sevillana', ''], ['Robot', ''], ['Peonza', ''], ['Flan', ''], ['Brindis', '<text class="trasto" x="92" y="42" text-anchor="middle" font-size="26">🍺</text>'], ['Voltereta', ''], ['Gallina', ''], ['Conga', ''], ['Guitarreo', '<text class="trasto" x="52" y="105" text-anchor="middle" font-size="40">🎸</text>']];
+const PIEZAS = [['Vaso', VASOS.map(v => v.n)], ...[['Color', TINTES], ['Ojos', OJOS], ['Boca', BOCAS], ['Cabeza', GORROS], ['Cuello', CUELLOS], ['Baile', BAILES]].map(([n, l]) => [n, l.map(x => x[0])])];
+const COLOR = 1, BAILE = 6, EXACTO = 7; // sitios en la lista de caraDe(): los apartados de PIEZAS y, al final, el color exacto
 
 const numeroDe = s => [...s].reduce((a, x) => (a * 31 + x.codePointAt(0)) >>> 0, 7);
-function caraDeNombre(s) { const h = numeroDe(s), e = (h >>> 7) % 5; return [h % 3, (h >>> 3) % 7, +(e === 1), +(e === 2), +(e === 3), +(e === 4)]; }
-// Viene de otros móviles: solo valen seis letras, y una pieza que esta versión no conoce se queda en la primera
-const leerCara = c => typeof c === 'string' && /^[0-9a-z]{6}$/.test(c) ? [...c].map((x, i) => { const n = parseInt(x, 36); return n < PIEZAS[i][1].length ? n : 0; }) : null;
-const escribirCara = l => l.map(n => n.toString(36)).join('');
-const caraDe = q => leerCara(q.yo && P?.cara || q.cara) || caraDeNombre(String(q.nombre));
+function caraDeNombre(s) { const h = numeroDe(s), e = (h >>> 7) % 5; const c = (h >>> 3) % 7; return [h % 3, c, +(e === 1), +(e === 2), +(e === 3), +(e === 4), (h >>> 11) % BAILES.length, TINTES[c][1]]; }
+// Viene de otros móviles: solo vale con esa forma, y una pieza que esta versión no conoce se queda en la primera. Sin baile (app anterior), el de su nombre
+function leerCara(c, nombre) {
+  const m = typeof c === 'string' && /^([0-9a-z]{6})(?:([0-9a-f]{6})([0-9a-z]))?$/.exec(c); if (!m) return null;
+  const n = (x, i) => { const k = parseInt(x, 36); return k < PIEZAS[i][1].length ? k : 0; }, l = [...m[1]].map(n);
+  return [...l, m[3] ? n(m[3], BAILE) : caraDeNombre(nombre)[BAILE], m[2] ? '#' + m[2].toUpperCase() : TINTES[l[COLOR]][1]];
+}
+const escribirCara = l => l.slice(0, BAILE).map(n => n.toString(36)).join('') + l[EXACTO].slice(1).toLowerCase() + l[BAILE].toString(36);
+const caraDe = q => leerCara(q.yo && P?.cara || q.cara, String(q.nombre)) || caraDeNombre(String(q.nombre));
 // gesto: 'gana', 'bien' o 'duerme' (aún no ha pasado por la app en ese periodo)
-function personaje(q, gesto = 'bien') {
-  const [v, col, o, b, g, k] = caraDe(q), c = VASOS[v], piel = TINTES[col][1], i = (String(q.nombre).match(/[\p{L}\p{N}]/u)?.[0] || '?').toUpperCase(), dormido = gesto === 'duerme', gana = gesto === 'gana', claro = OSCUROS.includes(piel) ? aclarar : s => s;
+function personaje(q, gesto = 'bien', baila = false) {
+  const [v, , o, b, g, k, baile, piel] = caraDe(q), c = VASOS[v], luz = claridad(piel), i = (String(q.nombre).match(/[\p{L}\p{N}]/u)?.[0] || '?').toUpperCase(), dormido = gesto === 'duerme', gana = gesto === 'gana', claro = luz < .16 ? aclarar : luz > .75 ? perfilar : s => s, canto = luz < .03 ? 'stroke="#FFFAEC" stroke-opacity=".45" stroke-width="2"' : luz > .75 ? `stroke="${TRAZO}" stroke-opacity=".4" stroke-width="2"` : '';
+  baila &&= !dormido;
   const ojos = claro(dormido ? `<path d="M34 60q6 5 12 0M54 60q6 5 12 0" ${RAYA}/>` : OJOS[o][1]);
   const boca = claro(dormido ? `<circle cx="50" cy="${b === 2 ? 79 : 76}" r="4" fill="${TRAZO}"/>` : b === 6 ? '' : gana ? `<path d="M38 73H62Q60 86 50 86T38 73Z" fill="${TRAZO}"/><path d="M45 83q5-5 10 0q-5 4-10 0" fill="#F06C4F"/>` : `<path d="M41 75Q50 83 59 75" ${RAYA}/>`);
   const pelo = b === 1 ? claro(BOCAS[1][1]) : BOCAS[b][1], letra = k < 2 ? `<text x="50" y="100" text-anchor="middle" font-size="13" font-weight="800" fill="${claro === aclarar ? '#FFFAEC' : TRAZO}" font-family="Sofia,sans-serif">${esc(i)}</text>` : '';
-  return `<svg class="muneco-a ${gesto}" viewBox="0 -24 100 146" aria-hidden="true">${c.tras?.(piel) || ''}<g class="patas"><path d="M40 102V116H33M60 102V116H67" ${RAYA}/><path d="${gana ? 'M25 72Q6 62 8 42M75 72Q94 62 92 42' : 'M25 70Q12 76 14 90M75 70Q88 76 86 90'}" ${RAYA}/></g><path d="${c.d}" fill="${piel}"/>${c.mas}${b === 2 ? pelo + boca : boca + (dormido && b === 3 ? '' : pelo)}${ojos}${letra}${CUELLOS[k][1]}<g transform="translate(0 ${c.y})">${GORROS[g][1]}</g>${gana ? `<text x="50" y="${c.y - GORROS[g][2] - 2}" text-anchor="middle" font-size="26">👑</text>` : ''}${dormido ? `<text x="78" y="${c.y + 2}" font-size="18">💤</text>` : ''}</svg>`;
+  // En algunos bailes los brazos pasan por delante
+  const brazos = `<path class="bi" d="${gana && !baila ? 'M25 72Q6 62 8 42' : 'M25 70Q12 76 14 90'}" ${RAYA}/><path class="bd" d="${gana && !baila ? 'M75 72Q94 62 92 42' : 'M75 70Q88 76 86 90'}" ${RAYA}/>`, delante = baila && [1, 3, 11].includes(baile);
+  return `<svg class="muneco-a ${gesto}${baila ? ` baila b${baile}` : ''}" viewBox="0 -24 100 146" aria-hidden="true"><g class="todo">${c.tras?.(piel) || ''}<g class="patas"><path class="pi" d="M40 102V116H33" ${RAYA}/><path class="pd" d="M60 102V116H67" ${RAYA}/>${delante ? '' : brazos}</g><path d="${c.d}" fill="${piel}" ${canto}/>${c.mas}${b === 2 ? pelo + boca : boca + (dormido && b === 3 ? '' : pelo)}${ojos}${letra}${CUELLOS[k][1]}<g transform="translate(0 ${c.y})">${GORROS[g][1]}</g>${gana ? `<text x="50" y="${c.y - GORROS[g][2] - 2}" text-anchor="middle" font-size="26">👑</text>` : ''}${dormido ? `<text x="78" y="${c.y + 2}" font-size="18">💤</text>` : ''}${baila ? BAILES[baile][1] : ''}${delante ? `<g class="patas">${brazos}</g>` : ''}</g></svg>`;
 }
 
 /* ---------- El espejo ---------- */
 let cara = null, apartado = 0;
-const conCara = l => personaje({ nombre: P?.nombre || 'Tú', cara: escribirCara(l) }, 'bien');
+const suelto = () => !TINTES.some(t => t[1] === cara[EXACTO]);
+const conCara = (l, baila) => personaje({ nombre: P?.nombre || 'Tú', cara: escribirCara(l) }, 'bien', baila);
 function pintarEspejo() {
   const [n, l] = PIEZAS[apartado], y = $('#espejo').scrollTop;
   $('#espejo').innerHTML = `<div class="asa"><h2>Tu personaje</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
-  <div class="luna">${conCara(cara)}<button class="ficha-op" data-azar>Al azar</button></div>
+  <div class="luna">${conCara(cara, apartado === BAILE)}<button class="ficha-op" data-azar>Al azar</button></div>
   <div class="partes" role="group" aria-label="Qué cambiar">${PIEZAS.map(([x], i) => `<button data-parte="${i}" aria-pressed="${i === apartado}">${x}</button>`).join('')}</div>
-  <div class="piezas${apartado === 1 ? ' tintes' : ''}" role="group" aria-label="${n}">${l.map((x, i) => `<button data-pieza="${i}" aria-pressed="${i === cara[apartado]}" aria-label="${x}">${apartado === 1 ? `<i style="background:${TINTES[i][1]}"></i>` : conCara(cara.map((z, j) => j === apartado ? i : z))}<small>${x}</small></button>`).join('')}</div>
+  <div class="piezas${apartado === COLOR ? ' tintes' : ''}" role="group" aria-label="${n}">${l.map((x, i) => `<button data-pieza="${i}" aria-pressed="${apartado === COLOR ? TINTES[i][1] === cara[EXACTO] : i === cara[apartado]}" aria-label="${x}">${apartado === COLOR ? `<i style="background:${TINTES[i][1]}"></i>` : conCara(cara.map((z, j) => j === apartado ? i : z), apartado === BAILE)}<small>${x}</small></button>`).join('')}${apartado === COLOR ? `<label class="${suelto() ? 'si' : ''}"><input type="color" value="${cara[EXACTO].toLowerCase()}" aria-label="Otro color, el que quieras"><i ${suelto() ? `style="background:${cara[EXACTO]}"` : ''}></i><small>El que sea</small></label>` : ''}</div>
   <button class="boton" data-guarda>Me lo quedo</button>`;
   $('#espejo').scrollTop = y;
 }
@@ -90,7 +105,14 @@ $('#espejo').addEventListener('click', e => {
   const x = e.target.closest('button')?.dataset; if (!x) return;
   const volver = s => { pintarEspejo(); $('#espejo ' + s).focus({ preventScroll: true }); };
   if (x.parte) { apartado = +x.parte; volver(`[data-parte="${x.parte}"]`); }
-  if (x.pieza) { cara[apartado] = +x.pieza; volver(`[data-pieza="${x.pieza}"]`); }
-  if ('azar' in x) { cara = PIEZAS.map(([, l]) => Math.floor(Math.random() * l.length)); volver('[data-azar]'); }
+  if (x.pieza) { cara[apartado] = +x.pieza; if (apartado === COLOR) cara[EXACTO] = TINTES[+x.pieza][1]; volver(`[data-pieza="${x.pieza}"]`); }
+  if ('azar' in x) { cara = PIEZAS.map(([, l]) => Math.floor(Math.random() * l.length)); cara[EXACTO] = '#' + Math.floor(Math.random() * 0x1000000).toString(16).padStart(6, '0').toUpperCase(); cara[COLOR] = masParecido(cara[EXACTO]); volver('[data-azar]'); }
   if ('guarda' in x) { sellar({ cara: escribirCara(cara), caraSinMandar: true }); $('#espejo').close(); dicho = null; repintarAmigos(); mandarNumeros(true); }
+});
+// Mientras el selector del móvil está abierto no se repinta la hoja, o se cerraría: solo cambian el personaje y la muestra
+$('#espejo').addEventListener('input', e => {
+  if (e.target.type !== 'color' || !/^#[0-9a-f]{6}$/i.test(e.target.value)) return;
+  cara[EXACTO] = e.target.value.toUpperCase(); cara[COLOR] = masParecido(cara[EXACTO]);
+  $('#espejo .luna svg').outerHTML = conCara(cara); const l = e.target.parentNode; l.classList.add('si'); l.querySelector('i').style.background = cara[EXACTO];
+  $$('#espejo [data-pieza]').forEach((b, i) => b.setAttribute('aria-pressed', TINTES[i][1] === cara[EXACTO]));
 });
