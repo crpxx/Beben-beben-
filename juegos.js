@@ -25,7 +25,7 @@ const pintarJuegos = (() => {
     prefieres: dib(cana(0, 14, .95, '', '#3A1A0C', '#2B1206') + '<g transform="translate(82 26)"><path d="M4 8H60L53 104H11Z" fill="#A3183A"/><rect x="16" y="22" width="16" height="16" rx="3" fill="#fff" opacity=".45" transform="rotate(14 24 30)"/><rect x="32" y="44" width="16" height="16" rx="3" fill="#fff" opacity=".45" transform="rotate(-18 40 52)"/><circle cx="56" cy="8" r="17" fill="#F9D923" stroke="#FFFAEC" stroke-width="4"/><path d="M56-5V21M43 8H69" stroke="#FFFAEC" stroke-width="3"/></g>'),
   };
   const MESA = [
-    { id: 'draft', n: 'El draft', de: 'Para 2, con público', q: 'Mismo dinero, lotes sorpresa. Puja y monta la mejor mezcla.', r: ['Los dos empezáis con el mismo dinero y los mismos huecos.', 'Sale un lote y pujáis a la vez. Quien más ofrezca antes de que acabe el tiempo se lo lleva.', 'Nadie sabe qué vendrá después: ¿gastas ahora o esperas?', 'Con todo lleno, gana la mejor mezcla.'] },
+    { id: 'draft', n: 'El draft', de: 'Para 2, con público', q: 'Mismo dinero, lotes sorpresa. Puja y monta la mejor mezcla.', r: ['Los dos empezáis con el mismo dinero y los mismos huecos.', 'Sale un lote y pujáis sin prisa. Cuando uno pasa, el otro se lo lleva por lo que haya ofrecido.', 'Nadie sabe qué vendrá después: ¿gastas ahora o esperas?', 'Con todo lleno, gana la mejor mezcla.'] },
     { id: 'impostor', n: 'El impostor', de: 'De 3 a 12', q: 'Todos saben la palabra menos uno, que disimula.', r: ['Pasad el móvil: cada uno mira su papel a escondidas.', 'Por turnos, decid una palabra que tenga que ver. Ni muy clara ni muy rara.', 'Votad quién disimula. Si le pilláis, aún puede ganar adivinando la palabra.'] },
     { id: 'bomba', n: 'La bomba', de: '3 o más', q: 'Di una y pásala antes de que estalle.', r: ['Sale un tema y se enciende la mecha.', 'Di algo del tema, sin repetir, y pasa el móvil al siguiente.', 'A quien le estalle, prenda. Nadie sabe cuánto dura.'] },
     { id: 'prohibido', n: 'Prohibido decirlo', de: '4 o más, por equipos', q: 'Explica la palabra sin decir las obvias.', r: ['Haced dos equipos. Uno coge el móvil y su equipo adivina.', `Tiene ${TURNO} segundos para explicar palabras sin usar las tachadas.`, 'Alguien del otro equipo mira la pantalla y vigila las trampas.'] },
@@ -174,7 +174,7 @@ const pintarJuegos = (() => {
 
   /* ---------- El draft: dos personas, el mismo dinero y lotes que se van descubriendo ---------- */
   // Los lotes están en lotes.js. Regla de la reserva: siempre queda 1 € por hueco, así nadie se queda sin poder completar su mezcla
-  const LOTE_NUEVO = 9e3, LOTE_PUJA = 4500, SOBRAN = 4, SORPRESA = 'Sorpresa', REVUELTO = 'Todo mezclado';
+  const SOBRAN = 4, SORPRESA = 'Sorpresa', REVUELTO = 'Todo mezclado';
   const dr = { nombres: null, dinero: 20, huecos: 5, tema: SORPRESA, frente: true };
   const temasLibres = () => LOTES.filter(t => !t.fuerte || op.nivel === 'extremo');
   const huecos = i => dr.huecos - J.p[i].mix.length, tope = i => huecos(i) ? J.p[i].din - huecos(i) + 1 : 0;
@@ -203,34 +203,30 @@ const pintarJuegos = (() => {
       J.fase = 'solo'; pon(`<p>${esc(J.p[1 - solo].n)} ya ha terminado. Decide ${esc(J.p[solo].n)}</p><div class="dr-emoji">${l.e}</div><h2>${esc(l.n)}</h2><p>${forzoso() ? 'Ya no sobran lotes: te toca este.' : `Puedes dejar pasar ${pl(J.lotes.length - J.k - huecos(solo), 'lote', 'lotes')} más.`}</p>`,
         boton('quedar', `Me lo llevo por ${euros(1)}`, '', `data-v="${solo}"`) + (forzoso() ? '' : boton('soltar', 'Que pase', 'liso'))); return;
     }
-    Object.assign(J, { fase: 'puja', precio: 0, lider: -1, pasa: [false, false], fin: Date.now() + LOTE_NUEVO, dura: LOTE_NUEVO, ult: 0, s: 0 });
+    Object.assign(J, { fase: 'puja', precio: 0, lider: -1, pasa: [false, false], ult: 0 });
     const lado = i => `<div class="dr-lado" data-l="${i}"><div class="dr-quien"><b>${esc(J.p[i].n)}</b><span>${euros(J.p[i].din)} · ${J.p[i].mix.length} de ${dr.huecos}</span></div><h2>${esc(l.n)}</h2><p></p><div class="dr-bot"><button data-puja="${i}" data-n="1"></button><button data-puja="${i}" data-n="${dr.dinero > 20 ? 5 : 3}"></button><button data-pasa="${i}">Paso</button></div></div>`;
-    pon(`${lado(1)}<div class="dr-centro"><div class="dr-emoji">${l.e}</div><strong></strong><div class="dr-barra"><i></i></div></div>${lado(0)}`, '', 'dr-puja' + (dr.frente ? ' enfrente' : '')); refrescar(); contar();
+    pon(`${lado(1)}<div class="dr-centro"><div class="dr-emoji">${l.e}</div><strong></strong></div>${lado(0)}`, '', 'dr-puja' + (dr.frente ? ' enfrente' : '')); refrescar();
   }
   // Durante la puja no se rehace la pantalla: solo cambian textos y botones, para no perder ningún toque
   function refrescar() {
     $('#juego .dr-centro strong').textContent = J.lider < 0 ? '¿Quién abre?' : euros(J.precio);
     for (const i of [0, 1]) {
       const l = $(`#juego [data-l="${i}"]`), otro = J.p[1 - i].n, manda = J.lider === i; l.classList.toggle('manda', manda);
-      l.querySelector('p').textContent = manda ? `Es tuyo por ${euros(J.precio)}, de momento` : J.pasa[i] ? 'Has pasado' : J.lider < 0 ? `Puedes llegar a ${euros(tope(i))}` : tope(i) <= J.precio ? 'No te llega: guarda 1 € por hueco' : `Lo tiene ${otro}`;
+      l.querySelector('p').textContent = manda ? `Es tuyo por ${euros(J.precio)} si ${otro} pasa` : J.pasa[i] ? 'Has pasado' : J.lider < 0 ? `Puedes llegar a ${euros(tope(i))}` : tope(i) <= J.precio ? 'No te llega: guarda 1 € por hueco' : `Lo tiene ${otro}`;
       l.querySelectorAll('[data-puja]').forEach(b => { const v = J.precio + +b.dataset.n; b.textContent = euros(v); b.setAttribute('aria-label', `Pujar ${v} euros`); b.disabled = manda || J.pasa[i] || v > tope(i); });
       l.querySelector('[data-pasa]').disabled = manda || J.pasa[i];
     }
   }
+  // Sin reloj: el lote se cierra cuando uno pasa, o solo si al otro no le llega para subir
   function pujar(i, n) {
     const v = J.precio + n, ahora = Date.now(); if (J.lider === i || J.pasa[i] || v > tope(i)) return;
     if (ahora - J.ult < 250) return; // el precio acaba de cambiar bajo el dedo: ese toque no vale
-    Object.assign(J, { precio: v, lider: i, ult: ahora, dura: LOTE_PUJA, fin: ahora + LOTE_PUJA, s: 0 }); sonar('tic');
-    if (J.pasa[1 - i] || tope(1 - i) <= v) J.fin = ahora + 900;
-    refrescar();
+    Object.assign(J, { precio: v, lider: i, ult: ahora }); sonar('tic');
+    refrescar(); if (J.pasa[1 - i] || tope(1 - i) <= v) tic = setTimeout(adjudicar, 900); // el otro ya no puede subir
   }
-  function pasar(i) { if (J.lider === i || J.pasa[i]) return; J.pasa[i] = true; if (J.lider >= 0 || J.pasa[1 - i]) J.fin = Date.now(); refrescar(); }
-  function contar() {
-    if (J?.fase !== 'puja') return; const q = J.fin - Date.now(); if (q <= 0) return adjudicar();
-    const b = $('#juego .dr-barra i'); b.style.transform = `scaleX(${Math.min(1, q / J.dura)})`; b.parentNode.classList.toggle('poco', q < 2e3);
-    const s = Math.ceil(q / 1e3); if (s <= 2 && s !== J.s) sonar('tic'); J.s = s; tic = setTimeout(contar, 80);
-  }
+  function pasar(i) { if (J.lider === i || J.pasa[i]) return; J.pasa[i] = true; if (J.lider >= 0 || J.pasa[1 - i]) adjudicar(); else refrescar(); }
   function adjudicar() {
+    if (J?.fase !== 'puja') return;
     const l = J.lotes[J.k]; let i = J.lider, m;
     if (i < 0 && forzoso()) { i = huecos(0) === huecos(1) ? +(J.p[1].din > J.p[0].din) : +(huecos(1) > huecos(0)); m = `Nadie lo quería y ya no sobran lotes. Regalo para ${esc(J.p[i].n)}.`; }
     if (i >= 0) { meter(i, J.precio); m ||= `Para ${esc(J.p[i].n)} por ${euros(J.precio)}`; }

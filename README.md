@@ -85,7 +85,7 @@ Siete juegos para cuando os juntáis, todos con un solo móvil que se va pasando
 
 | Juego | De qué va |
 | --- | --- |
-| **El draft** | Dos personas, el mismo dinero y lotes sorpresa. Se puja a la vez y gana quien monte la mejor mezcla: tapas, futbolistas, coches, superpoderes y muchos temas más. |
+| **El draft** | Dos personas, el mismo dinero y lotes sorpresa. Se puja sin reloj, hasta que uno pasa, y gana quien monte la mejor mezcla: tapas, futbolistas, coches, superpoderes y muchos temas más. |
 | **El impostor** | Todos saben la palabra secreta menos uno, que disimula. Podéis poner hasta tres impostores y elegir categorías. |
 | **La bomba** | Sale un tema, se enciende la mecha y hay que decir algo y pasar el móvil antes de que estalle. |
 | **Prohibido decirlo** | Por equipos: explicar palabras en 60 segundos sin decir las tachadas. |
