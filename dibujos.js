@@ -77,13 +77,30 @@ function dibujoCerveza(d, f) {
   }
   return botella(d, f ? f.cl : 33);
 }
+// Vasito de culo gordo. liq: un color, o varios de arriba abajo separados por "/"
+function vasito(liq, ad) {
+  const l = liq.split('/'), y0 = 84, y1 = 138, h = (y1 - y0) / l.length, x = y => 25 + (y - 72) * .1;
+  const capas = l.map((c, i) => { const a = y0 + i * h, b = a + h; return `<path d="M${(x(a) + 3).toFixed(1)} ${a.toFixed(1)}H${(97 - x(a)).toFixed(1)}L${(97 - x(b)).toFixed(1)} ${b.toFixed(1)}H${(x(b) + 3).toFixed(1)}Z" fill="${c}"/>`; }).join('');
+  const grano = (a, b, g) => `<g transform="translate(${a} ${b}) rotate(${g})"><ellipse rx="6" ry="4" fill="#6B3A1E"/><path d="M-5 0Q0 2 5 0" stroke="#2A130B" stroke-width="1.500" fill="none"/></g>`;
+  const adorno = {
+    limon: rodaja(73, 72, 14, '#F2CF2B'), naranja: rodaja(73, 72, 14, '#F48A1E'), cafe: grano(40, 86, 20) + grano(52, 84, -25) + grano(62, 88, 40),
+    fresa: '<path d="M62 64C62 54 86 54 86 64C86 74 78 84 74 84C70 84 62 74 62 64Z" fill="#D9263E"/><path d="M64 58L74 62L84 58L79 53L74 48L69 53Z" fill="#3D9A50"/><path d="M69 67v2M79 67v2M74 73v2" stroke="#FBE9A0" stroke-width="2" stroke-linecap="round"/>',
+    menta: '<path d="M66 76C56 58 70 46 78 46C84 58 80 70 66 76Z" fill="#3D9A50"/><path d="M62 78C48 74 46 60 50 54C60 56 66 64 62 78Z" fill="#54B066"/>',
+    canela: '<path d="M56 92L76 48" stroke="#8A4B22" stroke-width="7" stroke-linecap="round"/><path d="M58 90L77 49" stroke="#B9733B" stroke-width="2" stroke-linecap="round"/>',
+    fuego: '<path d="M50 40C58 52 66 58 62 70C60 78 40 78 38 70C35 60 48 56 50 40Z" fill="#F48A1E"/><path d="M50 56C54 62 57 66 55 71C53 75 47 75 45 71C43 66 49 64 50 56Z" fill="#FBE04D"/>',
+  }[ad] || '';
+  return svg('<g transform="translate(-17.500 -53.900) scale(1.350)">' + suelo(22) + (ad === 'canela' ? adorno : '') + `<path d="M25 72H75L67 152H33Z" fill="#EAF3F5" stroke="#B9CCD3" stroke-width="2" stroke-linejoin="round"/>${capas}<path d="M33 142H67L66 151H34Z" fill="#CFDDE1"/><path d="M33 84L38 134" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/>` + (ad === 'canela' ? '' : adorno) + '</g>');
+}
+// Lo que hay dentro de cada botella, que no siempre es del color del cristal
+const LICOR = { Ron: '#C47A2C', Ginebra: '#E6F1F4', Whisky: '#C98932', Vodka: '#E6F1F4', Misterio: '#DADCC4', bacardi: '#E6F1F4', malibu: '#E6F1F4', 'puerto-indias': '#F6A3B8', licor43: '#E8B62D', jagermeister: '#3A1A10' };
+const esVasito = f => !!f && f.n === 'Chupito';
 function dibujoCubata(d, f, mezcla) {
   const m = REFRESCOS[mezcla || d.m] || REFRESCOS.cola;
   const adorno = hielo(43, 62, 14) + hielo(56, 78, -18) + hielo(41, 92, 30);
   if (f && f.v === 'balon') return copa(m.c, hielo(32, 52, 12) + hielo(52, 58, -20) + rodaja(66, 50, 12, '#F2CF2B'), 'balon');
   if (f && f.v === 'mini') return vaso({ arriba: 14, abajo: 26, y: 28, liq: m.c, dentro: hielo(26, 46, 14) + hielo(52, 54, -18) + hielo(40, 72, 30) + rodaja(72, 32, 13, '#F2CF2B') });
-  if (f && f.n === 'Chupito') return vaso({ arriba: 34, abajo: 38, y: 104, liq: d.b });
   const bot = `<g transform="translate(-13 0)"><path d="M41 18H55V44C55 52 72 52 72 66V146Q72 154 64 154H32Q24 154 24 146V66C24 52 41 52 41 44Z" fill="${d.b}"/><rect x="39" y="6" width="18" height="15" rx="2" fill="${d.tx === '#fff' ? d.c : d.tx}"/><rect x="24" y="76" width="48" height="46" fill="${d.c}"/><rect x="24" y="79" width="48" height="1.500" fill="${d.tx}" opacity=".6"/>${texto(d.l, 48, 99, 42, 16, d.tx)}<path d="M29 72V148" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".3"/></g>`;
+  if (esVasito(f)) return svg(suelo(38) + bot + `<g transform="translate(43 73) scale(.52)">${vasito(LICOR[d.id] || LICOR[d.o] || d.c).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>`);
   const v = vaso({ arriba: 26, abajo: 32, y: 30, liq: m.c, cristal: .95, dentro: adorno + rodaja(70, 34, 12, '#F2CF2B') });
   const dentro = v.replace(/^<svg[^>]*>|<\/svg>$/g, '');
   return svg(suelo(38) + bot + `<g transform="translate(38 62) scale(.6)">${dentro}</g>`);
@@ -97,6 +114,7 @@ function dibujoSoju(d, f) {
 }
 function dibujoOtra(d, f) {
   if (d.id === 'soju') return dibujoSoju(d, f);
+  if (d.k === 'chupito' || esVasito(f)) return vasito(d.liq, d.k === 'chupito' && d.ad);
   const v = f && (d.v !== 'copa' && d.v !== 'flauta') && ['lata', 'botella', 'jarra', 'mini', 'cana', 'pinta'].includes(f.v) ? f.v : d.v;
   const y = { mini: 28, pinta: 42, jarra: 48, cana: 74 }[v] || 58;
   const h = hielo(32, y + 20, 14) + hielo(53, y + 26, -18) + hielo(40, y + 42, 28);

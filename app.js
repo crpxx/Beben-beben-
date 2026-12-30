@@ -11,7 +11,7 @@ const pl = (n, uno, varios) => `${num(n)} ${n === 1 ? uno : varios}`;
 // Los objetos con claves que vienen de fuera no heredan nada: una bebida llamada «constructor» no debe encontrar nada raro
 const vacio = o => Object.assign(Object.create(null), o);
 const NUEVO = () => ({ v: 1, tragos: [], agua: [], siempre: [...DE_SIEMPRE], formato: vacio(), mezcla: vacio(), propias: [], tope: 0, desde: Date.now(), copia: 0, donde: null, paso: 0, vistas: {}, mesa: [], notas: vacio() });
-const MAX = 8, TIPOS = ['cerveza', 'cubata', 'otra'];
+const MAX = 8, TIPOS = ['cerveza', 'cubata', 'otra', 'chupito'];
 // guardado: lo que hay escrito en el móvil. bueno: el último estado sano, para volver a él si no se puede escribir
 let guardado = null, bueno = '', danado = false;
 function leer() { try { return localStorage.getItem(CLAVE); } catch { return null; } }
@@ -81,12 +81,17 @@ function propia(p) {
   const l = p.n.trim().split(/\s+/).slice(0, 2).join('/').slice(0, 20);
   const base = { id: p.id, n: p.n, l, o: 'De tu cosecha', k: p.k, propia: 1 };
   if (p.k === 'cubata') return { ...base, b: '#DCEAEF', c, tx: '#fff', m: 'cola', f: JUEGOS.cub };
+  if (p.k === 'chupito') return { ...base, liq: c, ad: 'nada', f: JUEGOS.chu };
   if (p.k === 'otra') return { ...base, liq: c, ad: 'hielo', v: 'vaso', f: JUEGOS.tin };
   return { ...base, g: 'm', c, tx: '#fff', ch: c, e: 'corona', tono: 'r', f: JUEGOS.es };
 }
 const todas = () => [...S.propias.map(propia), ...CATALOGO];
 const DESCONOCIDA = id => ({ ...propia({ id, n: 'Misterio', k: 'cerveza' }) });
 const bebida = id => CATALOGO.find(d => d.id === id) || (p => p && propia(p))(S.propias.find(p => p.id === id)) || DESCONOCIDA(id);
+// De qué cuenta cada apunte. Un chupito es chupito aunque sea de ron o de ginebra: manda el vaso, no la botella
+const deChupito = d => d.f.find(f => FORMATOS[f].n === 'Chupito');
+const tipoDe = x => { const d = bebida(x.d); return FORMATOS[x.f]?.n === 'Chupito' || x.f === 'medida' && x.cl <= 6 && d.k === 'cubata' ? 'chupito' : d.k; };
+const conMezcla = (d, x) => d.k === 'cubata' && tipoDe({ ...x, d: d.id }) === 'cubata';
 
 /* ---------- Fechas: la noche acaba a las 6, salvo Nochevieja ---------- */
 const anioDe = t => new Date(t).getFullYear();
@@ -108,6 +113,7 @@ const elegido = d => { const g = S.formato[d.id]; return g && (d.f.includes(g.f)
 const GRACIAS = {
   cerveza: ['Marchando.', 'Apuntada. Y una tapita, ¿no?', 'Esta la pago yo. Mentira.', 'Pa’ dentro.', 'Fresquita, fresquita.', 'Oído, barra.', '¡Bote!'],
   cubata: ['Cargadito, como te gusta.', 'Uy, la cosa se anima.', 'Uno y nos vamos, decías.', 'Apuntado. Mañana hablamos.'],
+  chupito: ['Arriba, abajo, al centro… apuntado.', 'Este lo pone la casa. Ojalá.', 'Pequeño, pero cuenta.', 'Apuntado. El siguiente, de agua.'],
   otra: ['Con mucho hielo, por favor.', 'Elegancia líquida.', 'Buena elección, oye.', 'Apuntado con cariño.'],
 };
 const UNICAS = { 'tinto-verano': ['Verano es un estado mental.', 'Tinto apuntado. Falta la playa.'], 'mahou-verde': ['Una verde, un clásico.'], 'mahou-roja': ['Cinco estrellas, como tú.'], 'eg-especial': ['¡Vaise á Galicia!', 'Boa escolla.'], 'alhambra-verde': ['Sin etiqueta y con clase.'], 'soju': ['¡Geonbae! Salud, en coreano.', 'Entra suave. Ya avisará.'], 'garrafon': ['Que Dios nos pille confesados.'] };
@@ -123,7 +129,7 @@ function apuntar(d, { f, cl, m, n = 1, t = Date.now() }) {
   if (!guardar()) return;
   const nueva = medallas(anioDe(t)).find(x => x.ok && !antes.has(x.id));
   const hoy = S.tragos.filter(x => diaDe(x.t) === diaDe(Date.now()) && moja(x)).length;
-  let msg = azar(UNICAS[d.id] && Math.random() < .5 ? UNICAS[d.id] : GRACIAS[d.k]);
+  let msg = azar(UNICAS[d.id] && Math.random() < .5 ? UNICAS[d.id] : GRACIAS[tipoDe({ d: d.id, f, cl })]);
   if (d.sin) msg = azar(['Cero coma cero remordimientos.', 'Tu yo de mañana te lo agradece.']);
   if (hoy === 3 && !d.sin) msg = 'Hoy el coche duerme en la calle.';
   if (hoy >= 4 && !d.sin) { msg = azar(['Un vasito de agua entre medias, anda.', '¿Has cenado? Come algo.', 'El agua es gratis, aprovecha.']); const a = $('#agua'); a.classList.remove('pide'); void a.offsetWidth; a.classList.add('pide'); }
@@ -185,7 +191,7 @@ function pintarBarra() {
 }
 
 /* ---------- La carta ---------- */
-const FILTROS = [['todo', 'Todo'], ['cerveza', 'Cervezas'], ['cubata', 'Cubatas'], ['otra', 'Tintos y más'], ['sin', 'Sin alcohol']];
+const FILTROS = [['todo', 'Todo'], ['cerveza', 'Cervezas'], ['cubata', 'Cubatas'], ['otra', 'Tintos y más'], ['chupito', 'Chupitos'], ['sin', 'Sin alcohol']];
 let filtro = 'todo', E = null; // E: ids elegidos cuando la carta está en modo «elige las tuyas»
 const llano = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const ESPANA = /Madrid|Galicia|Granada|Sevilla|Barcelona|Málaga|Zaragoza|Murcia|San Sebastián|Bilbao|Valencia|Gran Canaria|Tenerife|Mallorca|Ibiza|Burgos|Ourense|Jaén|España/;
@@ -195,41 +201,46 @@ function abrirCarta(eleccion) {
   $('#carta-titulo').textContent = E ? 'Elige las tuyas' : '¿Qué va a ser?'; $('#eleccion').hidden = !E;
   pintarCarta(); $('#carta').showModal(); $('#lista').scrollTop = 0; $('#buscar').blur();
 }
+const ORDEN_CORTO = { chupito: 0, otra: 1, cubata: 2 };
 function pintarCarta() {
   if (E) { const b = $('#eleccion button'); b.textContent = E.length ? `Listo, ${E.length} de ${MAX}` : 'Toca las que más bebes'; b.disabled = !E.length; }
   $('#filtros').innerHTML = FILTROS.map(([k, n]) => `<button class="ficha-op" data-filtro="${k}" aria-pressed="${filtro === k}">${n}</button>`).join('');
-  const q = llano($('#buscar').value.trim()), pal = q.split(/\s+/);
-  const r = todas().filter(d => (filtro === 'todo' || (filtro === 'sin' ? d.sin : d.k === filtro)) &&
-    (!q || pal.every(p => llano([d.n, d.o, d.k, TONOS[d.tono] || '', d.sin ? 'sin alcohol' : '', d.id].join(' ')).includes(p))));
+  const q = llano($('#buscar').value.trim()), pal = q.split(/\s+/).filter((p, i, l) => l.length === 1 || p !== 'de');
+  const corto = !E && (filtro === 'chupito' || pal.some(p => /^chupitos?$/.test(p))); // se piden en chupito: cada una se abre ya con ese tamaño
+  const r = todas().filter(d => (filtro === 'todo' || (filtro === 'sin' ? d.sin : filtro === 'chupito' && corto ? deChupito(d) : d.k === filtro)) &&
+    (!q || pal.every(p => llano([d.n, d.o, d.k, TONOS[d.tono] || '', d.sin ? 'sin alcohol' : '', deChupito(d) ? 'chupitos' : '', d.id].join(' ')).includes(p))));
+  if (corto) r.sort((a, b) => ORDEN_CORTO[a.k] - ORDEN_CORTO[b.k]);
   const g = {};
   if (E && !q && filtro === 'todo') g['Para empezar'] = [...new Set([...S.siempre, ...ranking(S.tragos).slice(0, 6).map(x => x.d.id), ...DE_SIEMPRE, 'cruzcampo', 'estrella-damm', 'clara-limon', 'heineken', 'barcelo', 'beefeater', 'vermut-rojo'])].map(bebida);
-  for (const d of r) (g[d.propia ? 'De tu cosecha' : d.k === 'cubata' ? d.o : d.k === 'otra' ? 'Tintos y más' : ESPANA.test(d.o) || /^otra-|Mercadona|Lidl/.test(d.id + d.o) ? 'Cervezas de aquí' : 'Cervezas de fuera'] ||= []).push(d);
-  const invento = q => `<div class="nada"><p>${r.length ? '¿No está la tuya?' : 'Esa no la tenemos. Ni en el almacén.'}</p>${q ? `<p>Apunta «${esc(q)}» como:</p><div class="fila">${[['cerveza', 'Cerveza'], ['cubata', 'Cubata'], ['otra', 'Otra cosa']].map(([k, n]) => `<button class="ficha-op" data-crear="${k}">${n}</button>`).join('')}</div>` : '<p>Escribe su nombre arriba y la creas en un segundo.</p>'}</div>`;
-  $('#lista').innerHTML = Object.entries(g).map(([n, ds]) => `<h3>${esc(n)}</h3>` + ds.map(d => `<div class="trago ${E?.includes(d.id) ? 'si' : ''}"><button class="pon" ${E ? `data-elige="${esc(d.id)}" aria-pressed="${E.includes(d.id)}"` : `data-ficha="${esc(d.id)}"`}>${dibuja(d)}<b>${esc(d.n)}</b><small>${esc(d.o)}</small>${conNota(d.id)}</button></div>`).join('')).join('') + invento($('#buscar').value.trim());
+  for (const d of r) (g[d.propia ? 'De tu cosecha' : d.k === 'cubata' ? d.o : d.k === 'chupito' || corto ? 'Chupitos' : d.k === 'otra' ? 'Tintos y más' : ESPANA.test(d.o) || /^otra-|Mercadona|Lidl/.test(d.id + d.o) ? 'Cervezas de aquí' : 'Cervezas de fuera'] ||= []).push(d);
+  const invento = q => `<div class="nada"><p>${r.length ? '¿No está la tuya?' : 'Esa no la tenemos. Ni en el almacén.'}</p>${q ? `<p>Apunta «${esc(q)}» como:</p><div class="fila">${[['cerveza', 'Cerveza'], ['cubata', 'Cubata'], ['chupito', 'Chupito'], ['otra', 'Otra cosa']].map(([k, n]) => `<button class="ficha-op" data-crear="${k}">${n}</button>`).join('')}</div>` : '<p>Escribe su nombre arriba y la creas en un segundo.</p>'}</div>`;
+  $('#lista').innerHTML = Object.entries(g).map(([n, ds]) => `<h3>${esc(n)}</h3>` + ds.map(d => `<div class="trago ${E?.includes(d.id) ? 'si' : ''}"><button class="pon" ${E ? `data-elige="${esc(d.id)}" aria-pressed="${E.includes(d.id)}"` : `data-ficha="${esc(d.id)}"${corto ? ` data-tam="${deChupito(d)}"` : ''}`}>${dibuja(d, corto ? FORMATOS[deChupito(d)] : undefined)}<b>${esc(d.n)}</b><small>${esc(d.o)}</small>${conNota(d.id)}</button></div>`).join('')).join('') + invento($('#buscar').value.trim());
 }
 
 /* ---------- La ficha ---------- */
 let F;
 const ELLAS = ['clara-limon', 'clara-casera', 'sangria', 'manzanilla', 'sidra', 'margarita', 'agua-valencia', 'pina-colada'];
-const esUn = d => d.k === 'cubata' || d.k === 'otra' && !d.propia && !ELLAS.includes(d.id);
+const esUn = (d, x) => tipoDe({ ...x, d: d.id }) === 'chupito' || d.k === 'cubata' || d.k === 'otra' && !d.propia && !ELLAS.includes(d.id);
 const fechaLocal = t => { const d = new Date(t - new Date(t).getTimezoneOffset() * 6e4); return d.toISOString().slice(0, 16); };
-function abrirFicha(id) {
-  const d = bebida(id), g = elegido(d);
+function abrirFicha(id, tam) {
+  const d = bebida(id), g = FORMATOS[tam] ? { f: tam, cl: FORMATOS[tam].cl } : elegido(d);
   F = { d, f: g.f, cl: g.cl, m: d.k === 'cubata' ? S.mezcla[id] || d.m : '', n: 1, cuando: 'ahora', t: 0 };
   pintarFicha(); $('#ficha').showModal(); $('#ficha').scrollTop = 0;
+  const f = $('#ficha .fila'), on = f.querySelector('[aria-pressed=true]'); if (on) f.scrollLeft += on.getBoundingClientRect().right - f.getBoundingClientRect().right + 16; // que se vea el tamaño elegido
+
 }
 function pintarFicha() {
   const { d } = F, fija = S.siempre.includes(d.id), ft = { ...(FORMATOS[F.f] || { n: 'A medida', v: d.k === 'cerveza' ? 'pinta' : 'vaso' }), cl: F.cl };
   const pos = $$('#ficha .fila').map(x => x.scrollLeft);
   const op = (at, v, on, tx) => `<button class="ficha-op" data-${at}="${v}" aria-pressed="${on}">${tx}</button>`;
-  $('#ficha').innerHTML = `<div class="asa"><h2>${esUn(d) ? 'Póngame un…' : 'Póngame una…'}</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
+  $('#ficha').innerHTML = `<div class="asa"><h2>${esUn(d, F) ? 'Póngame un…' : 'Póngame una…'}</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
   <div class="cabeza">${dibuja(d, ft, F.m)}<div><h2>${esc(d.n)}</h2><p>${esc(d.o)}${d.sin ? ', sin alcohol' : ''}</p><button class="enlace" data-fijar>${fija ? 'Quitar de las de siempre' : 'Poner en las de siempre'}</button></div></div>
   <p class="campo">Tamaño</p><div class="fila">${d.f.map(k => op('tam', k, F.f === k, `${FORMATOS[k].n} <em>${FORMATOS[k].cl} cl</em>`)).join('')}${op('tam', 'medida', F.f === 'medida', 'A medida')}</div>
   ${F.f === 'medida' ? `<input id="medida" type="number" inputmode="numeric" min="1" max="500" value="${F.cl}" aria-label="Centilitros">` : ''}
-  ${d.k === 'cubata' ? `<p class="campo">Con</p><div class="fila">${Object.entries(REFRESCOS).map(([k, r]) => op('mez', k, F.m === k, r.n)).join('')}</div>` : ''}
+  ${conMezcla(d, F) ? `<p class="campo">Con</p><div class="fila">${Object.entries(REFRESCOS).map(([k, r]) => op('mez', k, F.m === k, r.n)).join('')}</div>` : ''}
   <p class="campo">¿Cuándo?</p><div class="fila">${op('cuando', 'ahora', F.cuando === 'ahora', 'Ahora')}${op('cuando', 'ayer', F.cuando === 'ayer', esAnioNuevo() ? 'Antes de las uvas' : 'Anoche')}${esAnioNuevo() && Date.now() >= diaDe(Date.now()) + 6 * 36e5 ? op('cuando', 'uvas', F.cuando === 'uvas', 'Después de las uvas') : ''}${op('cuando', 'otro', F.cuando === 'otro', 'Otro día')}</div>
   ${F.cuando === 'otro' ? `<input id="fecha" type="datetime-local" min="2000-01-01T00:00" value="${fechaLocal(F.t || Date.now())}" max="${fechaLocal(Date.now())}" aria-label="Fecha y hora">` : ''}
-  <div class="pie"><div class="paso"><button data-n="-1" aria-label="Una menos">−</button><span>${F.n}</span><button data-n="1" aria-label="Una más">+</button></div><button class="boton" data-dentro>${F.n > 1 ? `Apúntame ${F.n}` : esUn(d) ? 'Apúntamelo' : 'Apúntamela'}</button></div>
+  <div class="pie"><div class="paso"><button data-n="-1" aria-label="Una menos">−</button><span>${F.n}</span><button data-n="1" aria-label="Una más">+</button></div><button class="boton" data-dentro>${F.n > 1 ? `Apúntame ${F.n}` : esUn(d, F) ? 'Apúntamelo' : 'Apúntamela'}</button></div>
   ${d.propia ? '<button class="enlace" data-olvidar>Borrar esta bebida de la carta</button>' : ''}`;
   $$('#ficha .fila').forEach((x, i) => { x.scrollLeft = pos[i] || 0; });
 }
@@ -258,9 +269,10 @@ $('#ficha').addEventListener('click', e => {
     if (F.cuando === 'ayer') { const y = new Date(diaDe(t)); y.setDate(y.getDate() - 1); y.setHours(22); t = y.getTime(); }
     if (F.cuando === 'uvas') t = diaDe(t) + 36e5; // la una de la madrugada del día 1
     if (F.cuando === 'otro') t = Math.max(Math.min(F.t || t, t), new Date(2000, 0, 1).getTime());
-    S.formato[F.d.id] = { f: F.f, cl: F.cl }; if (F.m) S.mezcla[F.d.id] = F.m;
+    const m = conMezcla(F.d, F) ? F.m : '';
+    S.formato[F.d.id] = { f: F.f, cl: F.cl }; if (m) S.mezcla[F.d.id] = F.m;
     $('#ficha').close(); $('#carta').close(); ir('barra');
-    apuntar(F.d, { f: F.f, cl: F.cl, m: F.m, n: F.n, t }); return;
+    apuntar(F.d, { f: F.f, cl: F.cl, m, n: F.n, t }); return;
   } else return;
   pintarFicha();
   if (x.tam === 'medida') $('#medida').focus();
@@ -305,11 +317,11 @@ function pintarCuenta() {
   if (hoja === 'historial') return pintarHistorial();
   if (hoja === 'fotos') return pintarFotos();
   if (hoja === 'numeros') return pintarNumeros();
-  const a = anioVisto, t = delAnio(a), litros = t.reduce((s, x) => s + x.cl, 0) / 100, k = q => t.filter(x => bebida(x.d).k === q).length;
+  const a = anioVisto, t = delAnio(a), litros = t.reduce((s, x) => s + x.cl, 0) / 100, k = q => t.filter(x => tipoDe(x) === q).length;
   const ios = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone && !PREVIA ? '<div class="instala"><b>Ponla en la pantalla de inicio</b>En Safari, Compartir y «Añadir a pantalla de inicio». El icono lleva su propia cuenta.</div>' : '';
   const cifra = (n, uno, varios) => `<div><b>${num(n)}</b><span>${n === 1 ? uno : varios}</span></div>`;
   const falta = MINIMO - t.length;
-  $('#cuenta').innerHTML = cabCuenta('La cuenta') + ios + (t.length ? `<div class="litros cifras"><div><strong>${num(litros, litros < 100 ? 1 : 0)}</strong><span>litros</span></div>${cifra(k('cerveza'), 'cerveza', 'cervezas')}${cifra(k('cubata'), 'cubata', 'cubatas')}${cifra(k('otra'), 'tintos y más', 'tintos y más')}</div>
+  $('#cuenta').innerHTML = cabCuenta('La cuenta') + ios + (t.length ? `<div class="litros cifras"><div><strong>${num(litros, litros < 100 ? 1 : 0)}</strong><span>litros</span></div>${cifra(k('cerveza'), 'cerveza', 'cervezas')}${cifra(k('cubata'), 'cubata', 'cubatas')}${cifra(k('otra'), 'tintos y más', 'tintos y más')}${k('chupito') ? cifra(k('chupito'), 'chupito', 'chupitos') : ''}</div>
   ${graficos(a, t)}
   <button class="cartel" data-penultima ${falta > 0 ? 'disabled' : ''}><b>La penúltima</b><span>${falta > 0 ? `Apunta ${falta} más` : `Tu ${a}`}</span></button>` : `<div class="vacio">${dibuja(bebida('mahou-roja'), FORMATOS.cana)}<h2>Aquí no debes nada</h2></div>`)
   + `<div class="opciones">${t.length ? opcion('data-hoja="historial"', 'Historial', num(t.length)) + (fotosDe(a).length ? opcion('data-hoja="fotos"', 'Fotos', num(fotosDe(a).length)) : '') + opcion('data-hoja="numeros"', 'Estadísticas') + opcion('data-compartir', 'Compartir imagen') + opcion('data-csv', 'Exportar a Excel') : ''}${mandoYo() ? opcion('data-gente', 'Quién entra', enPuerta()) : ''}${opcion('data-ajustes', 'Ajustes y copia de seguridad', avisoCopia())}${PREVIA ? '' : opcion('data-guia', 'Cómo funciona')}</div>`;
@@ -381,7 +393,7 @@ function medallas(a) {
     ['invierno', 'Negacionista del frío', 'Un tinto de verano en pleno invierno', f((d, x) => /^tinto-/.test(x.id) && (d.getMonth() < 2 || d.getMonth() === 11)), 'estrella8', '#3E8FB5'],
     ['patricio', 'Irlandés por un día', 'Una cerveza negra el 17 de marzo', f((d, x) => x.tono === 'n' && d.getMonth() === 2 && d.getDate() === 17), 'arpa', '#0F6B3C'],
     ['martes', 'Un martes cualquiera', 'Una caña en martes. Sin motivo', t.some(x => x.f === 'cana' && new Date(diaDe(x.t)).getDay() === 2), 'espiga', '#C99A2E'],
-    ['sin', 'Cero coma cero', `Cervezas sin: ${veces(b.filter(d => d.sin).length, 5)}`, b.filter(d => d.sin).length >= 5, 'cruz', '#1D74C4'],
+    ['sin', 'Cero coma cero', `Cervezas sin: ${veces(b.filter(d => d.sin && d.k === 'cerveza').length, 5)}`, b.filter(d => d.sin && d.k === 'cerveza').length >= 5, 'cruz', '#1D74C4'],
     ['camello', 'Camello honorífico', `Vasos de agua: ${veces(agua, 25)}`, agua >= 25, 'lupulo', '#28A0A8'],
     ['semana', 'Semana de retiro', `Días seguidos sin beber: ${veces(s.mejor, 7)}`, s.mejor >= 7, 'sol', '#7E9B3A'],
     ['mes', 'Monje de clausura', `Días seguidos sin beber: ${veces(s.mejor, 30)}`, s.mejor >= 30, 'cruz', '#6B4A2B'],
@@ -470,8 +482,8 @@ async function restaurar(n, archivo, fotos = []) {
 function hojaCSV(a) {
   // Un texto que empiece por = + - @ se ejecutaría como fórmula en Excel
   const c = v => { let s = typeof v === 'number' ? String(v).replace('.', ',') : String(v ?? ''); if (typeof v !== 'number' && /^\s*[=+\-@＝＋－＠]|^[\t\r\n]/.test(s)) s = "'" + s; return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-  const dos = n => String(n).padStart(2, '0'), tipo = { cerveza: 'Cerveza', cubata: 'Cubata', otra: 'Tintos y más' };
-  const filas = delAnio(a).map(t => { const d = bebida(t.d), f = new Date(t.t); return [`${dos(f.getDate())}/${dos(f.getMonth() + 1)}/${f.getFullYear()}`, `${dos(f.getHours())}:${dos(f.getMinutes())}`, tipo[d.k], d.n, d.o, formatoDe(t).n, t.cl, REFRESCOS[t.m]?.n || '', d.sin ? 'Sí' : 'No', t.s || '', t.p?.[0] ?? '', t.p?.[1] ?? '', notaDe(t.d) || '']; });
+  const dos = n => String(n).padStart(2, '0'), tipo = { cerveza: 'Cerveza', cubata: 'Cubata', otra: 'Tintos y más', chupito: 'Chupito' };
+  const filas = delAnio(a).map(t => { const d = bebida(t.d), f = new Date(t.t); return [`${dos(f.getDate())}/${dos(f.getMonth() + 1)}/${f.getFullYear()}`, `${dos(f.getHours())}:${dos(f.getMinutes())}`, tipo[tipoDe(t)], d.n, d.o, formatoDe(t).n, t.cl, REFRESCOS[t.m]?.n || '', d.sin ? 'Sí' : 'No', t.s || '', t.p?.[0] ?? '', t.p?.[1] ?? '', notaDe(t.d) || '']; });
   const cab = ['Fecha', 'Hora', 'Tipo', 'Bebida', 'Origen', 'Formato', 'Centilitros', 'Refresco', 'Sin alcohol', 'Sitio', 'Latitud', 'Longitud', 'Nota'];
   return new File(['\ufeff' + [cab, ...filas].map(r => r.map(c).join(';')).join('\r\n') + '\r\n'], `apuntamela-${a}.csv`, { type: 'text/csv' });
 }
@@ -491,8 +503,8 @@ async function tarjeta(a) {
   const tx = (s, px, py, f, col = '#2B1206', al = 'left') => { x.font = f; x.fillStyle = col; x.textAlign = al; x.fillText(s, px, py); };
   tx('Apúntamela', 60, 125, '700 88px Oleo', '#B70F26'); tx(String(a), W - 60, 122, '800 70px Sofia', '#2B1206', 'right');
   tx(num(t.length), W / 2, 590, '900 400px Sofia', '#2B1206', 'center');
-  const k = q => t.filter(z => bebida(z.d).k === q).length;
-  tx(`${pl(k('cerveza'), 'cerveza', 'cervezas')}, ${pl(k('cubata'), 'cubata', 'cubatas')} y ${pl(k('otra'), 'tinto o similar', 'tintos y demás')}`, W / 2, 690, '600 42px Figtree', '#2B1206', 'center');
+  const k = q => t.filter(z => tipoDe(z) === q).length, chu = k('chupito'), otros = pl(k('otra'), 'tinto o similar', 'tintos y demás');
+  tx(`${pl(k('cerveza'), 'cerveza', 'cervezas')}, ${pl(k('cubata'), 'cubata', 'cubatas')}${chu ? `, ${otros} y ${pl(chu, 'chupito', 'chupitos')}` : ` y ${otros}`}`, W / 2, 690, `600 ${chu ? 36 : 42}px Figtree`, '#2B1206', 'center');
   tx(`${num(t.reduce((s, z) => s + z.cl, 0) / 100, 1)} litros y ${pl(secos(a).secos, 'día', 'días')} sin beber`, W / 2, 750, '600 42px Figtree', '#2B1206', 'center');
   x.fillStyle = '#FFFAEC'; x.beginPath(); x.roundRect(50, 820, W - 100, 480, 50); x.fill();
   const top = r.slice(0, 3);
@@ -524,14 +536,14 @@ $('#agua').addEventListener('click', () => { const t = Date.now(); S.agua.push(t
 $('#siempre').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'abrir') { abrirCarta(); return; }
-  if (b.dataset.pon) { const d = bebida(b.dataset.pon), g = elegido(d); apuntar(d, { ...g, m: d.k === 'cubata' ? S.mezcla[d.id] || d.m : '' }); }
+  if (b.dataset.pon) { const d = bebida(b.dataset.pon), g = elegido(d); apuntar(d, { ...g, m: conMezcla(d, g) ? S.mezcla[d.id] || d.m : '' }); }
   if (b.dataset.ficha) abrirFicha(b.dataset.ficha);
 });
 $('#buscar').addEventListener('input', () => { pintarCarta(); $('#lista').scrollTop = 0; });
 $('#carta').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const x = b.dataset;
   if (x.filtro) { filtro = x.filtro; pintarCarta(); $('#lista').scrollTop = 0; }
-  if (x.ficha) abrirFicha(x.ficha);
+  if (x.ficha) abrirFicha(x.ficha, x.tam);
   if (x.crear) { const n = $('#buscar').value.trim().slice(0, 40); if (!n) return; const p = { id: 'p-' + Date.now().toString(36), n, k: x.crear }; S.propias.push(p); guardar(); if (E) { if (E.length < MAX) E.push(p.id); $('#buscar').value = ''; pintarCarta(); $('#lista').scrollTop = 0; } else { pintarCarta(); abrirFicha(p.id); } }
   if (x.elige) { const i = E.indexOf(x.elige), y = $('#lista').scrollTop; if (i >= 0) E.splice(i, 1); else if (E.length < MAX) E.push(x.elige); pintarCarta(); $('#lista').scrollTop = y; if (i < 0 && !E.includes(x.elige)) $('#eleccion button').textContent = `Caben ${MAX}. Quita alguna antes`; }
   if ('listo' in x && E.length) { S.siempre = E; guardar(); pintar(); $('#carta').close(); }

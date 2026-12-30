@@ -128,7 +128,7 @@ input:focus-visible{outline-offset:-3px}
 .anios{display:flex;align-items:center;font:800 20px/1 Sofia,sans-serif}.anios button{width:44px;height:44px;font-size:24px}.anios button:disabled{opacity:.25}
 .cifras{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:8px}
 .cifras b{font:800 34px/1 Sofia,sans-serif;display:block}.cifras span{font-size:14px;color:var(--suave);line-height:1.2;display:block}
-.litros{background:var(--birra);border-radius:20px;padding:14px 16px;margin-bottom:10px;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:6px;text-align:center}
+.litros{background:var(--birra);border-radius:20px;padding:14px 16px;margin-bottom:10px;grid-template-columns:none;grid-auto-flow:column;justify-content:space-between;gap:6px;text-align:center}
 .litros strong{font:900 38px/30px Sofia,sans-serif;display:block}.litros b{font-size:28px;line-height:30px}.litros span{color:inherit;font-size:13px;margin-top:4px;white-space:nowrap}
 .bloque{margin-top:26px}.litros~.bloque{margin-top:20px}.bloque+.cartel{margin-top:24px}.bloque>h3,#medallas h3{font:800 22px/1 Sofia,sans-serif;margin-bottom:12px}
 .meses{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;align-items:end}
@@ -315,7 +315,7 @@ summary{display:flex;align-items:center;gap:10px;min-height:56px;list-style:none
 /* Amigos: el ranking */
 .ratos{display:grid;grid-template-columns:repeat(3,1fr);background:var(--plato);border-radius:20px;padding:4px}.ratos button{min-height:44px;border-radius:16px;font:800 18px/1 Sofia,sans-serif}.ratos [aria-pressed=true]{background:var(--rojo);color:var(--sobre,#fff)}
 .cual{justify-content:center;gap:6px;margin-top:4px}.cual span{min-width:170px;text-align:center}.cual span::first-letter{text-transform:uppercase}
-.cuales{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 8px}.cuales button{min-width:0;min-height:62px;border-radius:16px;border:2px solid var(--plato);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font:700 14px/1 Sofia,sans-serif;white-space:nowrap}.cuales i{font:22px/1 sans-serif}.cuales [aria-pressed=true]{border-color:var(--rojo);background:var(--plato)}
+.cuales{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0 8px}.cuales button{min-width:0;min-height:62px;border-radius:16px;border:2px solid var(--plato);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font:700 13px/1 Sofia,sans-serif;white-space:nowrap}.cuales i{font:22px/1 sans-serif}.cuales [aria-pressed=true]{border-color:var(--rojo);background:var(--plato)}
 .que-es{text-align:center;color:var(--suave);font-size:15px}
 .podio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:end;margin-top:6px}.podio button,.banqueta{display:flex;flex-direction:column;align-items:center;min-width:0}.podio b,.banqueta b{font:700 17px/1.1 Sofia,sans-serif;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.podio b{margin:2px 0 8px}
 .podio .p1{grid-area:1/2}.podio .p2{grid-area:1/1}.podio .p3{grid-area:1/3}.muneco-a{height:104px;overflow:visible}.podio .p1 .muneco-a{height:136px}
