@@ -25,6 +25,7 @@ function apuntarEstado(o) {
   if (!o || !ESTADOS.includes(o.estado)) return false;
   esperan = o.jefe && Array.isArray(o.esperan) ? o.esperan.map(String) : [];
   sellar({ estado: o.estado, jefe: !!o.jefe, ...(o.nombre && { nombre: String(o.nombre), pin: o.pin === true }),
+    ...(typeof o.comparte === 'boolean' && { comparte: o.comparte }), // amigos.js
     ...(o.copia === false && { nube: false }), // la ha apagado desde otro móvil
     ...(o.estado === 'nada' || o.estado === 'fuera' ? { antes: false, vieja: false } : {}) });
   if (o.copia === false) try { localStorage.removeItem(NUBE); } catch {}
@@ -39,7 +40,7 @@ function revisar() {
   return mirando ||= pedirle('estado', { secreto: s }).then(({ r }) => { if (P.secreto === s && apuntarEstado(r)) decidir(); }).finally(() => { mirando = null; });
 }
 function decidir() {
-  if (puede()) { if ($('#puerta').open) { abierta = false; $('#puerta').close(); } if (!entrado) { entrado = true; echar(); } if (Date.now() - miradaNube > 6e4) sincronizar(); recordar(); }
+  if (puede()) { if ($('#puerta').open) { abierta = false; $('#puerta').close(); } if (!entrado) { entrado = true; echar(); } if (Date.now() - miradaNube > 6e4) sincronizar(); mandarNumeros(); recordar(); }
   else if (abierta && pantallaPuerta === 'recuperar') return;
   else pintarPuerta(P?.estado === 'espera' ? 'espera' : P?.estado === 'fuera' ? 'fuera' : P?.nube ? 'recuperar' : 'pedir');
 }
