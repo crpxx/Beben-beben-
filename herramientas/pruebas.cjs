@@ -15,9 +15,10 @@ function lista(que, q) {
   } else if (que === 'pedir' && !yo) nueva();
   if (que === 'copia') { if (gente.some(p => p !== yo && p.pin && p.nombre === q.nombre)) return mal('nombre'); Object.assign(yo, { nombre: q.nombre, pin: q.pin }); }
   if (que === 'sin_copia') Object.assign(yo, { pin: '', nube: null });
-  if (que === 'compartir') { if (!yo || q.si && yo.estado !== 'dentro') return mal('permiso'); yo.comparte = q.si; yo.ratos &&= q.si; if (!q.si) yo.marcas = yo.periodos = null; }
+  if (que === 'compartir') { if (!yo || q.si && yo.estado !== 'dentro') return mal('permiso'); yo.comparte = q.si; yo.ratos &&= q.si; if (!q.si) yo.marcas = yo.periodos = yo.cara = null; }
   if (que === 'entrar_competicion') { if (yo?.estado !== 'dentro') return mal('permiso'); yo.comparte = yo.ratos = true; }
   if (que === 'competir') { if (!yo?.ratos) return mal('apagado'); Object.assign(yo, { marcas: q.marcas, periodos: q.periodos }); return { json: gente.filter(x => x.comparte && x.estado === 'dentro').map(x => ({ id: x.id, nombre: x.nombre, yo: x === yo, anios: x.marcas || {}, ratos: x.periodos || {} })) }; }
+  if (que === 'caras') { if (!yo?.ratos) return mal('apagado'); if (q.cara != null) { if (!/^[0-9a-z]{6}$/.test(q.cara)) return mal('datos'); yo.cara = q.cara; } return { json: Object.fromEntries(gente.filter(x => x.comparte && x.estado === 'dentro' && x.cara).map(x => [x.id, x.cara])) }; }
   if (que === 'amigos') { if (yo?.estado !== 'dentro') return mal('permiso'); if (!yo.comparte) return mal('apagado'); yo.marcas = q.marcas; return { json: gente.filter(x => x.comparte && x.estado === 'dentro').map(x => ({ id: x.id, nombre: x.nombre, yo: x === yo, anios: x.marcas || {} })) }; }
   if (que === 'avisos') {
     if (q.que === 'quitar') { if (yo) yo.movil = null; return { json: { si: false } }; } if (!yo?.jefe) return mal('permiso');
@@ -264,7 +265,7 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
     const p = await abrir({ datos: base(), ahora: J }); await p.click('#abrir');
     await p.fill('#buscar', 'MÁLAGA tostada'); ok('busca sin acentos y por varias palabras', await p.locator('#lista .trago').count() > 0);
     await p.fill('#buscar', ''); for (const f of ['cerveza', 'cubata', 'otra', 'chupito', 'todo']) { await p.click(`[data-filtro=${f}]`); ok('filtro ' + f, await p.locator('#lista .trago').count() > 5); }
-    for (const [f, t] of [['chupito', 'Chupitos Colaboración de Sali'], ['cubata', 'Cócteles Colaboración de Leyre']]) { await p.click(`[data-filtro=${f}]`); igual('colaboración en ' + f, (await p.locator('#lista h3:has(small)').allInnerTexts()).map(x => x.replace(/\s+/g, ' ')), [t]); }
+    for (const [f, t] of [['chupito', 'Chupitos Colaboración de Sali. Si pica, las quejas a su mesa.'], ['cubata', 'Cócteles Colaboración de Leyre. La sombrillita es cosa suya.']]) { await p.click(`[data-filtro=${f}]`); igual('colaboración en ' + f, (await p.locator('#lista h3:has(small)').allInnerTexts()).map(x => x.replace(/\s+/g, ' ')), [t]); }
     await p.click('[data-filtro=cubata]'); await p.locator('#lista .pon').first().click(); await p.click('[data-mez=limon]').catch(() => p.locator('[data-mez]').nth(1).click()); await p.click('[data-dentro]');
     ok('cubata con refresco', !!(await p.est()).tragos[0].m);
     await p.click('#abrir'); const malo = '<img src=x onerror=window.PWN=1>'; await p.fill('#buscar', malo); await p.click('[data-crear=cerveza]');
@@ -378,6 +379,10 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     let p = await abrir({ datos: base(ANIO, { tope: 1 }), ahora: '2027-12-20T12:00' }); ok('se anuncia', await p.isVisible('#estreno')); await p.click('#estreno'); const vistas = [];
     for (let i = 0; i < 14; i++) { const id = await p.getAttribute('#penultima', 'data-p'); if (vistas.at(-1) !== id) vistas.push(id); if (id === 'final') break; await p.waitForTimeout(30); await p.mouse.click(300, 400); }
     igual('pantallas', vistas, ['portada', 'total', 'torre', 'amor', 'podio', 'mes', 'hora', 'sitio', 'seco', 'alma', 'dinero', 'final']);
+    // Una regla suelta de otra pantalla descolocó los rótulos una vez: se miden de verdad
+    igual('rótulos descolocados', await p.evaluate(() => W.ps.flatMap((x, i) => { pantalla(i); return $$('.escena .grande').filter(g => { const m = getComputedStyle(g); return m.position !== 'absolute' && (m.marginTop !== '0px' || m.marginBottom !== '0px' || m.marginLeft !== '0px'); }).map(() => x.id); })), []);
+    ok('el rótulo y la cifra no se pisan', await p.evaluate(() => { pantalla(1); return $('.escena .grande').getBoundingClientRect().bottom <= $('.escena .gigante').getBoundingClientRect().top; }));
+    ok('tocar al final no repinta', await p.evaluate(() => { pantalla(W.ps.length - 1); const s = $('.escena section'); $('.lamina').dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 300 })); return s === $('.escena section'); }));
     await p.waitForSelector('[data-envia]:enabled'); const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-envia]')]); ok('imagen', fs.statSync(await d.path()).size > 5e4); await p.mouse.click(30, 400); igual('atrás', await p.getAttribute('#penultima', 'data-p'), 'dinero'); await p.click('#penultima .cerrar'); await p.waitForTimeout(100); ok('no se vuelve a anunciar', !(await p.isVisible('#estreno'))); igual('nada sale a internet', p.fuera, []);
     p = await abrir({ datos: base(ANIO.slice(1, 3)), ahora: J }); await p.ir('cuenta'); ok('con 2 está apagada', await p.isDisabled('[data-penultima]'));
   });
@@ -518,6 +523,23 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     // Quien compartía solo los años no pasa a compartir semanas sin decirlo
     yo().comparte = true; await p.reload(); await p.waitForTimeout(400); ok('quien ya compartía sigue igual', yo().marcas && !yo().periodos); await p.ir('amigos'); ok('y se le explica lo nuevo', /Hasta ahora compartías/.test(await p.tx('#amigos'))); await p.click('[data-comparte=si]'); await p.waitForSelector('.podio'); ok('entra cuando quiere', !!yo().periodos);
     Object.assign(yo(), { comparte: false, ratos: false }); await p.ir('barra'); await p.ir('amigos'); await p.waitForSelector('[data-comparte=si]'); ok('apagado desde otro móvil', !(await acceso(p)).comparte);
+  });
+  await caso('Tu personaje', async () => {
+    const R = n => ({ n, cerveza: n, cubata: 0, otra: 0, chupito: 0 }), S1 = 's2027-07-12', otro = (id, mas) => gente.push({ id, llave: id.repeat(64).slice(0, 64), nombre: id, estado: 'dentro', comparte: true, ratos: true, marcas: {}, periodos: { [S1]: R(9) }, ...mas });
+    otro('a1', { cara: '4a2347' }); otro('b2', { cara: '"><img src=x onerror=alert(1)>' }); otro('c3', { cara: 'zzzzzz' }); otro('d4', { periodos: { [S1]: R(3) } });
+    const p = await abrir({ datos: base(ANIO), ahora: J }), yo = () => gente.find(g => g.id === 'yo'), mio = () => p.evaluate(() => caraDe(amigos.find(q => q.yo)).join());
+    igual('sin tocar nada, el de siempre', await p.evaluate(() => ['Marta', 'Nacho', 'Lucía', 'Ana'].map(n => { const h = numeroDe(n), e = (h >>> 7) % 5; return caraDe({ nombre: n }).join() === [h % 3, (h >>> 3) % 7, ...[1, 2, 3, 4].map(i => +(e === i))].join(); })), [true, true, true, true]);
+    await p.ir('amigos'); await p.click('[data-comparte=si]'); await p.waitForSelector('.podio'); ok('se avisa antes de entrar y no se manda sin tocarlo', !yo().cara);
+    igual('se ve el de los demás, y lo raro no entra', await p.evaluate(() => ['a1', 'b2', 'c3'].map(i => caraDe(amigos.find(q => q.id === i)).join())), ['4,10,2,3,4,7', await p.evaluate(() => caraDeNombre('b2').join()), '0,0,0,0,0,0']); igual('nada se ejecuta', await p.locator('#amigos img').count(), 0);
+    ok('yo destaco, y solo yo, aunque vaya el último', await p.locator('.soy').count() === 1 && /tú/i.test(await p.tx('.banqueta.soy')));
+    await p.click('.cab [data-espejo]'); igual('seis apartados', await p.locator('[data-parte]').count(), 6);
+    for (const [a, b] of [[0, 6], [1, 8], [2, 2], [3, 1], [4, 3], [5, 4]]) { await p.click(`[data-parte="${a}"]`); await p.click(`[data-pieza="${b}"]`); igual('elegida ' + a, await p.getAttribute(`[data-pieza="${b}"]`, 'aria-pressed'), 'true'); }
+    await p.click('#espejo .cerrar'); ok('cerrar no guarda', !yo().cara && !(await acceso(p)).cara);
+    await p.click('.banqueta.soy'); await p.click('.voy [data-espejo]'); for (const [a, b] of [[0, 6], [1, 8], [2, 2]]) { await p.click(`[data-parte="${a}"]`); await p.click(`[data-pieza="${b}"]`); } cortado = true; await p.click('[data-guarda]'); await p.waitForFunction(() => /No me contestan/.test(document.querySelector('#nota-amigos').textContent)); ok('sin red se ve igual', /^6,8,2/.test(await mio()) && !yo().cara); cortado = false;
+    await p.ir('barra'); await p.ir('amigos'); await hasta(() => /^682/.test(yo().cara), 'y se manda cuando vuelve'); const c = yo().cara;
+    await p.waitForFunction(() => P.caraSinMandar === false); yo().cara = '111111'; await p.ir('barra'); await p.ir('amigos'); await p.waitForFunction(() => P.cara === '111111'); igual('cambiado desde otro móvil', await mio(), '1,1,1,1,1,1'); ok('no lo pisa', yo().cara === '111111' && c);
+    await p.click('[data-comparte=no]'); await p.waitForSelector('[data-comparte=si]'); ok('al salir se borra', !yo().cara); await p.click('[data-comparte=si]'); await hasta(() => yo().cara === '111111', 'al volver, el mismo');
+    const mal = await p.evaluate(() => { const l = []; PIEZAS.forEach(([, x], i) => x.forEach((_, j) => { for (const g of ['bien', 'gana', 'duerme']) { const c = [0, 0, 0, 0, 0, 0]; c[i] = j; const s = personaje({ nombre: 'Z', cara: escribirCara(c) }, g); if (/undefined|NaN/.test(s) || new DOMParser().parseFromString(s.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'), 'image/svg+xml').querySelector('parsererror')) l.push([i, j, g]); } })); return l; }); igual('todas las piezas se dibujan', mal, []);
   });
   await caso('Semanas y meses', async () => {
     const p = await abrir({ datos: base([T('a', 'mahou-verde', '2027-06-30T23:00'), T('b', 'mahou-verde', '2027-07-01T03:00'), T('c', 'mahou-sin', '2027-07-11T20:00'), T('d', 'mahou-verde', '2027-07-12T04:00'), T('e', 'mahou-verde', '2027-07-12T20:00')]), ahora: J });

@@ -201,7 +201,8 @@ function abrirCarta(eleccion) {
   $('#carta-titulo').textContent = E ? 'Elige las tuyas' : '¿Qué va a ser?'; $('#eleccion').hidden = !E;
   pintarCarta(); $('#carta').showModal(); $('#lista').scrollTop = 0; $('#buscar').blur();
 }
-const COLABOS = { Chupitos: 'Sali', 'Cócteles': 'Leyre' }; // quién ha echado una mano en cada sección de la carta
+// Guiños a quien ha echado una mano en cada sección, como el de Jsanch en El draft (juegos.js)
+const COLABOS = { Chupitos: 'Colaboración de Sali. Si pica, las quejas a su mesa.', 'Cócteles': 'Colaboración de Leyre. La sombrillita es cosa suya.' };
 const ORDEN_CORTO = { chupito: 0, otra: 1, cubata: 2 };
 function pintarCarta() {
   if (E) { const b = $('#eleccion button'); b.textContent = E.length ? `Listo, ${pl(E.length, 'elegida', 'elegidas')}` : 'Toca las que más bebes'; b.disabled = !E.length; }
@@ -215,7 +216,7 @@ function pintarCarta() {
   if (E && !q && filtro === 'todo') g['Para empezar'] = [...new Set([...S.siempre, ...ranking(S.tragos).slice(0, 6).map(x => x.d.id), ...DE_SIEMPRE, 'cruzcampo', 'estrella-damm', 'clara-limon', 'heineken', 'barcelo', 'beefeater', 'vermut-rojo'])].map(bebida);
   for (const d of r) (g[d.propia ? 'De tu cosecha' : d.coctel && !corto ? d.sin ? 'Cócteles sin alcohol' : 'Cócteles' : d.k === 'cubata' ? d.o : d.k === 'chupito' || corto ? 'Chupitos' : d.k === 'otra' ? 'Tintos y más' : ESPANA.test(d.o) || /^otra-|Mercadona|Lidl/.test(d.id + d.o) ? 'Cervezas de aquí' : 'Cervezas de fuera'] ||= []).push(d);
   const invento = q => `<div class="nada"><p>${r.length ? '¿No está la tuya?' : 'Esa no la tenemos. Ni en el almacén.'}</p>${q ? `<p>Apunta «${esc(q)}» como:</p><div class="fila">${[['cerveza', 'Cerveza'], ['cubata', 'Cubata'], ['chupito', 'Chupito'], ['otra', 'Otra cosa']].map(([k, n]) => `<button class="ficha-op" data-crear="${k}">${n}</button>`).join('')}</div>` : '<p>Escribe su nombre arriba y la creas en un segundo.</p>'}</div>`;
-  $('#lista').innerHTML = Object.entries(g).map(([n, ds]) => `<h3>${esc(n)}${COLABOS[n] ? `<small>Colaboración de ${COLABOS[n]}</small>` : ''}</h3>` + ds.map(d => `<div class="trago ${E?.includes(d.id) ? 'si' : ''}"><button class="pon" ${E ? `data-elige="${esc(d.id)}" aria-pressed="${E.includes(d.id)}"` : `data-ficha="${esc(d.id)}"${corto ? ` data-tam="${deChupito(d)}"` : ''}`}>${dibuja(d, corto ? FORMATOS[deChupito(d)] : undefined)}<b>${esc(d.n)}</b><small>${esc(d.o)}</small>${conNota(d.id)}</button></div>`).join('')).join('') + invento($('#buscar').value.trim());
+  $('#lista').innerHTML = Object.entries(g).map(([n, ds]) => `<h3>${esc(n)}${COLABOS[n] ? `<small>${COLABOS[n]}</small>` : ''}</h3>` + ds.map(d => `<div class="trago ${E?.includes(d.id) ? 'si' : ''}"><button class="pon" ${E ? `data-elige="${esc(d.id)}" aria-pressed="${E.includes(d.id)}"` : `data-ficha="${esc(d.id)}"${corto ? ` data-tam="${deChupito(d)}"` : ''}`}>${dibuja(d, corto ? FORMATOS[deChupito(d)] : undefined)}<b>${esc(d.n)}</b><small>${esc(d.o)}</small>${conNota(d.id)}</button></div>`).join('')).join('') + invento($('#buscar').value.trim());
 }
 
 /* ---------- La ficha ---------- */

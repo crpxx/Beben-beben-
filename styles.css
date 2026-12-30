@@ -82,7 +82,7 @@ input::placeholder{color:var(--suave);opacity:1}
 .ficha-op[aria-pressed=true]{background:var(--rojo);color:var(--sobre,#fff)}
 .lista{overflow-y:auto;align-content:start;flex:1;padding-bottom:calc(env(safe-area-inset-bottom) + 20px);overscroll-behavior:contain}
 .lista h3{grid-column:1/-1;font:800 19px/1 Sofia,sans-serif;padding:8px 2px 0}
-.lista h3 small{display:block;font:600 14px/1.2 Figtree,sans-serif;color:var(--suave);margin-top:5px}
+.lista h3 small{display:block;width:fit-content;font:400 16px/1.25 Oleo,cursive;color:var(--rojo);transform:rotate(-1deg);margin:8px 0 2px}
 .lista .nada{grid-column:1/-1;text-align:center;padding:24px 10px;display:grid;gap:14px;justify-items:center}
 .boton{background:var(--rojo);color:var(--sobre,#fff);font:800 21px/1 Sofia,sans-serif;min-height:56px;border-radius:18px;padding:0 24px;width:100%}
 .boton.flojo{background:var(--plato);color:var(--tinta)}
@@ -194,7 +194,7 @@ summary{display:flex;align-items:center;gap:10px;min-height:56px;list-style:none
 .cortina::after{top:calc(100% - 1px)}@keyframes cae{from{transform:translateY(-130%)}}
 .escena .oleo{font:700 clamp(54px,17vw,92px)/1 Oleo,cursive;color:var(--r1,#B70F26)}
 .p-portada{justify-content:flex-end!important}.p-portada .oleo{margin-bottom:6px}.p-portada .gigante{margin-top:5dvh;font-size:clamp(110px,41vw,230px)}
-.liquido{top:26%;background:linear-gradient(var(--a1,#F9B71C),#EE960A);animation:llena 1.900s cubic-bezier(.3,.8,.4,1)}.liquido::before{bottom:calc(100% - 1px);transform:scaleY(-1)}
+.liquido{top:26%;background:linear-gradient(#F9B71C,#EE960A);animation:llena 1.900s cubic-bezier(.3,.8,.4,1)}.liquido::before{bottom:calc(100% - 1px);transform:scaleY(-1)}
 @keyframes llena{from{transform:translateY(100%)}}
 .p-total{color:var(--osc,#2B1206)}.p-total>.grande:nth-child(2){color:var(--cla,#FFFAEC);position:absolute!important;top:15%}
 .pila{position:absolute!important;right:16%;bottom:-6px;width:24%;display:flex;flex-direction:column-reverse;animation:crece 2.600s cubic-bezier(.3,.7,.3,1)}.pila svg{width:100%;height:auto;margin-top:-88%;flex:none;display:block}
@@ -331,6 +331,16 @@ summary{display:flex;align-items:center;gap:10px;min-height:56px;list-style:none
 .patas path{stroke:light-dark(#2B1206,#E9CFAE)}.espumita{paint-order:stroke;stroke:light-dark(#E3CFA6,transparent);stroke-width:3px}.coro .muneco-a{height:130px;width:32%}
 .muneco-a{animation:am-mece 2.600s ease-in-out infinite;transform-origin:50% 100%}.podio .p2 .muneco-a,.banqueta:nth-child(2n) .muneco-a{animation-delay:-1.300s}.muneco-a.gana{animation:am-bota 1.100s ease-in-out infinite}.muneco-a .ojos{animation:am-guina 4.500s infinite;transform-origin:50% 60px}.salta .muneco-a{animation:am-salta .7s cubic-bezier(.3,1.600,.5,1)}
 @keyframes am-mece{0%,to{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}@keyframes am-bota{0%,to{transform:none}50%{transform:translateY(-7px) scale(.98,1.030)}}@keyframes am-guina{0%,94%,to{transform:none}97%{transform:scaleY(.1)}}@keyframes am-salta{30%{transform:translateY(-22px) rotate(-10deg)}60%{transform:translateY(0) scale(1.120,.86)}}
+/* Tú: foco detrás, etiqueta roja y borde. Se tiene que ver de un vistazo, vayas el primero o el último */
+.soy{position:relative}.soy .muneco-a{background:radial-gradient(closest-side circle,color-mix(in srgb,var(--rojo) 38%,transparent) 45%,transparent)}
+.podio .soy b,.banqueta.soy b,.ring .soy b{display:block;flex:none;background:var(--rojo);color:var(--sobre,#fff);border-radius:14px;padding:5px 14px;font:900 17px/1 Sofia,sans-serif;text-transform:uppercase;letter-spacing:.05em}.podio .soy b{margin:4px 0 7px}.ring .soy b{display:inline-block;font-size:22px}
+.podio .soy span{box-shadow:inset 0 0 0 4px var(--rojo)}.podio .soy strong,.podio .soy em{color:var(--rojo);opacity:1}.podio .soy.h1 strong,.podio .soy.h1 em{color:inherit}
+.banqueta.soy{border-color:var(--rojo)}.banqueta.soy.soy small{margin-top:auto;padding-top:4px;color:var(--rojo);font-weight:800}.soy .duerme{opacity:1}
+/* El espejo: cambiar tu personaje */
+#espejo{padding-bottom:0}#espejo>.boton{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 12px);margin-bottom:calc(env(safe-area-inset-bottom) + 12px);box-shadow:0 0 0 12px var(--papel)}
+.luna{position:relative;display:grid;place-items:center;background:var(--plato);border-radius:22px;padding:14px 0 10px}.luna .muneco-a{height:150px}.luna .ficha-op{position:absolute;right:10px;bottom:10px;background:var(--papel)}
+.partes{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:12px 0}.partes button{min-width:0;min-height:44px;border-radius:14px;font:700 15px/1 Sofia,sans-serif}.partes [aria-pressed=true]{background:var(--rojo);color:var(--sobre,#fff)}
+.piezas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;min-height:236px;align-content:start}.piezas button{min-width:0;border-radius:16px;border:3px solid var(--plato);padding:6px 2px 7px;display:flex;flex-direction:column;align-items:center;gap:4px}.piezas [aria-pressed=true]{border-color:var(--rojo);background:var(--plato)}.piezas .muneco-a{height:76px;animation:none}.piezas i{width:38px;height:38px;border-radius:50%}.piezas small{font-size:13px;line-height:1.1}
 #nota-amigos{margin-top:12px;font-weight:600}
 
 /* El pasaporte */
@@ -351,7 +361,7 @@ summary{display:flex;align-items:center;gap:10px;min-height:56px;list-style:none
 #momento .cuando{color:var(--suave);font-size:15px;margin-bottom:12px}.cuando::first-letter{text-transform:uppercase}
 .marco{display:grid;place-content:center;justify-items:center;gap:6px;height:150px;border-radius:20px;background:var(--plato);cursor:pointer}.marco svg{width:40px}.marco b{font:800 19px/1 Sofia,sans-serif}div.marco{height:min(46dvh,360px)}
 #momento input{position:absolute;width:1px;height:1px;opacity:0}#momento label:focus-within{outline:3px solid var(--rojo);outline-offset:2px}
-.grande{display:block;margin:auto;max-width:100%;max-height:46dvh;border-radius:20px;-webkit-touch-callout:default}
+img.grande{display:block;margin:auto;max-width:100%;max-height:46dvh;border-radius:20px;-webkit-touch-callout:default}
 .fila-foto{display:flex;justify-content:space-between}.fila-foto label{display:grid;place-items:center;cursor:pointer}#nota-foto{text-align:center;font-weight:600}
 .estrellas{display:flex;justify-content:center;gap:4px;margin-top:14px}.estrellas button{width:54px;height:54px;display:grid;place-items:center}.estrellas svg{width:40px;fill:var(--plato);stroke:light-dark(#B98A3A,#A87C50);stroke-width:1.300;stroke-linejoin:round}.estrellas .si svg{fill:#F9B71C;stroke:light-dark(#B87400,#F9B71C)}
 #momento .ley{color:var(--suave);font-size:15px;text-align:center;margin-bottom:10px}
