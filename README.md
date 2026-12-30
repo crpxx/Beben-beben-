@@ -42,13 +42,17 @@ Apunta aquí con la cámara del móvil y sigue los pasos de arriba.
 
 La primera vez, la app te enseña una guía corta con lo esencial y lo que puedes activar. La tienes siempre en **La cuenta → Cómo funciona**.
 
+<img src="docs/guia.png" alt="Tres pantallas de la guía de la app: los apartados, lo que puedes activar y lo que supone el ranking de amigos" width="100%">
+
+### Apuntar
+
 <img src="docs/apuntar.png" alt="Tres pantallas: una cerveza recién apuntada, la elección de tamaño y día, y la carta completa" width="100%">
 
 | Quiero… | Se hace así |
 | --- | --- |
 | **Apuntar lo de siempre** | En La barra, toca la bebida. Con un toque está. |
 | **Cambiar el tamaño** | Toca la medida que sale debajo de la bebida: caña, tercio, jarra… |
-| **Pedir otra cosa** | Toca **Otra cosa** y busca. Hay cervezas, cubatas con su refresco, tintos y más. Si falta la tuya, puedes crearla. |
+| **Pedir otra cosa** | Toca **Otra cosa** y busca. Hay cervezas, cubatas con su refresco, tintos, chupitos, soju y más. Si falta la tuya, puedes crearla. |
 | **Elegir mis favoritas** | Toca **Cambiar**, al lado de «Las de siempre». Caben hasta ocho. |
 | **Apuntar la de anoche** | Toca su medida y elige **Anoche** u **Otro día**. El 1 de enero, «Anoche» se parte en **Antes de las uvas** y **Después de las uvas**. |
 | **Corregir un error** | Toca **Deshacer** nada más apuntar, o bórrala después en **La cuenta → Historial**. |
@@ -69,7 +73,7 @@ La primera vez, la app te enseña una guía corta con lo esencial y lo que puede
 
 <img src="docs/fotos.png" alt="Tres pantallas: la cámara en el aviso al apuntar, una cerveza con su foto y sus estrellas, y las fotos del año" width="100%">
 
-**La app se viste sola según la estación.** Cambian los colores, los dibujos y las animaciones el 20 de marzo, el 21 de junio, el 23 de septiembre y el 21 de diciembre. Tus apuntes y los botones siguen donde estaban, aunque en las demás capturas de esta guía veas los colores de antes.
+**La app se viste sola según la estación.** Cambian los colores, los dibujos y las animaciones el 20 de marzo, el 21 de junio, el 23 de septiembre y el 21 de diciembre. Tus apuntes y los botones siguen donde estaban. Por eso las capturas de esta guía no son todas del mismo color.
 
 <img src="docs/estaciones.png" alt="La barra en primavera, verano, otoño e invierno, de día y de noche" width="100%">
 
