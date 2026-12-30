@@ -19,6 +19,10 @@ function lista(que, q) {
   if (que === 'entrar_competicion') { if (yo?.estado !== 'dentro') return mal('permiso'); yo.comparte = yo.ratos = true; }
   if (que === 'competir') { if (!yo?.ratos) return mal('apagado'); Object.assign(yo, { marcas: q.marcas, periodos: q.periodos }); return { json: gente.filter(x => x.comparte && x.estado === 'dentro').map(x => ({ id: x.id, nombre: x.nombre, yo: x === yo, anios: x.marcas || {}, ratos: x.periodos || {} })) }; }
   if (que === 'amigos') { if (yo?.estado !== 'dentro') return mal('permiso'); if (!yo.comparte) return mal('apagado'); yo.marcas = q.marcas; return { json: gente.filter(x => x.comparte && x.estado === 'dentro').map(x => ({ id: x.id, nombre: x.nombre, yo: x === yo, anios: x.marcas || {} })) }; }
+  if (que === 'avisos') {
+    if (q.que === 'quitar') { if (yo) yo.movil = null; return { json: { si: false } }; } if (!yo?.jefe) return mal('permiso');
+    if (q.que !== 'mirar') Object.assign(yo, { movil: q.movil, dias: q.dias, pidio: [...yo.pidio || [], q.que] }); return { json: { clave: 'B'.repeat(86) + 'A', si: !!yo.movil } };
+  }
   if (que === 'pin') { if (!yo) return mal('permiso'); Object.assign(yo, { pin: q.pin, temporal: false, llave: q.secreto, mas: [] }); }
   if (que === 'pin_nuevo') { Object.assign(gente.find(p => p.id === q.quien), { pin: '482913', temporal: true, fallos: 0 }); return { json: { pin: '482913' } }; }
   if (['traer', 'guardar', 'versiones'].includes(que)) {
@@ -50,8 +54,8 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
   const url = `http://localhost:${srv.address().port}/`, nav = await chromium.launch();
   const PNG = fs.readFileSync(path.join(raiz, 'icons/icon-192.png'));
   const abiertos = [], CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
-  async function abrir({ datos, crudo, ahora, permiso, sw = false, mov = 'reduce', prep, pase = true } = {}) {
-    const c = await nav.newContext({ ...devices['iPhone 15'], defaultBrowserType: undefined, locale: 'es-ES', timezoneId: 'Europe/Madrid', reducedMotion: mov, acceptDownloads: true, serviceWorkers: sw ? 'allow' : 'block', permissions: permiso ? ['geolocation'] : [], geolocation: { latitude: 40.41678, longitude: -3.70379, accuracy: 40 } });
+  async function abrir({ datos, crudo, ahora, permiso, sw = false, mov = 'reduce', prep, pase = true, nave = nav } = {}) {
+    const c = await nave.newContext({ ...devices['iPhone 15'], defaultBrowserType: undefined, locale: 'es-ES', timezoneId: 'Europe/Madrid', reducedMotion: mov, acceptDownloads: true, serviceWorkers: sw ? 'allow' : 'block', permissions: permiso ? ['geolocation'] : [], geolocation: { latitude: 40.41678, longitude: -3.70379, accuracy: 40 } });
     const p = await c.newPage(); p.setDefaultTimeout(4000); p.err = []; p.fuera = []; p.lista = [];
     p.on('pageerror', e => { if (sw || !/reading 'update'/.test(e.message)) p.err.push(e.message); }); // sin service worker, Playwright devuelve un registro vacío
     p.on('console', m => { if (/Content Security Policy|Refused/.test(m.text())) p.err.push(m.text()); });
@@ -552,6 +556,39 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     await p.click('[data-activa=sitio]'); igual('y apagado', (await p.est()).donde, false); await p.click('[data-vale]'); ok('se cierra', !(await p.isVisible('#guia[open]')));
     p = await abrir({ pase: false, prep: sinVer(), datos: base(ANIO) }); await p.waitForFunction(() => /guía/.test(document.querySelector('#aviso span').textContent)); ok('a quien ya la usaba, solo un aviso', !(await p.isVisible('#guia[open]')));
     await p.reload(); await p.waitForTimeout(400); igual('y una vez', await p.aviso(), '');
+  });
+  await caso('Avisos para quien manda', async () => {
+    const llave = 'b'.repeat(64), jefa = { id: 'jefa', llave, nombre: 'Jefa', estado: 'dentro', jefe: true, pedido: '2027-01-01T10:00:00Z' }; gente.push(jefa);
+    const pasa = mas => `if (!localStorage.getItem('apuntamela-acceso')) localStorage.setItem('apuntamela-acceso', '${JSON.stringify({ secreto: llave, estado: 'dentro', jefe: true, guia: true, ...mas })}');`;
+    // El navegador de prueba no tiene servicio de avisos: se imita lo que hace el móvil al apuntarse
+    const movil = permiso => `(() => { let s = null, per = 'default'; Notification.requestPermission = async () => per = '${permiso}'; Object.defineProperty(Notification, 'permission', { get: () => localStorage.per || per });
+      const pm = { getSubscription: async () => s, subscribe: async o => { if (!o.userVisibleOnly) throw 1; return s = { options: o, toJSON: () => ({ endpoint: 'https://web.push.apple.com/x', expirationTime: null, keys: { p256dh: 'p', auth: 'a' } }), unsubscribe: async () => { s = null; } }; } };
+      Object.defineProperty(navigator.serviceWorker, 'ready', { get: async () => ({ pushManager: pm }) }); })();`;
+    const abre = async p => { await p.ir('cuenta'); await p.click('[data-gente]'); await p.waitForSelector('[data-avisa=todo]'); }, nota = (p, re) => p.waitForFunction(x => new RegExp(x).test(document.querySelector('#nota-gente').textContent), re), filas = p => p.$$eval('#gente [data-avisa]', l => l.map(b => b.dataset.avisa + b.textContent));
+    let p = await abrir({ pase: false, datos: base(), prep: { content: pasa() + movil('granted') } }); await abre(p); igual('apagado de serie', await filas(p), ['todoNo']); igual('y sin pedir nada a Supabase', jefa.pidio, undefined);
+    await p.click('[data-avisa=todo]'); await nota(p, 'de prueba'); igual('encendido', [await filas(p), jefa.movil, jefa.dias, jefa.pidio], [['todoSí', 'diasNo'], { endpoint: 'https://web.push.apple.com/x', keys: { p256dh: 'p', auth: 'a' } }, null, ['poner']]);
+    await p.click('[data-avisa=dias]'); await nota(p, 'señalados'); igual('días señalados, el primero de cada uno', [Object.values(jefa.dias).includes('Nochevieja'), Object.keys(jefa.dias).filter(d => /-01-0[56]$/.test(d)).map(d => d.slice(5)).includes('01-06'), jefa.pidio.at(-1)], [true, false, 'renovar']);
+    igual('todas las fiestas tienen nombre', await p.evaluate(() => Object.keys(FIESTAS).filter(k => !NOMBRES[k])), []);
+    igual('calendario de un año', await p.evaluate(() => { const c = calendario(new Date(2027, 0, 1)); return [c['2027-01-01'], c['2027-01-05'], c['2027-03-15'], c['2027-03-21'], c['2027-12-24'], Object.keys(c).length < 60]; }), ['Año Nuevo', 'Reyes', 'Fallas', 'Semana Santa', 'Navidad', true]);
+    await p.evaluate(() => { localStorage.per = 'granted'; }); await p.reload(); await p.waitForTimeout(500); igual('al abrir se renueva, sin otra prueba', [jefa.pidio.length, jefa.pidio.at(-1), !!jefa.dias], [3, 'renovar', true]);
+    cortado = true; await p.click('[data-ir=cuenta]'); await p.click('[data-gente]'); await p.click('[data-avisa=todo]'); await nota(p, 'No me contestan'); igual('sin red no miente', (await filas(p))[0], 'todoSí'); cortado = false;
+    await p.click('[data-avisa=todo]'); await nota(p, 'apagados'); igual('apagado', [await filas(p), jefa.movil], [['todoNo'], null]);
+    p = await abrir({ pase: false, datos: base(), prep: { content: pasa() + movil('denied') } }); await abre(p); await p.click('[data-avisa=todo]'); await nota(p, 'bloqueados'); igual('sin permiso', await filas(p), ['todoNo']);
+    p = await abrir({ pase: false, datos: base(), prep: { content: pasa() + 'delete window.PushManager;' } }); await abre(p); await p.click('[data-avisa=todo]'); await nota(p, 'desde su icono'); ok('móvil sin avisos: lo explica', true);
+    // El aviso de verdad: llega a sw.js, se enseña y al tocarlo lleva a la lista
+    gente.push({ id: 'ana', llave: 'c'.repeat(64), nombre: 'Ana', estado: 'espera', jefe: false, pedido: '2027-07-01T10:00:00Z' });
+    const nave = await chromium.launch({ channel: 'chromium' }); // el ligero no enseña avisos
+    p = await abrir({ pase: false, datos: base(), sw: true, nave, prep: { content: pasa() } }); await p.context().grantPermissions(['notifications']); await p.waitForFunction(() => navigator.serviceWorker.controller);
+    const cdp = await p.context().newCDPSession(p), reg = new Promise(s => cdp.on('ServiceWorker.workerRegistrationUpdated', e => e.registrations[0] && s(e.registrations[0].registrationId))); await cdp.send('ServiceWorker.enable');
+    await cdp.send('ServiceWorker.deliverPushMessage', { origin: url.slice(0, -1), registrationId: await reg, data: JSON.stringify({ t: 'Ana está en la puerta', b: 'Toca', ir: 'gente', tag: 'puerta' }) });
+    const vistos = () => p.evaluate(async () => (await (await navigator.serviceWorker.getRegistration()).getNotifications()).map(n => [n.title, n.body, n.tag, n.data.ir])); let v = []; for (let i = 0; i < 30 && !v.length; i++) { await p.waitForTimeout(100); v = await vistos(); }
+    igual('el aviso se enseña', v, [['Ana está en la puerta', 'Toca', 'puerta', 'gente']]);
+    const obrero = p.context().serviceWorkers()[0]; await obrero.evaluate(async () => { const n = (await self.registration.getNotifications())[0]; self.dispatchEvent(new NotificationEvent('notificationclick', { notification: n })); });
+    await p.waitForSelector('#gente[open] [data-que=dentro]'); ok('al tocarlo, a dejarle pasar', true);
+    const marca = (ir, hace = 0) => p.evaluate(async ([ir, h]) => { await (await caches.open('aviso-apuntamela')).put('ir', new Response(JSON.stringify({ ir, cuando: Date.now() - h }))); }, [ir, hace]);
+    await marca('gente'); await p.reload(); await p.waitForSelector('#gente[open]'); ok('también con la app cerrada', true); await marca('amigos'); await p.reload(); await p.waitForSelector('#amigos:not([hidden])'); ok('y a Amigos', true);
+    await marca('gente', 6e5); await p.reload(); await p.waitForTimeout(400); ok('uno viejo no abre nada', !(await p.isVisible('#gente[open]'))); igual('avisos: sin errores', p.err, []); abiertos.splice(abiertos.indexOf(p), 1); await nave.close();
+    p = await abrir({ datos: base() }); await p.ir('cuenta'); igual('los demás no lo ven', await p.locator('[data-avisa], [data-gente]').count(), 0);
   });
   await caso('Sin cobertura y actualización', async () => {
     swViejo = 'apuntamela-1'; const p = await abrir({ datos: base(ANIO), sw: true }); await p.waitForFunction(() => navigator.serviceWorker.controller); await p.waitForTimeout(300);
