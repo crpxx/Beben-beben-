@@ -98,9 +98,9 @@ function crearMapa(el, op) {
 }
 const chincheta = (n, cl = '') => { const w = Math.min(64, 36 + Math.sqrt(n) * 4); return L.divIcon({ className: 'chincheta ' + cl, html: `<b>${n || ''}</b>`, iconSize: [w, w] }); };
 function pintarMapa() {
-  const a = anioVisto, t = delAnio(a), l = sitios(t), act = anioDe(Date.now()), min = Math.min(act, ...S.tragos.map(x => anioDe(x.t)));
+  const a = anioVisto, t = delAnio(a), l = sitios(t);
   const orden = [...l].sort((x, y) => y.ts.length - x.ts.length);
-  $('#mapa-cab').innerHTML = `<h2>El mapa</h2><div class="anios"><button data-anio="-1" ${a <= min ? 'disabled' : ''} aria-label="Año anterior">‹</button>${a}<button data-anio="1" ${a >= act ? 'disabled' : ''} aria-label="Año siguiente">›</button></div>`;
+  $('#mapa-cab').innerHTML = `<h2>El mapa</h2>${flechas()}`;
   $('#mapa-pie').innerHTML = !l.length ? `<p><b>El mapa está seco</b>${S.donde ? 'Apunta algo y saldrá aquí.' : 'Deja que detecte dónde bebes, o pon el sitio a mano tocando una bebida en el historial.'}</p>${S.donde ? '' : '<button class="boton" data-activar>Detectar dónde bebo</button>'}` :
     `<div class="fila">${orden.slice(0, 20).map(g => `<button class="ficha-op" data-sitio="${l.indexOf(g)}">${esc(g.s || 'Sin nombre')} <em>${g.ts.length}</em></button>`).join('')}</div>`;
   if (!mapa) {

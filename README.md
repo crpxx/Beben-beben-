@@ -8,7 +8,7 @@
 
 Pides una, tocas el botón y queda apuntada. A final de año, la app te cuenta cómo ha ido: cuántas, cuáles, dónde y cuántos días supiste parar.
 
-**Se entra con permiso:** la primera vez escribes tu nombre y quien te pasó la app te deja entrar.
+**Se entra con permiso:** la primera vez escribes tu nombre y quien lleva la lista te da paso.
 
 Es gratis, no pide correo ni contraseña y, una vez dentro, funciona sin cobertura, que en los bares nunca se sabe.
 
@@ -24,7 +24,7 @@ No está en la App Store ni hace falta descargar nada de esta página. Se abre e
 2. Toca **Compartir**, el cuadrado con una flecha hacia arriba. Si no lo ves, está dentro de los **tres puntos** que hay junto a la dirección.
 3. Baja y elige **Añadir a pantalla de inicio**.
 4. Si aparece **Abrir como app web**, déjalo activado. Toca **Añadir**.
-5. Abre el icono nuevo, escribe **tu nombre** y toca **Pedir entrar**. Avisa a quien te pasó la app: en cuanto te dé paso, se abre sola.
+5. Abre el icono nuevo, escribe **tu nombre** y toca **Pedir entrar**. Avisa a quien lleva la lista: en cuanto te dé paso, se abre sola.
 
 Ya tienes el icono. **Entra siempre por él:** Safari y el icono llevan cuentas separadas, y lo que apuntes en uno no sale en el otro.
 
@@ -48,7 +48,7 @@ Apunta aquí con la cámara del móvil y sigue los pasos de arriba.
 | **Cambiar el tamaño** | Toca la medida que sale debajo de la bebida: caña, tercio, jarra… |
 | **Pedir otra cosa** | Toca **Otra cosa** y busca. Hay cervezas, cubatas con su refresco, tintos y más. Si falta la tuya, puedes crearla. |
 | **Elegir mis favoritas** | Toca **Cambiar**, al lado de «Las de siempre». Caben hasta ocho. |
-| **Apuntar la de anoche** | Toca su medida y elige **Anoche** u **Otro día**. |
+| **Apuntar la de anoche** | Toca su medida y elige **Anoche** u **Otro día**. El 1 de enero, «Anoche» se parte en **Antes de las uvas** y **Después de las uvas**. |
 | **Corregir un error** | Toca **Deshacer** nada más apuntar, o bórrala después en **La cuenta → Historial**. |
 | **Guardar el sitio** | Si das permiso, se guarda solo al apuntar en el momento. Si no, o si es de otro día, lo pones a mano. |
 
@@ -58,7 +58,7 @@ Apunta aquí con la cámara del móvil y sigue los pasos de arriba.
 
 - **La cuenta:** los litros del año, mes a mes y día a día. Dentro están el historial, para corregir lo apuntado, y las estadísticas. También puedes llevártelo a Excel.
 - **El mapa:** tus bares, y cuántas han caído en cada uno.
-- **Medallas:** por probar cosas distintas, por ser fiel a la tuya y también por descansar.
+- **Medallas:** por probar cosas distintas, por ser fiel a la tuya y también por descansar. Con las flechas ves las de otros años.
 
 De día la app es rubia y de noche, negra: sigue el modo claro u oscuro de tu móvil.
 
@@ -89,7 +89,7 @@ La tienes todo el año en **La cuenta**, a partir de tres bebidas. Del 15 de dic
 
 ## Qué pasa con tus datos
 
-**Lo que apuntas se queda en tu móvil.** No hay publicidad, y quien te pasó la app no puede ver lo que bebes, salvo que actives la copia en la nube.
+**Lo que apuntas se queda en tu móvil.** No hay publicidad, y quien lleva la lista no puede ver lo que bebes, salvo que actives la copia en la nube.
 
 Solo salen estas cosas:
 
@@ -120,14 +120,14 @@ Mándale este enlace: `https://crpxx.github.io/Beben-beben-/`. Tendrá que pedir
 <summary><b>He pedido entrar y no pasa nada</b></summary>
 <br>
 
-Díselo a quien te pasó la app, porque tiene que darte paso a mano. Si lo pediste en Safari, vuelve a pedirlo desde el icono: van por separado.
+Díselo a quien lleva la lista, porque tiene que darte paso a mano. Si no sabes quién es, pregunta a quien te pasó la app. Si lo pediste en Safari, vuelve a pedirlo desde el icono: van por separado.
 </details>
 
 <details>
 <summary><b>Me han cerrado el acceso, ¿pierdo lo mío?</b></summary>
 <br>
 
-No. Tus apuntes siguen en el móvil y puedes guardar una copia desde esa misma pantalla.
+No. Tus apuntes siguen en el móvil y puedes guardar una copia desde esa misma pantalla. Si tenías la copia en la nube, ahí también puedes borrarla.
 </details>
 
 <details>
@@ -151,7 +151,7 @@ Se actualiza sola. Con internet, cierra la app del todo y vuelve a abrirla un pa
 <summary><b>He apuntado cosas y no aparecen</b></summary>
 <br>
 
-Seguramente las apuntaste en Safari y ahora estás en el icono, o al revés. Guarda un archivo donde estén y restáuralo en el otro. Ojo: sustituye lo que haya allí. Con la copia en la nube no hace falta: recupérala en el otro y se juntan.
+Seguramente las apuntaste en Safari y ahora estás en el icono, o al revés. Guarda un archivo donde estén y restáuralo en el otro. Ojo: sustituye lo que haya allí, aunque antes te dice qué se perdería. Con la copia en la nube no hace falta: recupérala en el otro y se juntan.
 
 Si las borraste sin querer y tienes la copia en la nube, en Ajustes puedes **volver a un día anterior**.
 </details>
@@ -160,14 +160,14 @@ Si las borraste sin querer y tienes la copia en la nube, en Ajustes puedes **vol
 <summary><b>Son las dos de la mañana, ¿qué día cuenta?</b></summary>
 <br>
 
-El de la noche anterior. Para la app, la noche acaba a las seis.
+El de la noche anterior. Para la app, la noche acaba a las seis. La excepción es Nochevieja: a las doce empieza el año nuevo, y lo de después de las uvas ya cuenta en él.
 </details>
 
 <details>
 <summary><b>¿Y si quiero controlarme?</b></summary>
 <br>
 
-En Ajustes puedes poner un tope semanal y la app te avisa si te pasas. También hay un botón para apuntar el agua.
+En Ajustes puedes poner un tope semanal y la app te avisa si te pasas. Las 0,0 no cuentan. También hay un botón para apuntar el agua.
 </details>
 
 ## Para quien quiera tocar el código

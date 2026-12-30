@@ -62,8 +62,8 @@ function pintarPuerta(cual, veterano = false) {
     : cual === 'recuperar'
     ? cara('Recuperar mi copia', 'Pon el nombre y el PIN con los que activaste la copia en la nube.') + campoNombre('quien') + campoPin + '<button class="boton" data-recupera>Recuperar</button><button class="enlace otro" data-vuelve>Volver</button><p id="portero" role="status"></p>'
     : cual === 'espera'
-    ? cara('Estás en la puerta', 'Avisa a quien te pasó la app para que te deje entrar. En cuanto lo haga, esto se abre solo.') + `<button class="boton flojo" data-mira>Mirar otra vez</button>${tengo}<p id="portero" role="status"></p>`
-    : cara('Hoy no puedes pasar', 'Quien lleva la lista ha cerrado tu acceso. Si es un error, díselo.') + `<div class="acciones">${copia}<button class="boton flojo" data-mira>Mirar otra vez</button></div><p id="portero" role="status"></p>`;
+    ? cara('Estás en la puerta', 'Tiene que darte paso quien lleva la lista. Avísale, y en cuanto lo haga esto se abre solo.') + `<button class="boton flojo" data-mira>Mirar otra vez</button>${tengo}<p id="portero" role="status"></p>`
+    : cara('Hoy no puedes pasar', 'Quien lleva la lista ha cerrado tu acceso. Si es un error, díselo.') + `<div class="acciones">${copia}<button class="boton flojo" data-mira>Mirar otra vez</button>${P?.nube ? '<button class="enlace" data-borra-copia>Borrar mi copia de la nube</button>' : ''}</div><p id="portero" role="status"></p>`;
   d.dataset.veterano = veterano ? 1 : '';
   if (!abierta) { abierta = true; d.showModal(); }
 }
@@ -97,6 +97,13 @@ async function recuperar() {
   if (P.estado === 'dentro') { portero('Trayendo lo tuyo…'); await sincronizar(); }
   pantallaPuerta = ''; decidir();
 }
+// A quien ya no puede pasar también se le deja borrar lo que tenga en internet
+async function borrarCopia(b) {
+  if (!b.dataset.seguro) { b.dataset.seguro = 1; b.textContent = 'Pulsa otra vez para borrarla'; portero('Se borra de internet con todas sus versiones. Lo de este móvil no se toca.'); return; }
+  b.disabled = true; portero('Borrando…'); const { r } = await pedirle('sin_copia', { secreto: P.secreto }); b.disabled = false;
+  if (!r || !apuntarEstado(r)) { portero(SIN_RED); return; }
+  pantallaPuerta = ''; decidir(); portero('Copia borrada. Lo tuyo sigue en este móvil.');
+}
 function puerta(entrar) {
   if (PREVIA || !SERVIDOR.url) return entrar();
   echar = entrar;
@@ -107,6 +114,7 @@ function puerta(entrar) {
     if ('tengo' in x) pintarPuerta('recuperar', !!d.dataset.veterano);
     if ('recupera' in x) recuperar();
     if ('vuelve' in x) pintarPuerta(P?.estado === 'espera' ? 'espera' : 'pedir', !!d.dataset.veterano);
+    if ('borraCopia' in x) borrarCopia(e.target.closest('button'));
     if ('mira' in x) { portero('Preguntando…'); await revisar(); portero(P.estado === 'espera' ? 'Todavía no.' : 'Sigue igual.'); }
     if ('llevar' in x) entregar(new File([JSON.stringify(S)], `apuntamela-${fechaLocal(Date.now()).slice(0, 10)}.json`, { type: 'application/json' }));
   });

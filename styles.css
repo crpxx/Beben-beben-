@@ -234,7 +234,7 @@ summary{display:flex;align-items:center;gap:10px;min-height:56px;list-style:none
 #creador{overflow:hidden}#creador .asa{background:none}#creador .vacio{position:relative;padding-top:0}#creador .vacio svg{height:210px}#creador .vacio p{margin-top:10px;text-wrap:balance}
 #creador .boton{position:relative}.chapitas i{pointer-events:none;position:absolute;top:-30px;width:22px;height:22px;border-radius:50%;border:3px dotted var(--papel);opacity:.75;animation:llueve 2.8s linear infinite backwards}
 @keyframes llueve{from{transform:none}to{transform:translateY(100dvh) rotate(500deg)}}
-@media(prefers-reduced-motion:reduce){.chapitas{display:none}}
+@media(prefers-reduced-motion:reduce){.chapitas{display:none}.p-amor .foto,.chapon{animation:none!important}}
 
 /* Juegos */
 #juegos{padding:calc(env(safe-area-inset-top) + 14px) 18px 30px}
