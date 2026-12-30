@@ -12,7 +12,8 @@ const VESTIDOS = {
 const EMOJI_MEDALLA = { primera: '⭐', uvas: '🍇', catador: '👅', enciclopedia: '📚', fiel: '❤️', vuelta: '🚲', guiri: '🧳', verano: '☀️', invierno: '⛄', patricio: '☘️', martes: '🤷', sin: '😇', camello: '🐪', semana: '🧘', mes: '🔔', enero: '📅', meses: '🗓️', ruta: '🚐', misterio: '💀' };
 // Mes y día en que empieza cada estación en España. El día exacto baila uno arriba o abajo según el año
 const CAMBIOS = [[101, 'invierno'], [320, 'primavera'], [621, 'verano'], [923, 'otono'], [1221, 'invierno']];
-const vestidoDe = d => CAMBIOS.filter(c => (d.getMonth() + 1) * 100 + d.getDate() >= c[0]).at(-1)[1];
+const estacionDe = d => CAMBIOS.filter(c => (d.getMonth() + 1) * 100 + d.getDate() >= c[0]).at(-1)[1];
+const vestidoDe = d => fiestaDe(d) || estacionDe(d);
 const trozos = s => [...new Intl.Segmenter('es', { granularity: 'grapheme' }).segment(s)].map(x => x.segment);
 let puesto = '';
 const vestido = () => VESTIDOS[puesto];
@@ -20,6 +21,7 @@ const vestido = () => VESTIDOS[puesto];
 function vestir(cual = vestidoDe(new Date())) {
   if (cual === puesto) return;
   puesto = cual; const v = vestido(); document.documentElement.dataset.vestido = cual;
+  document.documentElement.toggleAttribute('data-dia', cual in FIESTAS);
   document.querySelector('#decor')?.remove();
   document.querySelector('.birra').insertAdjacentHTML('afterbegin', `<div id="decor" aria-hidden="true">${v.decor}</div>`);
   const e = trozos(v.nav); document.querySelectorAll('nav button').forEach((b, i) => { b.dataset.e = e[i]; });
@@ -31,4 +33,3 @@ function salpicar() {
   c.innerHTML = Array.from({ length: 12 }, (_, i) => `<i style="left:${(i * 31 + 6) % 94}%;--x:${(i * 47 % 90) - 45}px;--g:${(i * 83 % 300) - 150}deg;animation-delay:${i * 37 % 260}ms">${l[i % l.length]}</i>`).join('');
   document.querySelector('.birra').append(c); setTimeout(() => c.remove(), 2200);
 }
-vestir();

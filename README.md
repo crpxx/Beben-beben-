@@ -64,7 +64,11 @@ Apunta aquí con la cámara del móvil y sigue los pasos de arriba.
 
 <img src="docs/estaciones.png" alt="La barra en primavera, verano, otoño e invierno, de día y de noche" width="100%">
 
-Cada estación tiene versión de día y de noche: sigue el modo claro u oscuro de tu móvil.
+**Y se pone de fiesta en los días señalados**, con su dibujo, su animación y su frase: Nochevieja, Año Nuevo, Reyes, Semana Santa, Feria de Abril, San Isidro, San Juan, San Fermín, Hispanidad, Lotería de Navidad y Navidad. La fecha de Semana Santa y la de la Feria las calcula ella cada año.
+
+<img src="docs/fiestas.png" alt="La barra en los once días señalados" width="100%">
+
+Todo tiene versión de día y de noche: sigue el modo claro u oscuro de tu móvil.
 
 ## Juegos para la mesa
 
