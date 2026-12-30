@@ -28,6 +28,10 @@ function lista(que, q) {
     if (q.que === 'quitar') { if (yo) yo.racha = null; return { json: { si: false } }; } if (yo?.estado !== 'dentro') return mal('permiso');
     if (q.que === 'poner' || q.que === 'renovar' || q.que === 'contar' && yo.racha) yo.racha = { dias: q.dias, hasta: q.hasta }; (yo.dijo ||= []).push(q.que); return { json: { clave: 'B'.repeat(86) + 'A', si: !!yo.racha } };
   }
+  if (que === 'terraza') {
+    if (!yo) return mal('permiso'); (yo.fumo ||= []).push(q.que); if (q.que === 'quitar') { yo.humos = null; return { json: { si: false } }; } if (yo.estado !== 'dentro') return mal('permiso');
+    if (q.que === 'contar' && !yo.humos) return mal('apagado'); yo.humos = q.periodos; return { json: gente.filter(x => x.humos && x.estado === 'dentro').map(x => ({ id: x.id, nombre: x.nombre, yo: x === yo, cara: x.cara || null, ratos: x.humos })) };
+  }
   if (que === 'pin') { if (!yo) return mal('permiso'); Object.assign(yo, { pin: q.pin, temporal: false, llave: q.secreto, mas: [] }); }
   if (que === 'pin_nuevo') { Object.assign(gente.find(p => p.id === q.quien), { pin: '482913', temporal: true, fallos: 0 }); return { json: { pin: '482913' } }; }
   if (['traer', 'guardar', 'versiones'].includes(que)) {
@@ -670,11 +674,11 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     p = await abrir({ datos: base([], { limpios: ['2027-07-13', '2027-07-13', 'hola', 7, '2027-13-01', '<b>'] }), ahora: J }); igual('lo raro no entra', await p.evaluate(() => S.limpios), ['2027-07-13']);
     igual('la nube junta los días, y una app antigua no los borra', await p.evaluate(() => { const b = normal({ tragos: [], limpios: ['2027-01-01', '2027-01-02'] }), m = l => ({ ...b, limpios: l }); return juntar(b, m(['2027-01-02', '2027-01-03']), m(['2027-01-01', '2027-01-02', '2027-01-04'])).limpios; }), ['2027-01-02', '2027-01-03', '2027-01-04']);
   });
+  const dedo = async (p, ms = 1300) => { const b = await p.locator('.llama').boundingBox(); await p.mouse.move(b.x + 20, b.y + b.height / 2); await p.mouse.down(); await p.waitForTimeout(ms); await p.mouse.up(); await p.waitForTimeout(450); }, abierta = p => p.isVisible('#terraza[open]'), n = p => p.tx('.tz-noche strong'), dice = p => p.tx('.tz-dice');
   await caso('La terraza', async () => {
-    const dedo = async (p, ms = 1300) => { const b = await p.locator('.llama').boundingBox(); await p.mouse.move(b.x + 20, b.y + b.height / 2); await p.mouse.down(); await p.waitForTimeout(ms); await p.mouse.up(); await p.waitForTimeout(450); }, abierta = p => p.isVisible('#terraza[open]'), n = p => p.tx('.tz-noche strong'), dice = p => p.tx('.tz-dice');
     let p = await abrir({ datos: base([T('a', 'mahou-verde', Date.now())]) });
     await p.click('[data-racha]'); ok('un toque no la abre', !(await abierta(p))); await dedo(p, 400); ok('ni uno medio largo', !(await abierta(p)));
-    await dedo(p); ok('el dedo en la llama, sí', await abierta(p)); igual('vacía', [await n(p), (await p.est()).humo || []], ['0', []]);
+    await dedo(p); ok('el dedo en la llama, sí', await abierta(p)); ok('la firma', /Colaboración de Nach/.test(await dice(p))); igual('vacía', [await n(p), (await p.est()).humo || []], ['0', []]);
     for (const k of ['cigarro', 'vape', 'porro', 'puro', 'cigarro']) await p.click(`[data-humo=${k}]`);
     igual('cada uno a lo suyo', [await n(p), await p.locator('.tz-tipos small').allInnerTexts()], ['5', ['2', '1', '1', '1']]); ok('y avisa si van muchos', /van 5 hoy/.test(await dice(p)));
     await p.click('[data-deshaz]'); igual('deshacer', [await n(p), (await p.est()).humo.map(x => x.k)], ['4', ['cigarro', 'vape', 'porro', 'puro']]);
@@ -686,6 +690,23 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     await p.reload(); igual('sigue al volver', (await p.est()).humo.length, antes);
     await p.evaluate(() => restaurar(normal({ tragos: [], humo: [{ id: 'otro', k: 'puro', t: 5 }] }), false)); igual('restaurar lo junta', (await p.est()).humo.length, antes + 1);
     igual('lo raro no entra', await p.evaluate(() => normal({ tragos: [], humo: [{ id: 'x', k: 'constructor', t: 1 }, { id: 'y', k: 'puro', t: 'a' }, null, { id: 'z', k: 'puro', t: 9, mas: 1 }, { id: 'z', k: 'puro', t: 9 }] }).humo), [{ id: 'z', k: 'puro', t: 9 }]);
+  });
+  await caso('El ranking de la terraza', async () => {
+    const h = (c, v, r, u) => ({ cigarro: c, vape: v, porro: r, puro: u }), dent = m => ({ estado: 'dentro', jefe: false, pedido: '2027-01-01', ...m });
+    gente.push(dent({ id: 'yo', llave: LLAVE, nombre: 'Prueba' }), dent({ id: 'm', llave: 'm', nombre: 'Marta <b>', humos: { 's2027-07-12': h(5, 1, 0, 0), 'm2027-07': h(9, 1, 0, 0), 2027: h(40, 9, 0, 1) } }), dent({ id: 'n', llave: 'n', nombre: 'Nacho', humos: { 's2027-07-05': h(3, 0, 0, 0) } }), dent({ id: 'l', llave: 'l', nombre: 'Lucía' }));
+    const yo = () => gente.find(g => g.id === 'yo'), p = await abrir({ datos: base([], { humo: [{ id: 'a', k: 'porro', t: new Date('2027-07-13T21:00').getTime() }, { id: 'b', k: 'cigarro', t: new Date('2027-07-02T21:00').getTime() }, { id: 'c', k: 'puro', t: new Date('2027-02-02T21:00').getTime() }] }), ahora: J });
+    const abre = async () => { const b = await p.locator('.llama').boundingBox(); await p.mouse.move(b.x + 20, b.y + b.height / 2); await p.mouse.down(); await p.clock.runFor(1300); await p.mouse.up(); await p.clock.runFor(500); };
+    await abre(); await p.click('[data-humo=cigarro]'); await p.clock.runFor(4000); igual('sin entrar no sale nada', [yo().fumo, yo().humos], [undefined, undefined]); ok('y avisa de lo que se comparte', /Supabase.*Si lo dejas, se borra/.test(await p.tx('#tz-rank')));
+    cortado = true; await p.click('[data-entra=si]'); await p.waitForFunction(() => /No me contestan/.test(document.querySelector('.tz-nota').textContent)); cortado = false;
+    await p.click('[data-entra=si]'); await p.waitForSelector('#tz-rank .podio'); igual('solo totales', yo().humos, { 's2027-07-12': h(1, 0, 1, 0), 'm2027-07': h(2, 0, 1, 0), 2027: h(2, 0, 1, 1) });
+    const pod = () => p.locator('#tz-rank .podio button, #tz-rank .banqueta').evaluateAll(l => l.map(x => x.getAttribute('aria-label')));
+    igual('la semana, sin quien no ha entrado', await pod(), ['1.º, Marta <b>, 6', '2.º, Tú, 2', 'Nacho, sin estrenar']); await p.click('[data-podio=porro]'); igual('por tipos', (await pod())[0], '1.º, Tú, 1');
+    await p.click('[data-podio=n]'); await p.click('[data-rato=a]'); igual('el año', (await pod()).slice(0, 2), ['1.º, Marta <b>, 50', '2.º, Tú, 4']); await p.click('[data-quien=m]'); ok('el reparto', /40 cigarros, 9 vapes y 1 puro/.test(await p.tx('#tz-rank .voy')));
+    await p.click('[data-humo=vape]'); await p.clock.runFor(3500); await p.waitForTimeout(100); igual('al apuntar se pone al día', yo().humos['s2027-07-12'], h(1, 1, 1, 0));
+    await p.click('#terraza .cerrar'); await p.ir('amigos'); ok('en Amigos no aparece', !/terraza|cigarro|porro/i.test(await p.tx('#amigos'))); await p.ir('barra');
+    const k = yo().fumo.length; await p.reload(); await p.waitForTimeout(300); igual('sin cambios no repite', yo().fumo.length, k); await p.evaluate(() => sellar({ terraza: true })); await abre(); await p.waitForSelector('#tz-rank .podio');
+    await p.click('[data-entra=no]'); await p.waitForSelector('[data-entra=si]'); igual('al salir se borra', yo().humos, null); await p.click('[data-humo=puro]'); await p.clock.runFor(4000); igual('y no vuelve a salir nada', yo().fumo.at(-1), 'quitar');
+    await p.click('[data-entra=si]'); await p.waitForSelector('#tz-rank .podio'); yo().humos = null; await p.click('[data-humo=puro]'); await p.clock.runFor(3500); await p.waitForSelector('[data-entra=si]'); igual('si lo deja en otro móvil, aquí también', yo().humos, null);
   });
   await caso('Recordatorio de la racha', async () => {
     gente.push({ id: 'yo', llave: LLAVE, nombre: 'Prueba', estado: 'dentro', jefe: false, pedido: '2027-01-01' });

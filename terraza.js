@@ -2,6 +2,8 @@
 // La terraza de fumar: secreta. Se abre dejando el dedo en la llama de la racha, y no se cuenta en la guía ni en el README.
 // Lleva su propia cuenta (S.humo), aparte de las bebidas: no suma en la barra, la racha, las medallas, La penúltima, el Excel ni el ranking.
 // No sube a la nube (paraNube, en nube.js): se queda en el móvil y solo viaja en la copia de archivo.
+// Tiene su propio ranking (herramientas/supabase-13-terraza.sql), que solo se ve aquí. Es aparte del de Amigos y está apagado hasta que cada uno entra:
+// entonces salen sus totales de la semana, el mes y el año, por tipo. P.terraza es de cada móvil: uno recién recuperado llega sin apuntes y no debe publicar ceros.
 (() => {
   const d = $('#terraza'), DEDO = 1100;
   const volutas = '<g fill="none" stroke="var(--suave)" stroke-width="3" stroke-linecap="round" opacity=".55"><path d="M80 24c-7-6 5-9-1-17"/><path d="M89 25c-5-5 4-8 0-14"/></g>', tumbado = s => `<svg viewBox="0 0 100 100" aria-hidden="true">${volutas}<g transform="rotate(-38 50 58)">${s}</g></svg>`;
@@ -18,6 +20,7 @@
   };
   const TIPOS_HUMO = Object.keys(HUMOS);
   let anio = 0, historial = false, meses = null, cuando = 'ahora', fecha = 0, dicho = null, ultimo = '';
+  let gente = null, rato = 's', podio = 'n', mirado = '', notaR = '', hablandoR = null, relojR = 0;
   const del = a => S.humo.filter(x => anioDe(x.t) === a), hoyEs = () => diaDe(Date.now());
   const sinHumo = () => S.humo.length ? Math.max(0, difDias(diaDe(S.humo.at(-1).t), hoyEs())) : 0;
   const fraseDe = n => {
@@ -26,7 +29,10 @@
   };
   const cabecera = t => { const act = anioDe(Date.now()), min = Math.min(act, ...S.humo.map(x => anioDe(x.t)));
     return `<div class="asa">${historial ? '<button class="atras" data-dentro-h="0" aria-label="Volver a la terraza"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button>' : ''}<h2>${t}</h2>${min < act ? `<div class="anios"><button data-a="-1" ${anio <= min ? 'disabled' : ''} aria-label="Año anterior">‹</button>${anio}<button data-a="1" ${anio >= act ? 'disabled' : ''} aria-label="Año siguiente">›</button></div>` : ''}<button class="cerrar" aria-label="Cerrar">✕</button></div>`; };
-  const recado = () => `<div class="tz-dice" role="status">${dicho ? `<span>${dicho.m}</span>${dicho.des ? '<button data-deshaz>Deshacer</button>' : ''}` : ''}</div>`;
+  // Sin nada que decir, la firma de quien ha echado una mano, como COLABOS en la carta
+  const COLABO = 'Colaboración de Nach. Pide fuego y se queda el mechero.';
+  const loDicho = () => dicho ? `<span>${dicho.m}</span>${dicho.des ? '<button data-deshaz>Deshacer</button>' : ''}` : historial ? '' : `<small>${COLABO}</small>`;
+  const recado = () => `<div class="tz-dice" role="status">${loDicho()}</div>`;
   const GUIRNALDA = `<svg class="tz-luces" viewBox="0 0 360 46" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><path d="M-4 4Q86 44 180 14T364 6" fill="none" stroke="#0B1024" stroke-width="2.500"/>${[[22, 15], [62, 25], [104, 28], [146, 23], [188, 13], [230, 11], [272, 14], [314, 14], [346, 10]].map(([x, y], i) => `<circle cx="${x}" cy="${y + 7}" r="12" fill="#FFD36B" opacity=".18"/><circle cx="${x}" cy="${y + 7}" r="5.500" fill="${['#FFD36B', '#FF9E6B', '#FFE9A8'][i % 3]}"/>`).join('')}</svg>`;
   function pintarTerraza() {
     if (historial) return pintarHumos();
@@ -36,9 +42,58 @@
       + (este ? `${recado()}<div class="tz-tipos">${TIPOS_HUMO.map(k => { const n = l.filter(x => x.k === k).length; return `<div class="trago"><button class="pon" data-humo="${k}" aria-label="Apuntar ${HUMOS[k][0].toLowerCase()}. Llevas ${num(n)}">${HUMOS[k][2]}<b>${HUMOS[k][0]}</b><small>${num(n)}</small></button></div>`; }).join('')}</div>
       <div class="fila">${op('ahora', 'Ahora')}${op('ayer', 'Anoche')}${op('otro', 'Otro día')}</div>${cuando === 'otro' ? `<input id="tz-fecha" type="datetime-local" min="2000-01-01T00:00" max="${fechaLocal(ahora)}" value="${fechaLocal(fecha || ahora)}" aria-label="Fecha y hora">` : ''}`
         : `<div class="cifras tz-cifras">${TIPOS_HUMO.map(k => { const n = l.filter(x => x.k === k).length; return `<div><b>${num(n)}</b><span>${n === 1 ? HUMOS[k][0].toLowerCase() : HUMOS[k][1]}</span></div>`; }).join('')}</div>`)
+      + (este ? `<section id="tz-rank">${pintarRanking()}</section>` : '')
       + (l.length ? graficos(anio, l) + `<div class="opciones">${`<button class="opcion" data-dentro-h="1"><b>Historial</b><span>${num(l.length)}</span></button>`}</div>` : '')
-      + '<p class="pista">Esto solo lo ves tú. Se queda en este móvil: no sale en el ranking ni sube a la copia en la nube. Solo va en la copia de archivo de Ajustes.</p>';
+      + `<p class="pista">${dentro() ? 'Los del ranking de la terraza ven tus totales, nada más.' : 'Esto solo lo ves tú.'} Tus apuntes se quedan en este móvil: no salen en Amigos ni suben a la copia en la nube. Solo van en la copia de archivo de Ajustes.</p>`;
   }
+  /* ---------- El ranking, solo aquí ---------- */
+  const PODIOS_H = [['n', 'Total', '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M66 12a40 40 0 1 0 22 56A34 34 0 0 1 66 12z" fill="#F9C83D"/></svg>'], ...TIPOS_HUMO.map(k => [k, HUMOS[k][0], HUMOS[k][2]])];
+  const RATOS_H = [['s', 'Semana'], ['m', 'Mes'], ['a', 'Año']];
+  const dentro = () => !PREVIA && P?.terraza === true && P.estado === 'dentro';
+  const cuentas = ({ ini, fin }) => { const r = Object.fromEntries(TIPOS_HUMO.map(k => [k, 0])); for (const x of S.humo) { const q = diaDe(x.t); if (q >= ini && q <= fin) r[x.k]++; } return r; };
+  const misRatos = () => Object.fromEntries(RATOS_H.map(([q]) => periodo(q, 0)).map(p => [p.clave, cuentas(p)]));
+  // null: no ha pasado por aquí desde que empezó el periodo
+  const suyo = q => { const p = periodo(rato, 0), r = q.yo ? cuentas(p) : q.ratos?.[p.clave]; if (!r) return null; const o = Object.fromEntries(TIPOS_HUMO.map(k => [k, Math.max(0, Number(r[k]) || 0)])); o.n = TIPOS_HUMO.reduce((s, k) => s + o[k], 0); return o; };
+  function pintarRanking() {
+    const nota = `<p class="tz-nota" role="status">${notaR}</p>`;
+    if (!dentro()) return PREVIA ? '' : `<h3>¿Quién más sale a fumar?</h3><p>Un ranking con tus amigos que solo se ve aquí, en la terraza. Si entras, quienes también estén verán tu nombre, tu personaje y cuántos cigarros, vapes, porros y puros apuntas en la semana, en el mes y en el año. Nunca qué día ni a qué hora. Se guarda en Supabase, y quien lleva la lista podría llegar a verlo. Si lo dejas, se borra.</p><button class="boton" data-entra="si">Entrar en el ranking</button>${nota}`;
+    const l = (gente || []).map(q => ({ q, o: suyo(q) })).map(x => ({ ...x, v: x.o ? x.o[podio] : null })).sort((a, b) => (b.v ?? -1) - (a.v ?? -1) || String(a.q.nombre).localeCompare(b.q.nombre, 'es'));
+    l.forEach((x, i) => { x.puesto = i && x.v === l[i - 1].v ? l[i - 1].puesto : i + 1; });
+    const tu = x => x.q.yo ? 'Tú' : nombreDe(x.q), arriba = l.filter(x => x.v > 0).slice(0, 3), resto = l.filter(x => !arriba.includes(x)), yo = l.find(x => x.q.yo), vivos = l.filter(x => x.v !== null).length, m = l.find(x => idDe(x.q) === mirado);
+    const boton = (x, clase, dentroB, gesto) => `<button class="${clase}${x.q.yo ? ' soy' : ''}" data-quien="${esc(idDe(x.q))}" aria-label="${x.v === null ? `${tu(x)}, sin estrenar` : `${x.puesto}.º, ${tu(x)}, ${num(x.v)}`}">${personaje(x.q, gesto)}<b>${tu(x)}</b>${dentroB}</button>`;
+    const reparto = o => { const t = TIPOS_HUMO.filter(k => o[k]).map(k => pl(o[k], HUMOS[k][0].toLowerCase(), HUMOS[k][1])); return t.length ? t.join(', ').replace(/, ([^,]*)$/, ' y $1') : 'Nada. Aire puro.'; };
+    const voy = m ? `<b>${tu(m)}</b>${m.o ? reparto(m.o) : 'Aún no ha salido a la terraza.'}` : !arriba.length ? 'Todos a cero. Qué bien se respira.' : !yo?.v ? 'Tú, a cero. Tus pulmones te aplauden.' : `Vas ${yo.puesto}.º de ${vivos}${yo.puesto === 1 && vivos > 1 ? '. El siguiente puede esperar.' : ''}`;
+    return `<h3>Los de la terraza</h3><div class="ratos" role="group" aria-label="Periodo">${RATOS_H.map(([k, n]) => `<button data-rato="${k}" aria-pressed="${k === rato}">${n}</button>`).join('')}</div>
+      <div class="cuales" role="group" aria-label="Podio">${PODIOS_H.map(([k, n, s]) => `<button data-podio="${k}" aria-pressed="${k === podio}">${s}${n}</button>`).join('')}</div>`
+      + (arriba.length ? `<div class="podio">${arriba.map((x, i) => boton(x, `p${i + 1} h${x.puesto}`, `<span><strong>${num(x.v)}</strong><em>${x.puesto}.º</em></span>`, x.puesto === 1 ? 'gana' : 'bien')).join('')}</div>` : '')
+      + (gente ? `<div class="voy" role="status"><p>${voy}</p></div>` : '')
+      + (resto.length ? `<div class="barra-a">${resto.map(x => boton(x, 'banqueta', `<small>${x.v === null ? 'Sin estrenar' : `${x.puesto}.º · ${num(x.v)}`}</small>`, x.o ? 'bien' : 'duerme')).join('')}</div>` : '')
+      + (gente && l.length < 2 ? '<p class="que-es">De momento estás a solas con la luna.</p>' : '')
+      + `<p class="tz-nota" role="status">${notaR || (gente ? '' : 'Mirando quién ha salido…')}</p><button class="enlace otro" data-entra="no">Salir de este ranking</button>`;
+  }
+  const repintarR = () => { const s = d.open && d.querySelector('#tz-rank'); if (s) s.innerHTML = pintarRanking(); };
+  // Deja mis totales y trae los de los demás. Sin pedirlo, solo habla si han cambiado
+  function contarHumos(siempre = false) {
+    if (!dentro()) return Promise.resolve();
+    return hablandoR ||= (async () => {
+      const secreto = P.secreto, periodos = misRatos(), j = JSON.stringify(periodos); if (!siempre && j === P.humoDicho) return;
+      const { r, mal } = await pedirle('terraza', { secreto, que: 'contar', periodos }); if (P.secreto !== secreto || !dentro()) return;
+      if (Array.isArray(r)) { gente = r; notaR = ''; sellar({ humoDicho: j }); }
+      else if (mal === 'apagado') { gente = null; sellar({ terraza: false, humoDicho: '' }); } // lo ha dejado desde otro móvil
+      else notaR = SIN_RED;
+    })().finally(() => { hablandoR = null; repintarR(); });
+  }
+  async function entrarSalir(si, b) {
+    if (b.disabled) return; b.disabled = true; notaR = ''; d.querySelector('.tz-nota').textContent = 'Un momento…';
+    clearTimeout(relojR); await hablandoR; // que lo que esté en marcha no llegue después de salir
+    const periodos = misRatos(), { r, mal } = await pedirle('terraza', { secreto: P.secreto, que: si ? 'entrar' : 'quitar', ...(si && { periodos }) });
+    if (r) { gente = si ? r : null; mirado = ''; sellar({ terraza: si, humoDicho: si ? JSON.stringify(periodos) : '' }); }
+    else notaR = mal === 'permiso' ? 'Podrás entrar cuando te dejen pasar.' : SIN_RED;
+    if (d.open && !historial) pintarTerraza();
+  }
+  const trasGuardarAntes = trasGuardar;
+  trasGuardar = () => { trasGuardarAntes(); if (dentro()) { clearTimeout(relojR); relojR = setTimeout(contarHumos, 3000); } };
+  window.contarHumos = contarHumos; // la llama puerta.js al abrir la app
   function pintarHumos() {
     const l = [...del(anio)].reverse(), mesDe = x => new Date(x.t).getMonth(), ms = [...new Set(l.map(mesDe))]; meses ??= new Set(ms.slice(0, 1));
     d.innerHTML = cabecera('Historial') + recado() + (ms.map(m => { const suyos = l.filter(x => mesDe(x) === m); let dia = 0;
@@ -49,7 +104,7 @@
   }
   // Los avisos de la barra quedan debajo de una hoja abierta: la terraza lleva el suyo
   let reloj = 0;
-  function decir(m, des) { const yo = dicho = { m, des }; clearTimeout(reloj); reloj = setTimeout(() => { if (dicho !== yo) return; dicho = null; const r = d.querySelector('.tz-dice'); if (r) r.innerHTML = ''; }, 6000); }
+  function decir(m, des) { const yo = dicho = { m, des }; clearTimeout(reloj); reloj = setTimeout(() => { if (dicho !== yo) return; dicho = null; const r = d.querySelector('.tz-dice'); if (r) r.innerHTML = loDicho(); }, 6000); }
   const NO_CABE = 'No he podido guardarlo: no queda sitio o el navegador no deja.';
   function cambiar(hacer, m, des) { hacer(); if (guardar()) decir(m, des); else decir(NO_CABE); pintarTerraza(); }
   const meter = x => { S.humo = [...S.humo.filter(y => y.id !== x.id), x].sort((a, b) => a.t - b.t); }, sacar = id => { S.humo = S.humo.filter(x => x.id !== id); };
@@ -67,6 +122,11 @@
   d.addEventListener('click', e => {
     const x = e.target.closest('button')?.dataset; if (!x) return;
     if (x.humo) fumar(x.humo);
+    const enfoca = s => { repintarR(); d.querySelector('#tz-rank ' + s)?.focus({ preventScroll: true }); };
+    if (x.rato) { rato = x.rato; mirado = ''; enfoca(`[data-rato=${rato}]`); }
+    if (x.podio) { podio = x.podio; mirado = ''; enfoca(`[data-podio=${podio}]`); }
+    if (x.quien) { mirado = mirado === x.quien ? '' : x.quien; repintarR(); const n = [...d.querySelectorAll('[data-quien]')].find(z => z.dataset.quien === x.quien); n?.classList.add('salta'); n?.focus({ preventScroll: true }); d.querySelector('.voy')?.scrollIntoView({ block: 'nearest' }); }
+    if (x.entra) entrarSalir(x.entra === 'si', e.target.closest('button'));
     if (x.cuando) { cuando = x.cuando; fecha = 0; pintarTerraza(); }
     if (x.a) { anio += +x.a; meses = null; pintarTerraza(); }
     if (x.dentroH) { historial = x.dentroH === '1'; meses = null; dicho = null; pintarTerraza(); d.scrollTop = 0; d.querySelector(historial ? '.atras' : '[data-dentro-h]')?.focus({ preventScroll: true }); }
@@ -83,7 +143,7 @@
   const soltar = () => { clearTimeout(espera); r.querySelector('.llama')?.classList.remove('prende'); if (sordo) setTimeout(() => { sordo = false; }, 350); };
   r.addEventListener('pointerdown', e => {
     const b = e.target.closest('.llama'); if (!b || e.button) return; soltar(); b.classList.add('prende');
-    espera = setTimeout(() => { sordo = true; b.classList.remove('prende'); anio = anioDe(Date.now()); historial = false; meses = null; cuando = 'ahora'; fecha = 0; dicho = null; pintarTerraza(); d.showModal(); d.scrollTop = 0; }, DEDO);
+    espera = setTimeout(() => { sordo = true; b.classList.remove('prende'); anio = anioDe(Date.now()); historial = false; meses = null; cuando = 'ahora'; fecha = 0; dicho = null; mirado = notaR = ''; pintarTerraza(); d.showModal(); d.scrollTop = 0; contarHumos(true); }, DEDO);
   });
   for (const v of ['pointerup', 'pointercancel']) addEventListener(v, soltar);
   r.addEventListener('pointerleave', soltar);
