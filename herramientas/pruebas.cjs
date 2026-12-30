@@ -409,6 +409,8 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     igual('Semana Santa y Feria de 2027', await de(2027, ['03-20', '03-21', '03-28', '03-29', '04-11', '04-12', '04-18', '04-19']), ['primavera', 'semanasanta', 'semanasanta', 'primavera', 'primavera', 'feria', 'feria', 'primavera']);
     igual('y de 2028', await de(2028, ['04-08', '04-09', '04-16', '04-17', '05-01', '05-07']), ['primavera', 'semanasanta', 'semanasanta', 'primavera', 'feria', 'feria']);
     const f = await abrir({ datos: base(ANIO), ahora: '2027-10-12T13:00' }); igual('la frase del día', await f.tx('#frase'), 'Desfile por la tele y vermú en la barra.'); igual('Hispanidad sin errores', f.err, []);
+    const o = await abrir({ datos: base(ANIO), ahora: '2027-12-08T13:00' }); igual('la del 8 de diciembre', await o.tx('#frase'), 'Puente, picas en alto y otra ronda.\nFelicitad a Crespo.');
+    const medio = await o.evaluate(() => ['.tercio', '.corona12', '#total', '#frase'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return Math.round(r.left + r.width / 2 - innerWidth / 2); })); ok('todo centrado', medio.every(x => Math.abs(x) <= 1), medio);
     const p = await abrir({ datos: base(ANIO), ahora: '2027-03-19T23:58', mov: 'no-preference' }), cual = () => p.getAttribute('html', 'data-vestido'); igual('invierno', await cual(), 'invierno');
     await p.click('[data-pon=mahou-verde]'); ok('salpica', await p.locator('.bum i').count() === 12); ok('emoji en el aviso', /^\p{Extended_Pictographic}/u.test(await p.aviso()));
     await p.clock.setFixedTime(new Date('2027-03-20T00:05')); await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); igual('cambia sola sin cerrar la app', await cual(), 'primavera');
