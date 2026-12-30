@@ -7,6 +7,7 @@ const leerNube = () => { try { return JSON.parse(localStorage.getItem(NUBE)) || 
 const ponerNube = o => { try { localStorage.setItem(NUBE, JSON.stringify(o)); } catch { try { localStorage.removeItem(NUBE); } catch {} } };
 // Lo que sube. El permiso de ubicación y los nombres de la mesa de juegos son de cada móvil
 const CAMPOS = ['siempre', 'formato', 'mezcla', 'tope', 'vistas'];
+const suyas = o => Object.entries(o?.notas || {});
 const paraNube = s => { const { donde, copia, mesa, ...r } = normal(s); return r; };
 const orden = v => Array.isArray(v) ? v.map(orden) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, orden(v[k])])) : v;
 const mismo = (a, b) => JSON.stringify(orden(a)) === JSON.stringify(orden(b));
@@ -25,6 +26,7 @@ function juntar(base, aqui, alli) {
   r.tragos = juntarLista(b.tragos, aqui.tragos, alli.tragos, id).sort((m, n) => m.t - n.t);
   r.propias = juntarLista(b.propias, aqui.propias, alli.propias, id);
   r.agua = juntarLista(b.agua, aqui.agua, alli.agua, x => x).sort((m, n) => m - n);
+  r.notas = Object.fromEntries(juntarLista(suyas(b), suyas(aqui), suyas(alli), x => x[0]));
   for (const c of CAMPOS) r[c] = base && !mismo(aqui[c], base[c]) ? aqui[c] : alli[c];
   r.desde = base && aqui.desde !== base.desde ? aqui.desde : base ? alli.desde : Math.min(aqui.desde, alli.desde); r.paso = Math.max(aqui.paso, alli.paso);
   return r;
@@ -52,7 +54,9 @@ async function vuelta() {
       if (!r.datos) ({ r, mal } = await pedirle('traer', { secreto: s, rev: 0 }));
       if (!r || !valido(r.datos) || r.datos.v !== 1) { estadoNube = !r ? 'red' : 'raro'; return false; } // no se entiende: ni se usa ni se pisa
       alDia();
-      const alli = paraNube(r.datos), aqui = paraNube(S), j = juntar(n.rev ? n.base : null, aqui, alli);
+      const alli = paraNube(r.datos), aqui = paraNube(S);
+      // Otro móvil con la app sin actualizar no sabe de notas: que no las mande no es que las haya quitado
+      const j = juntar(n.rev ? n.base : null, aqui, r.datos.notas ? alli : { ...alli, notas: n.rev && n.base?.notas || {} });
       if (!mismo(j, aqui)) { S = { ...S, ...normal({ ...j, donde: S.donde, copia: S.copia, mesa: S.mesa }) }; if (!guardar(true)) { estadoNube = 'sitio'; return false; } pintar(); }
       n = { id: r.id, rev: r.rev, base: alli, dia: n.dia, falta: n.falta }; ponerNube(n);
     }
@@ -118,7 +122,7 @@ function abrirClave(que) {
     temporal: ['Pon tu propio PIN', 'El que te han dado era de paso. Elige uno que solo sepas tú.', 'Guardar'],
     apagar: ['¿Apagar la copia?', `Se borra de internet, con todas sus versiones. Lo de este móvil no se toca.${P.jefe ? ' Ojo: sin copia, si pierdes este móvil pierdes también el mando de la lista.' : ''}`, 'Apagar y borrarla'] }[que];
   $('#clave').innerHTML = `<div class="vacio"><h2>${t}</h2><p>${p}</p></div>${que === 'activar' || que === 'recuperar' ? campoNombre('clave-nombre') : ''}${que === 'apagar' ? '' : campoPin}<div class="acciones"><button class="boton" data-poner>${bien}</button><button class="boton flojo" data-luego>Cancelar</button></div><p id="nota-pin" role="status"></p>`
-    + (que === 'activar' ? '<p class="pista">Se guardan en internet tus bebidas y sitios. La app no se los enseña a nadie, pero quien lleva la lista podría llegar a verlos. Puedes apagarla y borrarlo todo cuando quieras.</p>' : '');
+    + (que === 'activar' ? '<p class="pista">Se guardan en internet tus bebidas, notas y sitios. Las fotos no: se quedan en este móvil. La app no se los enseña a nadie, pero quien lleva la lista podría llegar a verlos. Puedes apagarla y borrarlo todo cuando quieras.</p>' : '');
   if (!$('#clave').open) $('#clave').showModal();
 }
 const di = m => { const n = $('#nota-pin'); if (n) n.textContent = m; };

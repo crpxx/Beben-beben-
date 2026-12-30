@@ -323,3 +323,16 @@ summary{display:flex;align-items:center;gap:10px;min-height:56px;list-style:none
 .visados.uno{grid-template-columns:min(210px,60%);justify-content:center;margin-bottom:16px}
 .faltan{padding:14px 0;line-height:1.7;color:var(--suave)}
 #medallas .fila em{font-style:normal;font-weight:500;opacity:.85}
+
+/* Nota y foto */
+#aviso span{flex:1}#a-foto{width:48px;padding:0!important;display:grid;place-items:center}#a-foto svg{width:26px}#a-foto+button{padding-left:4px!important}
+.nota{color:light-dark(#8A5A00,#FFC83D);font:800 15px/1.2 Sofia,sans-serif;white-space:nowrap}.que .nota,.pon .nota{display:block}.top .nota{font-size:22px}
+.linea .mini{width:34px;height:44px;border-radius:8px}.mini{display:block;object-fit:cover;background:var(--plato);font-size:0}
+#momento .cuando{color:var(--suave);font-size:15px;margin-bottom:12px}.cuando::first-letter{text-transform:uppercase}
+.marco{display:grid;place-content:center;justify-items:center;gap:6px;height:150px;border-radius:20px;background:var(--plato);cursor:pointer}.marco svg{width:40px}.marco b{font:800 19px/1 Sofia,sans-serif}div.marco{height:min(46dvh,360px)}
+#momento input{position:absolute;width:1px;height:1px;opacity:0}#momento label:focus-within{outline:3px solid var(--rojo);outline-offset:2px}
+.grande{display:block;margin:auto;max-width:100%;max-height:46dvh;border-radius:20px;-webkit-touch-callout:default}
+.fila-foto{display:flex;justify-content:space-between}.fila-foto label{display:grid;place-items:center;cursor:pointer}#nota-foto{text-align:center;font-weight:600}
+.estrellas{display:flex;justify-content:center;gap:4px;margin-top:14px}.estrellas button{width:54px;height:54px;display:grid;place-items:center}.estrellas svg{width:40px;fill:var(--plato);stroke:light-dark(#B98A3A,#A87C50);stroke-width:1.300;stroke-linejoin:round}.estrellas .si svg{fill:#F9B71C;stroke:light-dark(#B87400,#F9B71C)}
+#momento .ley{color:var(--suave);font-size:15px;text-align:center;margin-bottom:10px}
+.album{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.album .mini{width:100%;aspect-ratio:1;border-radius:12px}
