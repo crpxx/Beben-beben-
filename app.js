@@ -123,7 +123,7 @@ const GRACIAS = {
 const UNICAS = { 'tinto-verano': ['Verano es un estado mental.', 'Tinto apuntado. Falta la playa.'], 'mahou-verde': ['Una verde, un clásico.'], 'mahou-roja': ['Cinco estrellas, como tú.'], 'eg-especial': ['¡Vaise á Galicia!', 'Boa escolla.'], 'alhambra-verde': ['Sin etiqueta y con clase.'], 'soju': ['¡Geonbae! Salud, en coreano.', 'Entra suave. Ya avisará.'], 'garrafon': ['Que Dios nos pille confesados.'] };
 function apuntar(d, { f, cl, m, n = 1, t = Date.now() }) {
   const ids = [], ahora = Date.now() - t < 6e4;
-  const antes = new Set(medallas(anioDe(t)).filter(x => x.ok).map(x => x.id)), sello = estrena(d);
+  const antes = new Set(medallas(anioDe(t)).filter(x => x.ok).map(x => x.id)), tenia = ganadas(), sello = estrena(d);
   for (let i = 0; i < n; i++) {
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     ids.push(id);
@@ -131,7 +131,7 @@ function apuntar(d, { f, cl, m, n = 1, t = Date.now() }) {
   }
   S.tragos.sort((a, b) => a.t - b.t);
   if (!guardar()) return;
-  const nueva = medallas(anioDe(t)).find(x => x.ok && !antes.has(x.id));
+  const nuevas = medallas(anioDe(t)).filter(x => x.ok && !antes.has(x.id)), da = nuevas.find(x => PREMIOS[x.id] && !tenia.has(x.id)), nueva = da || nuevas[0];
   const hoy = S.tragos.filter(x => diaDe(x.t) === diaDe(Date.now()) && moja(x)).length;
   let msg = azar(UNICAS[d.id] && Math.random() < .5 ? UNICAS[d.id] : GRACIAS[tipoDe({ d: d.id, f, cl })]);
   if (d.sin) msg = azar(['Cero coma cero remordimientos.', 'Tu yo de mañana te lo agradece.']);
@@ -139,7 +139,7 @@ function apuntar(d, { f, cl, m, n = 1, t = Date.now() }) {
   if (hoy >= 4 && !d.sin) { msg = azar(['Un vasito de agua entre medias, anda.', '¿Has cenado? Come algo.', 'El agua es gratis, aprovecha.']); const a = $('#agua'); a.classList.remove('pide'); void a.offsetWidth; a.classList.add('pide'); }
   // Lo que es de otro año no mueve el contador de la barra: se dice a dónde va
   if (anioDe(t) !== anioDe(Date.now())) msg = `Va a la cuenta de ${anioDe(t)}.`;
-  else if (nueva) msg = `Medalla: ${nueva.n}`;
+  else if (nueva) msg = `Medalla: ${nueva.n}${nuevas.length > 1 ? ` y ${nuevas.length - 1} más` : ''}.${da ? ` Para tu personaje: ${PREMIOS[da.id][1].toLowerCase()} 🎁` : ''}`;
   else if (sello.length && (hoy < 3 || d.sin)) msg = `Sello nuevo: ${sello.join(' y ')}`; // los avisos de cuidarse van antes
   pintar();
   const b = $('.birra'); b.classList.remove('brinda'); void b.offsetWidth; b.classList.add('brinda'); salpicar();
@@ -297,7 +297,7 @@ function secos(a) {
   if (fin < ini) return { total: 0, mojados, secos: 0, racha: 0, mejor: 0 };
   const total = difDias(ini, fin) + 1;
   const mejor = [ini - DIA, ...mojados].reduce((m, d, i, l) => Math.max(m, difDias(d, l[i + 1] ?? fin + DIA) - 1), 0);
-  return { total, mojados, secos: Math.max(0, total - mojados.length), racha: mojados.length ? Math.max(0, difDias(mojados.at(-1), fin)) : total, mejor };
+  return { total, mojados, secos: Math.max(0, total - mojados.length), racha: mojados.length ? Math.max(0, difDias(mojados.at(-1), fin)) : total, mejor, ini, fin };
 }
 function comparar(l) {
   const c = [[0, 'Aún no da ni para fregar un vaso.'], [1, `Como ${num(l / .33)} tercios en fila india.`], [5, `Una garrafa de agua de las gordas, pero sin agua.`], [10, `Llenas ${num(l / 10, 1)} cubos de fregar.`], [30, `Es un barril de bar de 30 litros${l >= 60 ? ` por ${num(Math.floor(l / 30))}` : ''}.`], [150, `Llenas ${num(l / 150, 1)} bañeras. Cleopatra lo hacía con leche.`]];
@@ -378,47 +378,6 @@ $('#cuenta').addEventListener('click', e => {
   if ('csv' in x) entregar(hojaCSV(anioVisto));
   if (x.momento) abrirMomento(x.momento);
 });
-
-/* ---------- Medallas: premian variedad y descanso, nunca beber más en un día ---------- */
-function medallas(a) {
-  const t = delAnio(a), b = t.map(x => bebida(x.d)), ds = new Set(t.map(x => x.d)), s = secos(a), hoy = Date.now(), r = ranking(t);
-  const f = (fn) => t.some(x => fn(new Date(x.t), bebida(x.d)));
-  const zonas = new Set(b.filter(d => d.k === 'cerveza' && ESPANA.test(d.o) && d.o !== 'España').map(d => d.o));
-  const paises = new Set(b.filter(d => d.k === 'cerveza' && !d.propia && !ESPANA.test(d.o) && !/Mercadona|Lidl|Vete|súper|bar/.test(d.o)).map(d => d.o));
-  const agua = S.agua.filter(x => anioDe(x) === a).length, meses = new Set(t.map(x => new Date(x.t).getMonth()));
-  const eneroSeco = hoy >= new Date(a, 1, 1).getTime() && Math.min(S.desde, ...S.tragos.map(x => x.t)) < new Date(a, 0, 8).getTime() && !t.some(x => new Date(x.t).getMonth() === 0 && moja(x));
-  const veces = (n, m) => `${Math.min(n, m)} de ${m}`;
-  return [
-    ['primera', 'La primera', 'Estrenar el año', t.length > 0, 'estrella', '#C8102E'],
-    ['uvas', 'Doce uvas y una caña', 'Apuntar algo antes de las 6 el 1 de enero', f(d => d.getMonth() === 0 && d.getDate() === 1 && d.getHours() < 6), 'corona', '#1B2F7A'],
-    ['catador', 'Paladar curioso', `Bebidas distintas: ${veces(ds.size, 10)}`, ds.size >= 10, 'lupulo', '#2C8A4A'],
-    ['enciclopedia', 'Enciclopedia líquida', `Bebidas distintas: ${veces(ds.size, 30)}`, ds.size >= 30, 'escudo', '#5B3A8C'],
-    ['fiel', 'Amor verdadero', `Veces la misma: ${veces(r[0]?.n || 0, 20)}`, (r[0]?.n || 0) >= 20, 'flor', '#E26A8D'],
-    ['vuelta', 'La vuelta a España', `Cervezas de sitios: ${veces(zonas.size, 8)}`, zonas.size >= 8, 'sol', '#E07A1F'],
-    ['guiri', 'La vuelta al mundo', `Cervezas de países: ${veces(paises.size, 6)}`, paises.size >= 6, 'barco', '#16407E'],
-    ['verano', 'Ha llegado el verano', 'Un tinto de verano entre junio y septiembre', f((d, x) => /^tinto-/.test(x.id) && d.getMonth() > 4 && d.getMonth() < 9), 'limon', '#A3183A'],
-    ['invierno', 'Negacionista del frío', 'Un tinto de verano en pleno invierno', f((d, x) => /^tinto-/.test(x.id) && (d.getMonth() < 2 || d.getMonth() === 11)), 'estrella8', '#3E8FB5'],
-    ['patricio', 'Irlandés por un día', 'Una cerveza negra el 17 de marzo', f((d, x) => x.tono === 'n' && d.getMonth() === 2 && d.getDate() === 17), 'arpa', '#0F6B3C'],
-    ['martes', 'Un martes cualquiera', 'Una caña en martes. Sin motivo', t.some(x => x.f === 'cana' && new Date(diaDe(x.t)).getDay() === 2), 'espiga', '#C99A2E'],
-    ['sin', 'Cero coma cero', `Cervezas sin: ${veces(b.filter(d => d.sin && d.k === 'cerveza').length, 5)}`, b.filter(d => d.sin && d.k === 'cerveza').length >= 5, 'cruz', '#1D74C4'],
-    ['camello', 'Camello honorífico', `Vasos de agua: ${veces(agua, 25)}`, agua >= 25, 'lupulo', '#28A0A8'],
-    ['semana', 'Semana de retiro', `Días seguidos sin beber: ${veces(s.mejor, 7)}`, s.mejor >= 7, 'sol', '#7E9B3A'],
-    ['mes', 'Monje de clausura', `Días seguidos sin beber: ${veces(s.mejor, 30)}`, s.mejor >= 30, 'cruz', '#6B4A2B'],
-    ['enero', 'Enero seco', 'Enero entero sin alcohol', eneroSeco, 'escudo', '#4C7F99'],
-    ['meses', 'Abono anual', `Meses con algo: ${veces(meses.size, 12)}`, meses.size >= 12, 'corona', '#B70F26'],
-    ['ruta', 'De ruta', `Sitios distintos: ${veces(sitios(t).length, 10)}`, sitios(t).length >= 10, 'barco', '#C2581B'],
-    ['misterio', 'Valiente', 'Sobrevivir a un garrafón', ds.has('garrafon'), 'estrella8', '#4A4A4A'],
-  ].map(([id, n, d, ok, e, c]) => ({ id, n, d, ok, e, c }));
-}
-const chapa = m => `<svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="${puntas(21, 50, 50, 48, 43)}" fill="${m.c}"/><circle cx="50" cy="50" r="34" fill="none" stroke="#fff" stroke-width="2" opacity=".55"/><text x="50" y="50" font-size="36" text-anchor="middle" dominant-baseline="central">${EMOJI_MEDALLA[m.id] || '⭐'}</text></svg>`;
-function pintarMedallas() {
-  viajar(); if (hoja === 'pasaporte') return pintarPasaporte();
-  const a = anioVisto, pasado = a < anioDe(Date.now()), m = medallas(a), si = m.filter(x => x.ok), no = m.filter(x => !x.ok);
-  const h = l => `<div class="chapas">${l.map(x => `<div class="chapa ${x.ok ? '' : 'no'}">${chapa(x)}<b>${x.n}</b>${x.d}</div>`).join('')}</div>`;
-  $('#medallas').innerHTML = `<div class="cab"><h2>Medallas</h2>${flechas()}</div>` + portada() + (si.length ? `<h3>Conseguidas, ${si.length} de ${m.length}</h3>${h(si)}` : pasado ? `<p>Ninguna en ${a}.</p>` : '<p>Ninguna todavía. La primera es fácil.</p>') + (no.length ? `<h3 style="margin-top:30px">${pasado ? 'Se quedaron sin conseguir' : 'Por conseguir'}</h3>${h(no)}` : '');
-}
-
-$('#medallas').addEventListener('click', e => { const x = e.target.closest('[data-anio]')?.dataset; if (x) { anioVisto += +x.anio; pintarMedallas(); } });
 
 /* ---------- Ajustes ---------- */
 let seguro = false, porRestaurar = null;

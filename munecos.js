@@ -60,6 +60,8 @@ const CUELLOS = [
   ['Collar hawaiano', [[27, 88], [35, 94], [45, 98], [55, 98], [65, 94], [73, 88]].map(([x, y], i) => flor(x, y, 3.6, ['#EE5A9A', '#FFFAEC', '#8E5BD0'][i % 3])).join('')],
   ['Medalla', `<path d="M38 88L50 99L62 88" fill="none" stroke="${ROJO}" stroke-width="4"/><circle cx="50" cy="103" r="8" fill="#FFD84D" stroke="#C48A00" stroke-width="2"/>`],
   ['Cencerro', `<path d="M27 89Q50 98 73 89" fill="none" stroke="#6B3A1E" stroke-width="4"/><path d="M44 95H56L59 109H41Z" fill="#E0A92E" stroke="#8A5A00" stroke-width="2"/><circle cx="50" cy="111" r="3" fill="#8A5A00"/>`]];
+// Las barbas van por debajo de la sonrisa; las otras la sustituyen. premios.js añade las suyas
+const BARBAS = new Set([2]), SIN_BOCA = new Set([6]), SIN_LETRA = new Set();
 // Bailes propios, no copiados de ningún juego. Los movimientos están en styles.css (.b0, .b1…). El segundo dato es lo que lleva en la mano
 const BAILES = [['Saltitos', ''], ['Molinillo', ''], ['La ola', ''], ['Sevillana', ''], ['Robot', ''], ['Peonza', ''], ['Flan', ''], ['Brindis', '<text class="trasto" x="92" y="42" text-anchor="middle" font-size="26">🍺</text>'], ['Voltereta', ''], ['Gallina', ''], ['Conga', ''], ['Guitarreo', '<text class="trasto" x="52" y="105" text-anchor="middle" font-size="40">🎸</text>']];
 const PIEZAS = [['Vaso', VASOS.map(v => v.n)], ...[['Color', TINTES], ['Ojos', OJOS], ['Boca', BOCAS], ['Cabeza', GORROS], ['Cuello', CUELLOS], ['Baile', BAILES]].map(([n, l]) => [n, l.map(x => x[0])])];
@@ -80,34 +82,36 @@ function personaje(q, gesto = 'bien', baila = false) {
   const [v, , o, b, g, k, baile, piel] = caraDe(q), c = VASOS[v], luz = claridad(piel), i = (String(q.nombre).match(/[\p{L}\p{N}]/u)?.[0] || '?').toUpperCase(), dormido = gesto === 'duerme', gana = gesto === 'gana', claro = luz < .16 ? aclarar : luz > .75 ? perfilar : s => s, canto = luz < .03 ? 'stroke="#FFFAEC" stroke-opacity=".45" stroke-width="2"' : luz > .75 ? `stroke="${TRAZO}" stroke-opacity=".4" stroke-width="2"` : '';
   baila &&= !dormido;
   const ojos = claro(dormido ? `<path d="M34 60q6 5 12 0M54 60q6 5 12 0" ${RAYA}/>` : OJOS[o][1]);
-  const boca = claro(dormido ? `<circle cx="50" cy="${b === 2 ? 79 : 76}" r="4" fill="${TRAZO}"/>` : b === 6 ? '' : gana ? `<path d="M38 73H62Q60 86 50 86T38 73Z" fill="${TRAZO}"/><path d="M45 83q5-5 10 0q-5 4-10 0" fill="#F06C4F"/>` : `<path d="M41 75Q50 83 59 75" ${RAYA}/>`);
-  const pelo = b === 1 ? claro(BOCAS[1][1]) : BOCAS[b][1], letra = k < 2 ? `<text x="50" y="100" text-anchor="middle" font-size="13" font-weight="800" fill="${claro === aclarar ? '#FFFAEC' : TRAZO}" font-family="Sofia,sans-serif">${esc(i)}</text>` : '';
+  const boca = claro(dormido ? `<circle cx="50" cy="${BARBAS.has(b) ? 79 : 76}" r="4" fill="${TRAZO}"/>` : SIN_BOCA.has(b) ? '' : gana ? `<path d="M38 73H62Q60 86 50 86T38 73Z" fill="${TRAZO}"/><path d="M45 83q5-5 10 0q-5 4-10 0" fill="#F06C4F"/>` : `<path d="M41 75Q50 83 59 75" ${RAYA}/>`);
+  const pelo = b === 1 ? claro(BOCAS[1][1]) : BOCAS[b][1], letra = k < 2 && !SIN_LETRA.has(b) ? `<text x="50" y="100" text-anchor="middle" font-size="13" font-weight="800" fill="${claro === aclarar ? '#FFFAEC' : TRAZO}" font-family="Sofia,sans-serif">${esc(i)}</text>` : '';
   // En algunos bailes los brazos pasan por delante
   const brazos = `<path class="bi" d="${gana && !baila ? 'M25 72Q6 62 8 42' : 'M25 70Q12 76 14 90'}" ${RAYA}/><path class="bd" d="${gana && !baila ? 'M75 72Q94 62 92 42' : 'M75 70Q88 76 86 90'}" ${RAYA}/>`, delante = baila && [1, 3, 11].includes(baile);
-  return `<svg class="muneco-a ${gesto}${baila ? ` baila b${baile}` : ''}" viewBox="0 -24 100 146" aria-hidden="true"><g class="todo">${c.tras?.(piel) || ''}<g class="patas"><path class="pi" d="M40 102V116H33" ${RAYA}/><path class="pd" d="M60 102V116H67" ${RAYA}/>${delante ? '' : brazos}</g><path d="${c.d}" fill="${piel}" ${canto}/>${c.mas}${b === 2 ? pelo + boca : boca + (dormido && b === 3 ? '' : pelo)}${ojos}${letra}${CUELLOS[k][1]}<g transform="translate(0 ${c.y})">${GORROS[g][1]}</g>${gana ? `<text x="50" y="${c.y - GORROS[g][2] - 2}" text-anchor="middle" font-size="26">👑</text>` : ''}${dormido ? `<text x="78" y="${c.y + 2}" font-size="18">💤</text>` : ''}${baila ? BAILES[baile][1] : ''}${delante ? `<g class="patas">${brazos}</g>` : ''}</g></svg>`;
+  return `<svg class="muneco-a ${gesto}${baila ? ` baila b${baile}` : ''}" viewBox="0 -24 100 146" aria-hidden="true"><g class="todo">${c.tras?.(piel) || ''}<g class="patas"><path class="pi" d="M40 102V116H33" ${RAYA}/><path class="pd" d="M60 102V116H67" ${RAYA}/>${delante ? '' : brazos}</g><path d="${c.d}" fill="${piel}" ${canto}/>${c.mas}${BARBAS.has(b) ? pelo + boca : boca + (dormido && b === 3 ? '' : pelo)}${ojos}${letra}${CUELLOS[k][1]}<g transform="translate(0 ${c.y})">${GORROS[g][1]}</g>${gana ? `<text x="50" y="${c.y - GORROS[g][2] - 2}" text-anchor="middle" font-size="26">👑</text>` : ''}${dormido ? `<text x="78" y="${c.y + 2}" font-size="18">💤</text>` : ''}${baila ? BAILES[baile][1] : ''}${delante ? `<g class="patas">${brazos}</g>` : ''}</g></svg>`;
 }
 
 /* ---------- El espejo ---------- */
 let cara = null, apartado = 0;
 const suelto = () => !TINTES.some(t => t[1] === cara[EXACTO]);
 const conCara = (l, baila) => personaje({ nombre: P?.nombre || 'Tú', cara: escribirCara(l) }, 'bien', baila);
+const miCara = () => caraDe({ yo: true, nombre: P?.nombre || 'Tú', cara: amigos?.find(q => q.yo)?.cara });
+function quedarse(l) { sellar({ cara: escribirCara(l), caraSinMandar: true }); dicho = null; repintarAmigos(); if (vista === 'medallas') pintarMedallas(); mandarNumeros(true); }
 function pintarEspejo() {
-  const [n, l] = PIEZAS[apartado], y = $('#espejo').scrollTop;
+  const [n, l] = PIEZAS[apartado], y = $('#espejo').scrollTop, falta = candados(), cerrada = cara.map((j, i) => falta(i, j)).find(Boolean);
   $('#espejo').innerHTML = `<div class="asa"><h2>Tu personaje</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
   <div class="luna">${conCara(cara, apartado === BAILE)}<button class="ficha-op" data-azar>Al azar</button></div>
   <div class="partes" role="group" aria-label="Qué cambiar">${PIEZAS.map(([x], i) => `<button data-parte="${i}" aria-pressed="${i === apartado}">${x}</button>`).join('')}</div>
-  <div class="piezas${apartado === COLOR ? ' tintes' : ''}" role="group" aria-label="${n}">${l.map((x, i) => `<button data-pieza="${i}" aria-pressed="${apartado === COLOR ? TINTES[i][1] === cara[EXACTO] : i === cara[apartado]}" aria-label="${x}">${apartado === COLOR ? `<i style="background:${TINTES[i][1]}"></i>` : conCara(cara.map((z, j) => j === apartado ? i : z), apartado === BAILE)}<small>${x}</small></button>`).join('')}${apartado === COLOR ? `<label class="${suelto() ? 'si' : ''}"><input type="color" value="${cara[EXACTO].toLowerCase()}" aria-label="Otro color, el que quieras"><i ${suelto() ? `style="background:${cara[EXACTO]}"` : ''}></i><small>El que sea</small></label>` : ''}</div>
-  <button class="boton" data-guarda>Me lo quedo</button>`;
+  <div class="piezas${apartado === COLOR ? ' tintes' : ''}" role="group" aria-label="${n}">${l.map((x, i) => `<button data-pieza="${i}" aria-pressed="${apartado === COLOR ? TINTES[i][1] === cara[EXACTO] : i === cara[apartado]}" ${falta(apartado, i) ? 'class="cerrada"' : ''} aria-label="${x}${falta(apartado, i) ? ', sin desbloquear' : ''}">${apartado === COLOR ? `<i style="background:${TINTES[i][1]}"></i>` : conCara(cara.map((z, j) => j === apartado ? i : z), apartado === BAILE)}<small>${x}</small></button>`).join('')}${apartado === COLOR ? `<label class="${suelto() ? 'si' : ''}"><input type="color" value="${cara[EXACTO].toLowerCase()}" aria-label="Otro color, el que quieras"><i ${suelto() ? `style="background:${cara[EXACTO]}"` : ''}></i><small>El que sea</small></label>` : ''}</div>
+  <div class="pie">${cerrada ? `<p role="status">🔒 ${pista(cerrada)}</p>` : ''}<button class="boton" data-guarda ${cerrada ? 'disabled' : ''}>${cerrada ? 'Aún sin desbloquear' : 'Me lo quedo'}</button></div>`;
   $('#espejo').scrollTop = y;
 }
-function abrirEspejo() { cara = caraDe({ yo: true, nombre: P.nombre || 'Tú', cara: amigos?.find(q => q.yo)?.cara }); apartado = 0; pintarEspejo(); $('#espejo').showModal(); $('#espejo').scrollTop = 0; }
+function abrirEspejo() { cara = miCara(); apartado = 0; pintarEspejo(); $('#espejo').showModal(); $('#espejo').scrollTop = 0; }
 $('#espejo').addEventListener('click', e => {
   const x = e.target.closest('button')?.dataset; if (!x) return;
   const volver = s => { pintarEspejo(); $('#espejo ' + s).focus({ preventScroll: true }); };
   if (x.parte) { apartado = +x.parte; volver(`[data-parte="${x.parte}"]`); }
   if (x.pieza) { cara[apartado] = +x.pieza; if (apartado === COLOR) cara[EXACTO] = TINTES[+x.pieza][1]; volver(`[data-pieza="${x.pieza}"]`); }
-  if ('azar' in x) { cara = PIEZAS.map(([, l]) => Math.floor(Math.random() * l.length)); cara[EXACTO] = '#' + Math.floor(Math.random() * 0x1000000).toString(16).padStart(6, '0').toUpperCase(); cara[COLOR] = masParecido(cara[EXACTO]); volver('[data-azar]'); }
-  if ('guarda' in x) { sellar({ cara: escribirCara(cara), caraSinMandar: true }); $('#espejo').close(); dicho = null; repintarAmigos(); mandarNumeros(true); }
+  if ('azar' in x) { const falta = candados(); cara = PIEZAS.map(([, l], i) => azar(l.map((_, j) => j).filter(j => !falta(i, j)))); cara[EXACTO] = '#' + Math.floor(Math.random() * 0x1000000).toString(16).padStart(6, '0').toUpperCase(); cara[COLOR] = masParecido(cara[EXACTO]); volver('[data-azar]'); }
+  if ('guarda' in x) { $('#espejo').close(); quedarse(cara); }
 });
 // Mientras el selector del móvil está abierto no se repinta la hoja, o se cerraría: solo cambian el personaje y la muestra
 $('#espejo').addEventListener('input', e => {
