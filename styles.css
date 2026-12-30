@@ -345,3 +345,12 @@ summary{display:flex;align-items:center;gap:10px;min-height:56px;list-style:none
 .estrellas{display:flex;justify-content:center;gap:4px;margin-top:14px}.estrellas button{width:54px;height:54px;display:grid;place-items:center}.estrellas svg{width:40px;fill:var(--plato);stroke:light-dark(#B98A3A,#A87C50);stroke-width:1.300;stroke-linejoin:round}.estrellas .si svg{fill:#F9B71C;stroke:light-dark(#B87400,#F9B71C)}
 #momento .ley{color:var(--suave);font-size:15px;text-align:center;margin-bottom:10px}
 .album{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.album .mini{width:100%;aspect-ratio:1;border-radius:12px}
+
+/* La guía */
+#guia ul{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:14px}
+#guia li{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start}
+#guia li i{width:44px;height:44px;border-radius:14px;background:var(--plato);display:grid;place-items:center;font-size:22px;font-style:normal}
+#guia li p{font-size:15px;line-height:1.35;color:var(--suave);text-wrap:pretty}#guia li b{display:block;font:700 19px/1.1 Sofia,sans-serif;color:var(--tinta);margin-bottom:2px}
+#guia h3{font:800 22px/1 Sofia,sans-serif;margin:28px 0 4px}
+#guia summary b{font:700 19px/1.1 Sofia,sans-serif}#guia details p{font-size:15px;line-height:1.4;padding:12px 0;text-wrap:pretty}#guia details .ficha-op{margin-bottom:14px}
+#guia #nota-guia{font-weight:600;padding:0 0 14px}#guia [data-vale]{margin-top:22px}

@@ -155,6 +155,8 @@ $('#clave').addEventListener('close', () => { if (quePin === 'temporal') sellar(
 function recordar() {
   if (PREVIA || !entrado || !P || P.estado !== 'dentro' || S.paso < 1 || $$('dialog').some(d => d.open)) return;
   if (P.nube && P.pin === false && !(Date.now() - P.luego < DIA)) abrirClave('temporal');
+  // La guía: a quien no ha apuntado nada se le abre; a quien ya la usaba solo se le dice dónde está
+  else if (!P.guia) { if (!S.tragos.length) abrirGuia(); else if ($('#aviso').hidden) { sellar({ guia: true }); avisar('¿Te pierdes con algo? Hay una guía al final de La cuenta.'); } }
   else if (sinCopia() && !(Date.now() - P.recordado < 30 * DIA)) { sellar({ recordado: Date.now() }); avisar('Lo tuyo solo está en este móvil. En Ajustes puedes hacer una copia.'); }
 }
 $$('dialog').forEach(d => d.addEventListener('close', () => setTimeout(recordar, 600)));

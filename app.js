@@ -312,7 +312,7 @@ function pintarCuenta() {
   $('#cuenta').innerHTML = cabCuenta('La cuenta') + ios + (t.length ? `<div class="litros cifras"><div><strong>${num(litros, litros < 100 ? 1 : 0)}</strong><span>litros</span></div>${cifra(k('cerveza'), 'cerveza', 'cervezas')}${cifra(k('cubata'), 'cubata', 'cubatas')}${cifra(k('otra'), 'tintos y más', 'tintos y más')}</div>
   ${graficos(a, t)}
   <button class="cartel" data-penultima ${falta > 0 ? 'disabled' : ''}><b>La penúltima</b><span>${falta > 0 ? `Apunta ${falta} más` : `Tu ${a}`}</span></button>` : `<div class="vacio">${dibuja(bebida('mahou-roja'), FORMATOS.cana)}<h2>Aquí no debes nada</h2></div>`)
-  + `<div class="opciones">${t.length ? opcion('data-hoja="historial"', 'Historial', num(t.length)) + (fotosDe(a).length ? opcion('data-hoja="fotos"', 'Fotos', num(fotosDe(a).length)) : '') + opcion('data-hoja="numeros"', 'Estadísticas') + opcion('data-compartir', 'Compartir imagen') + opcion('data-csv', 'Exportar a Excel') : ''}${mandoYo() ? opcion('data-gente', 'Quién entra', enPuerta()) : ''}${opcion('data-ajustes', 'Ajustes y copia de seguridad', avisoCopia())}</div>`;
+  + `<div class="opciones">${t.length ? opcion('data-hoja="historial"', 'Historial', num(t.length)) + (fotosDe(a).length ? opcion('data-hoja="fotos"', 'Fotos', num(fotosDe(a).length)) : '') + opcion('data-hoja="numeros"', 'Estadísticas') + opcion('data-compartir', 'Compartir imagen') + opcion('data-csv', 'Exportar a Excel') : ''}${mandoYo() ? opcion('data-gente', 'Quién entra', enPuerta()) : ''}${opcion('data-ajustes', 'Ajustes y copia de seguridad', avisoCopia())}${PREVIA ? '' : opcion('data-guia', 'Cómo funciona')}</div>`;
 }
 const nada = () => `<p class="nada">Nada apuntado en ${anioVisto}.</p>`;
 function pintarHistorial() {
@@ -557,7 +557,7 @@ $('#hola').addEventListener('click', e => {
   const x = e.target.closest('button')?.dataset; if (!x) return;
   if ('mias' in x) { S.paso = 1; guardar(); $('#hola').close(); abrirCarta([]); }
   if ('tipicas' in x) $('#hola').close();
-  if ('si' in x) { S.donde = true; $('#hola').close(); activarSitios().then(m => avisar(m)); }
+  if ('si' in x) { S.donde = true; $('#hola').close(); activarSitios().then(m => { avisar(m); if ($('#guia').open) pintarGuia(m); }); }
   if ('no' in x) $('#hola').close();
 });
 $('#hola').addEventListener('close', () => {

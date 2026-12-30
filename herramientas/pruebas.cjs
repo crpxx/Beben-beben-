@@ -59,7 +59,7 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
     if (ahora) await p.clock.install({ time: new Date(ahora) });
     const s = crudo ?? (datos && JSON.stringify(datos));
     if (s) await p.addInitScript(([k, v]) => { if (!sessionStorage.puesto) { sessionStorage.puesto = 1; localStorage.setItem(k, v); } }, [CLAVE, s]);
-    if (pase) { if (!gente.some(g => g.llave === LLAVE)) gente.push({ id: 'yo', llave: LLAVE, nombre: 'Prueba', estado: 'dentro', jefe: false, pedido: '2027-01-01' }); await p.addInitScript(k => localStorage.setItem('apuntamela-acceso', JSON.stringify({ secreto: k, estado: 'dentro' })), LLAVE); }
+    if (pase) { if (!gente.some(g => g.llave === LLAVE)) gente.push({ id: 'yo', llave: LLAVE, nombre: 'Prueba', estado: 'dentro', jefe: false, pedido: '2027-01-01' }); await p.addInitScript(k => localStorage.setItem('apuntamela-acceso', JSON.stringify({ secreto: k, estado: 'dentro', guia: true })), LLAVE); }
     if (prep) await p.addInitScript(prep);
     // Sin hoja de compartir: así todo sale como descarga y se puede mirar
     await p.addInitScript(() => { Object.defineProperty(navigator, 'canShare', { value: undefined }); Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); });
@@ -131,7 +131,7 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
   });
   const nubeDe = n => gente.find(g => g.nombre === n)?.nube, hasta = async (f, n) => { for (let i = 0; i < 80 && !f(); i++) await new Promise(r => setTimeout(r, 100)); ok(n, f()); };
   const usuario = (nombre, mas = {}) => gente.push({ id: 'u-' + nombre, llave: 'b'.repeat(64), nombre, estado: 'dentro', jefe: false, pedido: '2027-01-01', ...mas });
-  const conLlave = (llave, mas = {}) => `if (!localStorage.getItem('apuntamela-acceso')) localStorage.setItem('apuntamela-acceso', '${JSON.stringify({ secreto: llave, estado: 'dentro', ...mas })}')`;
+  const conLlave = (llave, mas = {}) => `if (!localStorage.getItem('apuntamela-acceso')) localStorage.setItem('apuntamela-acceso', '${JSON.stringify({ secreto: llave, estado: 'dentro', guia: true, ...mas })}')`;
   const cierra = async p => { while (await p.isVisible('#hola[open]')) { await p.click('#hola button:last-child'); await p.waitForTimeout(50); } };
   const alAjuste = async p => { await p.ir('cuenta'); await p.click('[data-ajustes]'); };
   await caso('Copia en la nube', async () => {
@@ -520,6 +520,23 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     igual('un móvil sin actualizar no las borra', [(await p.est()).notas, (await p.est()).agua, nubeDe('Leo').datos.notas], [{ 'mahou-verde': 4 }, [1], { 'mahou-verde': 4 }]);
     Object.assign(nubeDe('Leo'), { datos: { ...nubeDe('Leo').datos, notas: { 'mahou-verde': 4, 'eg-especial': 3 } }, rev: nubeDe('Leo').rev + 1 }); await p.evaluate(() => { S.notas['mahou-roja'] = 5; guardar(); return sincronizar(); });
     igual('las de los dos móviles se juntan', (await p.est()).notas, { 'mahou-verde': 4, 'eg-especial': 3, 'mahou-roja': 5 }); ok('ninguna foto sube', !p.lista.some(x => /fotos/.test(x)));
+  });
+  await caso('La guía', async () => {
+    const sinVer = mas => ({ content: `if (!localStorage.getItem('apuntamela-acceso')) localStorage.setItem('apuntamela-acceso', '${JSON.stringify({ secreto: 'b'.repeat(64), estado: 'dentro', ...mas })}')` });
+    gente.push({ id: 'leo', llave: 'b'.repeat(64), nombre: 'Leo', estado: 'dentro' });
+    let p = await abrir({ pase: false, prep: sinVer() }); await p.click('[data-tipicas]'); await p.click('[data-si]'); await p.waitForSelector('#guia[open]'); ok('sale sola al nuevo', true);
+    await p.waitForFunction(() => /permiso/.test(document.querySelector('#nota-guia')?.textContent)); ok('sin permiso, lo cuenta', true);
+    igual('todos los apartados del menú', await p.$$eval('#guia li b', l => l.map(x => x.textContent)), await p.$$eval('nav button', l => l.map(x => x.textContent)));
+    const estados = () => p.$$eval('#guia summary span', l => l.map(x => x.textContent)); igual('todo apagado', await estados(), ['No', 'No', 'No', 'No']);
+    await p.click('[data-de=nube] summary'); await p.click('[data-activa=nube]'); await p.fill('#clave-nombre', 'Leo'); await p.fill('#clave .clavepin', '604812'); await p.click('[data-poner]'); await p.waitForFunction(() => !document.querySelector('#clave').open);
+    igual('copia activada desde la guía, y sigue abierta', [await estados(), await p.isVisible('[data-activa=nube]')], [['No', 'No', 'Sí', 'No'], true]); ok('el sitio dice que sube', /y en tu copia en la nube/.test(await p.locator('[data-de=sitio] p').textContent()));
+    await p.click('[data-de=tope] summary'); await p.click('[data-activa=tope]'); ok('lleva a Ajustes', await p.isVisible('#ajustes[open]') && !(await p.isVisible('#guia[open]'))); await p.click('#ajustes .cerrar');
+    await p.click('[data-guia]'); await p.click('[data-de=numeros] summary'); await p.click('[data-activa=numeros]'); ok('lleva a Amigos', await p.isVisible('[data-comparte=si]'));
+    await p.reload(); await p.waitForTimeout(900); ok('no vuelve a salir', !(await p.isVisible('#guia[open]')));
+    p = await abrir({ permiso: true, datos: base() }); await p.ir('cuenta'); await p.click('[data-guia]'); await p.click('[data-de=sitio] summary'); await p.click('[data-activa=sitio]'); await p.waitForFunction(() => /Hecho/.test(document.querySelector('#nota-guia')?.textContent)); igual('sitio activado', (await p.est()).donde, true);
+    await p.click('[data-activa=sitio]'); igual('y apagado', (await p.est()).donde, false); await p.click('[data-vale]'); ok('se cierra', !(await p.isVisible('#guia[open]')));
+    p = await abrir({ pase: false, prep: sinVer(), datos: base(ANIO) }); await p.waitForFunction(() => /guía/.test(document.querySelector('#aviso span').textContent)); ok('a quien ya la usaba, solo un aviso', !(await p.isVisible('#guia[open]')));
+    await p.reload(); await p.waitForTimeout(400); igual('y una vez', await p.aviso(), '');
   });
   await caso('Sin cobertura y actualización', async () => {
     swViejo = 'apuntamela-1'; const p = await abrir({ datos: base(ANIO), sw: true }); await p.waitForFunction(() => navigator.serviceWorker.controller); await p.waitForTimeout(300);
