@@ -10,7 +10,7 @@ const pl = (n, uno, varios) => `${num(n)} ${n === 1 ? uno : varios}`;
 /* ---------- Estado ---------- */
 // Los objetos con claves que vienen de fuera no heredan nada: una bebida llamada «constructor» no debe encontrar nada raro
 const vacio = o => Object.assign(Object.create(null), o);
-const NUEVO = () => ({ v: 1, tragos: [], agua: [], siempre: [...DE_SIEMPRE], formato: vacio(), mezcla: vacio(), propias: [], tope: 0, desde: Date.now(), copia: 0, donde: null, paso: 0, vistas: {} });
+const NUEVO = () => ({ v: 1, tragos: [], agua: [], siempre: [...DE_SIEMPRE], formato: vacio(), mezcla: vacio(), propias: [], tope: 0, desde: Date.now(), copia: 0, donde: null, paso: 0, vistas: {}, mesa: [] });
 const MAX = 8, TIPOS = ['cerveza', 'cubata', 'otra'];
 // guardado: lo que hay escrito en el móvil. bueno: el último estado sano, para volver a él si no se puede escribir
 let guardado = null, bueno = '', danado = false;
@@ -53,6 +53,8 @@ function normal(o) {
   if (typeof o.donde === 'boolean') r.donde = o.donde;
   r.paso = o.paso === undefined ? +(r.tragos.length > 0) : +(o.paso > 0);
   for (const [k, n] of pares(o.vistas)) if (/^\d{4}$/.test(k) && Number.isFinite(n)) r.vistas[k] = n;
+  // Los nombres de quien juega en la mesa, sin repetir
+  r.mesa = [...new Set(lista(o.mesa).filter(x => typeof x === 'string').map(x => x.trim().slice(0, 14)).filter(Boolean))].slice(0, 12);
   return r;
 }
 // Una copia con algún apunte ilegible se rechaza entera, en vez de recuperarla a medias sin decirlo
@@ -359,7 +361,7 @@ function pintarAjustes() {
   $('#ajustes').innerHTML = `<div class="asa"><h2>Ajustes</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
   <div class="ajuste"><div><b>Tope semanal</b><small>${S.tope ? 'Te aviso en la barra si te pasas.' : 'Sin tope. Ponlo si quieres vigilarte.'}</small></div><div class="paso"><button data-tope="-1" aria-label="Bajar tope">−</button><span>${S.tope || 'No'}</span><button data-tope="1" aria-label="Subir tope">+</button></div></div>
   <div class="ajuste"><div><b>Detectar dónde bebo</b><small>${S.donde ? 'Al apuntar algo en el momento se guarda el sitio solo.' : 'Apagado. Puedes poner el sitio a mano desde el ticket.'}</small></div><button class="ficha-op" data-gps aria-pressed="${!!S.donde}">${S.donde ? 'Sí' : 'No'}</button></div>
-  <p style="margin:18px 0 10px">Lo que apuntas se guarda solo en este móvil. Fuera solo salen tu nombre y si tienes acceso (a Supabase, donde está la lista de quién entra), la zona del mapa que miras (a OpenStreetMap) y lo que escribes al buscar un sitio (a OpenStreetMap y Photon). Si borras la app se pierde, así que haz una copia de vez en cuando. La copia y el Excel llevan también tus sitios: cuidado a quién se los pasas.${S.copia ? ` Última copia: ${new Date(S.copia).toLocaleDateString('es-ES')}.` : ''}</p>
+  <p style="margin:18px 0 10px">Lo que apuntas se guarda solo en este móvil. Fuera solo salen tu nombre y si tienes acceso (a Supabase, donde está la lista de quién entra), la zona del mapa que miras (a OpenStreetMap) y lo que escribes al buscar un sitio (a OpenStreetMap y Photon). Si borras la app se pierde, así que haz una copia de vez en cuando. La copia y el Excel llevan también tus sitios, y la copia, los nombres de los juegos: cuidado a quién se los pasas.${S.copia ? ` Última copia: ${new Date(S.copia).toLocaleDateString('es-ES')}.` : ''}</p>
   <div class="acciones" style="margin-top:0"><button class="boton" data-copia>Guardar una copia</button><label class="boton flojo" style="display:grid;place-items:center;cursor:pointer">Restaurar una copia<input id="restaurar" type="file" accept=".json,application/json" hidden></label><button class="boton flojo" data-amigos>Pasar la app a alguien</button><button class="enlace" data-borrar>${seguro ? 'Pulsa otra vez para borrarlo TODO' : 'Borrar todos mis apuntes'}</button></div><p id="nota" role="status" style="margin-top:12px;font-weight:600"></p>`;
 }
 const nota = m => { const n = $('#nota'); if (n) n.textContent = m; };
@@ -394,7 +396,7 @@ $('#ajustes').addEventListener('change', async e => {
   $('#nota').scrollIntoView({ block: 'nearest' });
 });
 function restaurar(n) {
-  const v = S; S = { ...n, donde: v.donde, paso: 1 }; // el permiso de ubicación es de cada móvil: una copia no lo enciende
+  const v = S; S = { ...n, donde: v.donde, paso: 1, mesa: n.mesa.length ? n.mesa : v.mesa }; // el permiso de ubicación es de cada móvil: una copia no lo enciende
   porRestaurar = null; if (!guardar()) return;
   pintar(); $('#ajustes').close(); avisar(`Recuperados ${pl(S.tragos.length, 'apunte', 'apuntes')}.`, () => { S = v; });
 }
@@ -450,7 +452,7 @@ function prepararTarjeta() { if (delAnio(anioVisto).length) { const p = tarjeta(
 /* ---------- Navegación ---------- */
 let vista = 'barra';
 function ir(v) { vista = v; $$('.vista').forEach(m => { m.hidden = m.id !== v; }); $$('nav button').forEach(b => b.dataset.ir === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); $('#' + v).scrollTop = 0; pintar(); }
-function pintar() { pintarBarra(); if (vista === 'cuenta') { pintarCuenta(); prepararTarjeta(); } if (vista === 'mapa') pintarMapa(); if (vista === 'medallas') pintarMedallas(); }
+function pintar() { pintarBarra(); if (vista === 'cuenta') { pintarCuenta(); prepararTarjeta(); } if (vista === 'mapa') pintarMapa(); if (vista === 'medallas') pintarMedallas(); if (vista === 'juegos') pintarJuegos(); }
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-ir]'); if (b) { if (b.dataset.ir === 'cuenta' || b.dataset.ir === 'mapa') { anioVisto = anioDe(Date.now()); verTodo = false; } ir(b.dataset.ir); } });
 $('#agua').addEventListener('click', () => { const t = Date.now(); S.agua.push(t); if (!guardar()) return; pintar(); avisar(azar(['Agüita. Qué madurez.', 'Tu hígado manda un beso.', 'Hidratación nivel camello.']), () => { S.agua = S.agua.filter(x => x !== t); }); });
 $('#siempre').addEventListener('click', e => {

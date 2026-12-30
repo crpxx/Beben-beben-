@@ -12,7 +12,7 @@ Pides una, tocas el botón y queda apuntada. A final de año, la app te cuenta c
 
 Es gratis, no pide correo ni contraseña y, una vez dentro, funciona sin cobertura, que en los bares nunca se sabe.
 
-**[Instalarla](#instalarla-en-el-móvil)** · **[Usarla](#cómo-se-usa)** · **[La penúltima](#la-penúltima)** · **[Tus datos](#qué-pasa-con-tus-datos)** · **[Dudas](#dudas-de-barra)**
+**[Instalarla](#instalarla-en-el-móvil)** · **[Usarla](#cómo-se-usa)** · **[Juegos](#juegos-para-la-mesa)** · **[La penúltima](#la-penúltima)** · **[Tus datos](#qué-pasa-con-tus-datos)** · **[Dudas](#dudas-de-barra)**
 
 ## Instalarla en el móvil
 
@@ -61,6 +61,21 @@ Apunta aquí con la cámara del móvil y sigue los pasos de arriba.
 - **Medallas:** por probar cosas distintas, por ser fiel a la tuya y también por descansar.
 
 De día la app es rubia y de noche, negra: sigue el modo claro u oscuro de tu móvil.
+
+## Juegos para la mesa
+
+<img src="docs/juegos.png" alt="Tres pantallas: la lista de juegos, la palabra secreta de El impostor y una carta de Prohibido decirlo" width="100%">
+
+Seis juegos para cuando os juntáis, todos con un solo móvil que se va pasando. Funcionan sin cobertura y ninguno manda beber.
+
+| Juego | De qué va |
+| --- | --- |
+| **El impostor** | Todos saben la palabra secreta menos uno, que disimula. Podéis poner hasta tres impostores y elegir categorías. |
+| **La bomba** | Sale un tema, se enciende la mecha y hay que decir algo y pasar el móvil antes de que estalle. |
+| **Prohibido decirlo** | Por equipos: explicar palabras en 60 segundos sin decir las tachadas. |
+| **Yo nunca** | Quien lo haya hecho baja un dedo. En versión para todos o con picante. |
+| **¿Quién es más probable?** | A la de tres, todos señaláis a alguien. |
+| **¿Qué prefieres?** | Dos opciones horribles y hay que elegir una. |
 
 ## La penúltima
 
@@ -151,6 +166,8 @@ En Ajustes puedes poner un tope semanal y la app te avisa si te pasas. También 
 Web estática, sin compilación ni servidor.
 
 **Añadir una cerveza al catálogo:** una línea más en `CERVEZAS`, dentro de `catalogo.js`. El dibujo se genera solo a partir de los colores.
+
+**Añadir palabras o cartas a los juegos:** una línea más en la lista que toque, dentro de `cartas.js`. Las reglas y las pantallas están en `juegos.js`.
 
 **Publicar:** GitHub Pages desde la rama `main`, carpeta raíz. En cada cambio de la app hay que subir el número de `CACHE` en `sw.js`: así los móviles que ya la tienen se actualizan solos sin perder sus apuntes. Si solo cambian esta página o `docs/`, no hace falta.
 

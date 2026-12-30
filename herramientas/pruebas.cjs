@@ -225,7 +225,7 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
     const malo = JSON.stringify(base([T(X, X, J, { m: 'constructor', f: 'toString', s: X }), T('q', '__proto__', J, { m: X, f: X })], { tope: X, desde: X, copia: X, donde: true, siempre: [X, 'constructor', '__proto__'], formato: { [X]: { f: X, cl: 5 } }, mezcla: { [X]: X }, propias: [{ id: X, n: X, k: 'cerveza', l: X, c: X }], vistas: X }));
     const p = await abrir({ datos: base(), ahora: '2027-07-14T21:00' }); await p.ir('cuenta'); await p.click('[data-ajustes]'); await p.setInputFiles('#restaurar', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(malo) }); await p.waitForTimeout(200);
     igual('no enciende el GPS', (await p.est()).donde, false);
-    for (const v of ['barra', 'cuenta', 'mapa', 'medallas']) { await p.ir(v); await p.waitForTimeout(80); }
+    for (const v of ['barra', 'cuenta', 'juegos', 'mapa', 'medallas']) { await p.ir(v); await p.waitForTimeout(80); }
     await p.ir('cuenta'); await p.click('[data-ajustes]'); await p.waitForTimeout(150); igual('no se cuela HTML', [await p.locator('img[src=x]').count(), await p.evaluate(() => window.PWN)], [0, undefined]);
     await p.reload(); ok('sigue arrancando', /\d/.test(await p.tx('#total')));
   });
@@ -262,6 +262,42 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
     igual('todo tiene precio y lo grande no cuesta menos', await p.evaluate(() => CATALOGO.filter(d => { const v = d.f.map(f => [FORMATOS[f].cl, precio({ d: d.id, f, cl: FORMATOS[f].cl })]).sort((a, b) => a[0] - b[0]); return v.some(([, e]) => !(e > .5 && e < 25)) || v.some(([c, e], i) => i && c > v[i - 1][0] * 1.35 && e < v[i - 1][1]); }).map(d => d.id)), []);
     ok('medida a mano y bebida desconocida', await p.evaluate(() => [precio({ d: 'mahou-verde', f: 'medida', cl: 66 }), precio({ d: 'no-existe', f: 'medida', cl: 1 })].every(e => e > 0 && e < 15)));
     await p.ir('cuenta'); await p.click('[data-penultima]'); await p.evaluate(() => pantalla(W.ps.findIndex(x => x.id === 'dinero'))); ok('recibo', /15\s€/.test(await p.tx('.recibo .suma')) && /precios medios/.test(await p.tx('#penultima')), await p.tx('#penultima'));
+  });
+  const toca = async (p, a, v) => { await p.clock.runFor(400); await p.click(`#juego [data-a=${a}]${v === undefined ? '' : `[data-v="${v}"]`}`); };
+  const juego = async (p, id) => { await p.ir('juegos'); await p.click(`[data-juego=${id}]`); };
+  await caso('El impostor', async () => {
+    const p = await abrir({ datos: base(), ahora: J }); await juego(p, 'impostor'); ok('sin gente no empieza', await p.isDisabled('[data-a=empezar]'));
+    await p.click('[data-a=nuevo]'); await p.click('[data-a=nuevo]'); await p.fill('#ju-nombre', '<b>Ana</b>'); await p.keyboard.press('Enter'); await p.fill('#ju-nombre', 'jugador 1'); await p.keyboard.press('Enter'); ok('sin repetir nombre', /Ya hay alguien/.test(await p.tx('.ju-nota')));
+    igual('la mesa se guarda', (await p.est()).mesa, ['Jugador 1', 'Jugador 2', '<b>Ana</b>']);
+    for (let n = 0; n < 2; n++) await p.click('[data-a=nuevo]'); await p.click('[data-a=impostores][data-v="1"]'); ok('con 5, dos como mucho', await p.isDisabled('[data-a=impostores][data-v="1"]'));
+    await p.click('[data-a=fuera][data-v="4"]'); igual('con 4, uno', await p.tx('#juego .paso span'), '1'); await p.click('[data-a=nuevo]'); await p.click('[data-a=impostores][data-v="1"]');
+    const papeles = async () => { const r = []; for (let i = 0; i < 5; i++) { await toca(p, 'ver'); await p.click('#juego [data-a=visto]'); r.push(await p.tx('.ju-papel strong')); await toca(p, 'visto'); } return r; };
+    await toca(p, 'empezar'); let r = await papeles(); const mal = [0, 1, 2, 3, 4].filter(i => r[i] === 'Eres el impostor'), bien = [0, 1, 2, 3, 4].filter(i => !mal.includes(i));
+    igual('dos impostores y la misma palabra para el resto (y un doble toque no se salta a nadie)', [mal.length, new Set(bien.map(i => r[i])).size], [2, 1]);
+    await toca(p, 'mirar'); await toca(p, 'recordar', bien[0]); igual('recordar la palabra', await p.tx('.ju-papel strong'), r[bien[0]]); await toca(p, 'visto');
+    await toca(p, 'votar'); await toca(p, 'empate'); await toca(p, 'votar'); await toca(p, 'echar', mal[0]); ok('queda otro', /Queda otro/.test(await p.tx('.ju')));
+    await toca(p, 'votar'); await toca(p, 'echar', bien[0]); ok('inocente y sigue', /inocente/.test(await p.tx('.ju'))); await toca(p, 'votar'); igual('los echados no salen', await p.locator('[data-a=echar]').count(), 3);
+    await toca(p, 'echar', mal[1]); await toca(p, 'bala', ''); ok('gana la mesa', /Gana la mesa/.test(await p.tx('.ju')) && (await p.tx('.ju')).includes(r[bien[0]]));
+    await toca(p, 'empezar'); r = await papeles(); const ino = [0, 1, 2, 3, 4].filter(i => r[i] !== 'Eres el impostor'); await toca(p, 'votar'); await toca(p, 'echar', ino[0]); ok('dos contra dos', /Ganan los impostores/.test(await p.tx('.ju')));
+    await p.click('#juego .cerrar'); await p.reload(); await juego(p, 'impostor'); igual('recuerda la mesa', await p.locator('[data-a=fuera]').count(), 5); igual('nada sale a internet', p.fuera, []);
+    igual('la mesa se limpia al leerla', await p.evaluate(() => [normal({ tragos: [], mesa: [' a ', 'a', 3, null, '', 'x'.repeat(50)] }).mesa, normal({ tragos: [], mesa: 'x' }).mesa, normal({ tragos: [] }).mesa]), [['a', 'x'.repeat(14)], [], []]);
+  });
+  await caso('La bomba y Prohibido decirlo', async () => {
+    const p = await abrir({ datos: base(), ahora: J }); await juego(p, 'bomba'); await toca(p, 'empezar'); await toca(p, 'mecha'); await p.clock.runFor(14000); ok('no estalla antes de 15 s', await p.isVisible('.ju-bomba')); await p.clock.runFor(42000); ok('estalla antes de 56 s', await p.isVisible('.ju-bum')); ok('con prenda', (await p.tx('.frase')).length > 9);
+    await toca(p, 'tema'); await toca(p, 'mecha'); await p.click('#juego .cerrar'); await p.clock.runFor(60000); ok('cerrada no estalla', !(await p.isVisible('#juego')));
+    await juego(p, 'prohibido'); await toca(p, 'empezar');
+    for (let t = 0; t < 6; t++) { await toca(p, 'crono'); if (t === 0) { await toca(p, 'jugada', -1); await toca(p, 'jugada', 1); await toca(p, 'jugada', 1); await toca(p, 'jugada', 0); await toca(p, 'jugada', -1); } await p.clock.runFor(61000); if (t < 5) await toca(p, 'equipo'); }
+    igual('marcador y ganador', [await p.locator('.ju-marcador strong').allInnerTexts(), await p.tx('.ju h2')], [['1', '0'], 'Ganan las rubias']);
+  });
+  await caso('Juegos de cartas', async () => {
+    const p = await abrir({ datos: base(), ahora: J });
+    for (const id of ['nunca', 'probable', 'prefieres']) {
+      await juego(p, id); if (id === 'nunca') await p.click('[data-v=picante]'); await toca(p, 'empezar'); const una = await p.tx('.ju'); ok(id + ': no hay anterior', await p.isDisabled('[data-a=carta][data-v="-1"]'));
+      await toca(p, 'carta', 1); ok(id + ': cambia', await p.tx('.ju') !== una); await toca(p, 'carta', -1); igual(id + ': atrás', await p.tx('.ju'), una); await p.click('#juego .cerrar');
+    }
+    await juego(p, 'nunca'); await toca(p, 'empezar'); const n = await p.evaluate(() => NUNCA.picante.length), v = new Set();
+    for (let i = 0; i < n - 2; i++) { v.add(await p.tx('.ju')); await toca(p, 'carta', 1); } igual('no repite hasta acabar el mazo', v.size, n - 2);
+    igual('cartas bien escritas', await p.evaluate(() => { const rep = l => l.filter((x, i) => l.indexOf(x) !== i); return [...rep(Object.values(PALABRAS).flatMap(x => rep(x.split('|')))), ...rep(TEMAS), ...rep(PRENDAS), ...rep(PROHIBIDAS.map(c => c.p)), ...PROHIBIDAS.filter(c => new Set(c.no).size !== 4 || c.no.some(x => llano(x) === llano(c.p))).map(c => c.p), ...rep(NUNCA.suave), ...rep(NUNCA.picante), ...rep(PROBABLE), ...PROBABLE.filter(x => !/^que .*\?$/.test(x)), ...PREFIERES.filter(x => x.length !== 2)]; }), []);
   });
   await caso('Sin cobertura y actualización', async () => {
     swViejo = 'apuntamela-1'; const p = await abrir({ datos: base(ANIO), sw: true }); await p.waitForFunction(() => navigator.serviceWorker.controller); await p.waitForTimeout(300);

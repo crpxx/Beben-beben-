@@ -54,7 +54,7 @@ h2{font:800 26px/1 Sofia,sans-serif}
 .otra{background:var(--rojo);color:#fff;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:130px;font:800 21px/1 Sofia,sans-serif}
 .otra svg{width:38px;height:38px}
 nav{display:flex;background:var(--papel);border-top:1.500px solid var(--raya);padding-bottom:max(env(safe-area-inset-bottom) - 10px,0px)}
-nav button{flex:1;white-space:nowrap;min-height:52px;font:700 18px/1 Sofia,sans-serif;color:var(--suave);position:relative}
+nav button{flex:1 1 auto;white-space:nowrap;min-height:52px;font:700 clamp(15px,4.5vw,18px)/1 Sofia,sans-serif;color:var(--suave);position:relative}
 nav button[aria-current]{color:var(--rojo)}
 nav button[aria-current]::before{content:"";position:absolute;top:-1.500px;left:26%;right:26%;height:4px;border-radius:0 0 4px 4px;background:currentColor}
 
@@ -231,3 +231,50 @@ input:focus-visible{outline-offset:-3px}
 #creador .boton{position:relative}.chapitas i{pointer-events:none;position:absolute;top:-30px;width:22px;height:22px;border-radius:50%;border:3px dotted var(--papel);opacity:.75;animation:llueve 2.8s linear infinite backwards}
 @keyframes llueve{from{transform:none}to{transform:translateY(100dvh) rotate(500deg)}}
 @media(prefers-reduced-motion:reduce){.chapitas{display:none}}
+
+/* Juegos */
+#juegos{padding:calc(env(safe-area-inset-top) + 14px) 18px 30px}
+.ju-intro{color:var(--suave);margin:-4px 0 16px;text-wrap:pretty}
+[data-j]{--f:#5B3A8C;--l:#FFFAEC}[data-j=bomba]{--f:#C8102E}[data-j=prohibido]{--f:#1B6BB5}[data-j=nunca]{--f:#0F6B3C}[data-j=probable]{--f:#F06C4F;--l:#2B1206}[data-j=prefieres]{--f:#F9B71C;--l:#2B1206}
+.ju-lista{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ju-lista button{background:var(--f);color:var(--l);border-radius:22px;padding:14px 14px 13px;text-align:left;display:flex;flex-direction:column;transition:transform .12s}
+.ju-lista button:active{transform:scale(.96)}
+.ju-lista svg{height:104px;width:100%;margin-bottom:10px}
+.ju-lista b{font:800 23px/1 Sofia,sans-serif;text-wrap:balance}.ju-lista span{font-size:14px;line-height:1.3;margin:6px 0 10px}.ju-lista small{margin-top:auto;font-size:13px;font-weight:700}
+#juego{width:100%;height:100dvh;max-height:none;border-radius:0;margin:0 auto;padding:0;background:var(--f);color:var(--l);overflow:hidden;touch-action:manipulation}
+#juego[open]{display:flex;flex-direction:column;animation:none}
+#juego :focus-visible{outline-color:currentColor}
+.ju-cab{flex:none;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 8px) 14px 4px 22px}.ju-cab b{font:700 24px/1.2 Oleo,cursive}
+.ju-cab .cerrar{background:none;color:inherit;font-size:20px}
+.ju{flex:1;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:10px 24px;font-size:18px;font-weight:600;line-height:1.35;outline:0}
+/* Centrado que no corta por arriba cuando no cabe */
+.ju::before,.ju::after{content:"";margin:auto}
+.ju>*{flex:none;max-width:100%}.ju p{max-width:22em;text-wrap:balance}.ju h2{font:900 clamp(38px,11.5vw,58px)/.98 Sofia,sans-serif;text-wrap:balance;overflow-wrap:anywhere}
+.ju .grande{font:800 26px/1.12 Sofia,sans-serif}.ju .ju-nombre{font-size:clamp(46px,15vw,78px)}.ju .ju-carta{font-size:clamp(32px,9.5vw,48px);line-height:1.05}
+.ju-pie{flex:none;display:grid;gap:8px;padding:10px 20px calc(env(safe-area-inset-bottom) + 18px)}
+.ju-pie .boton{background:var(--l);color:var(--f)}[data-j=probable] .boton,[data-j=prefieres] .boton{color:#FFFAEC}.ju-pie .liso,[data-j] .ju-pie .liso{background:none;color:var(--l);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--l) 55%,transparent);font-size:18px;min-height:50px}
+.ju-dosb,.ju-tres{display:grid;grid-template-columns:1fr 2fr;gap:10px}.ju-tres{grid-template-columns:1fr 1fr}.ju-dosb .boton,.ju-tres .boton{min-height:56px!important}
+.ju-dibujo svg{height:min(150px,19dvh);display:block}
+.ju-reglas h2{font-size:clamp(36px,10.5vw,50px)}
+.ju ol{margin:0;padding:0;list-style:none;counter-reset:r;display:grid;gap:12px;text-align:left;width:100%;max-width:400px;font-size:16px}
+.ju li{display:block}.ju ol li{counter-increment:r;display:grid;grid-template-columns:32px 1fr;gap:12px}.ju ol li::before{content:counter(r);width:32px;height:32px;border-radius:50%;background:var(--l);color:var(--f);display:grid;place-items:center;font:800 19px/1 Sofia,sans-serif}
+[data-j=probable] ol li::before,[data-j=prefieres] ol li::before{color:#FFFAEC}
+.ju h3{font:800 21px/1 Sofia,sans-serif;width:100%;text-align:left;margin-top:12px}
+.ju-gente{display:flex;flex-wrap:wrap;gap:8px;width:100%}.ju .ficha-op{background:color-mix(in srgb,var(--l) 17%,transparent)}.ju .ficha-op[aria-pressed=true]{background:var(--l);color:var(--f)}
+.ju-nuevo{display:flex;gap:8px;width:100%}.ju-nuevo input{flex:1;background:#FFFAEC;color:#2B1206}.ju-nuevo input::placeholder{color:#755440}.ju-nuevo .boton{width:auto;min-height:48px;font-size:18px;border-radius:14px;background:#F9B71C;color:#2B1206}
+.ju .ju-nota{margin:-6px 0 0;font-size:15px;max-width:none;width:100%;text-align:left}.ju-nota:empty{display:none}
+.ju-fila{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;font-size:17px}.ju-fila small{display:block;font-size:14px;font-weight:500}
+.ju .paso{background:color-mix(in srgb,var(--l) 17%,transparent);flex:none}.ju .paso button{height:48px}.ju .paso button:disabled{opacity:.35}
+.ju-papel{background:#FFFAEC;color:#2B1206;border-radius:24px;padding:26px 20px;width:100%;max-width:400px;display:grid;gap:10px;justify-items:center;transform:rotate(-1.2deg)}
+.ju-papel strong{font:900 clamp(36px,11.5vw,54px)/1 Sofia,sans-serif;text-wrap:balance;overflow-wrap:break-word;max-width:100%}.ju-papel strong.frase{font-size:clamp(25px,7vw,32px);line-height:1.12}.ju-papel small{font-size:16px;color:#755440}.ju-papel p{color:#755440}
+.ju-papel ul{margin:6px 0 0;padding:14px 0 0;border-top:2px dashed #2B120640;width:100%;list-style:none;display:grid;gap:7px;font:700 23px/1.1 Sofia,sans-serif}.ju-papel li{text-decoration:line-through;text-decoration-color:#C8102E;text-decoration-thickness:3px}
+.ju-votos{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}.ju-votos button{background:#FFFAEC;color:#2B1206;border-radius:16px;min-height:60px;padding:6px 10px;font:800 21px/1.05 Sofia,sans-serif;overflow-wrap:anywhere}
+.ju-bomba svg{height:min(260px,34dvh);display:block;animation:tiembla .28s infinite}.chispa{transform-box:fill-box;transform-origin:center;animation:chispea .25s infinite alternate}@keyframes chispea{to{transform:scale(1.35) rotate(30deg)}}
+#juego:has(.ju-estalla){--f:#F9B71C;--l:#2B1206}#juego:has(.ju-estalla) .ju-pie .boton{color:#FFFAEC}.ju .ju-bum{font-size:clamp(90px,30vw,150px);color:#B70F26;animation:sella .4s cubic-bezier(.3,1.500,.5,1)}
+.ju-marcador{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:340px}.ju-marcador div{border-radius:18px;padding:10px;background:color-mix(in srgb,var(--l) 15%,transparent)}.ju-marcador .si{background:var(--l);color:var(--f)}.ju-marcador small{font-size:15px;display:block}.ju-marcador strong{font:900 48px/1 Sofia,sans-serif}
+.ju-tiempo{display:flex;justify-content:space-between;align-items:baseline;width:100%;max-width:400px;font-variant-numeric:tabular-nums}.ju-tiempo strong{font:900 60px/1 Sofia,sans-serif}.ju-tiempo .poco{color:#F9D923}
+.ju.ju-prefieres{padding:0 18px}.ju-prefieres::before,.ju-prefieres::after{display:none}
+.ju-dos{flex:1!important;width:100%;display:grid;grid-template-rows:minmax(min-content,1fr) auto minmax(min-content,1fr);justify-items:center}.ju-dos div{width:100%;display:grid;place-items:center;border-radius:26px;padding:22px 18px;background:#C8102E;color:#FFFAEC}.ju-dos div:last-child{background:#2B1206}.ju-dos h2{font-size:clamp(28px,8.5vw,42px)}
+.ju-dos span{z-index:1;margin:-20px 0;width:58px;height:58px;border-radius:50%;background:#FFFAEC;color:#2B1206;display:grid;place-items:center;font:900 28px/1 Sofia,sans-serif}
+/* Con el móvil tumbado */
+@media(max-height:480px){.ju-dibujo{display:none}.ju-pie{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:center;padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}.ju-pie .liso{min-height:56px}.ju{gap:8px;font-size:16px}.ju-papel{padding:14px 18px;gap:6px}.ju-papel ul{grid-template-columns:1fr 1fr;padding-top:8px}.ju-tiempo strong{font-size:36px}.ju .ju-nombre{font-size:44px}}
