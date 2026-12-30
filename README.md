@@ -49,14 +49,14 @@ Apunta aquí con la cámara del móvil y sigue los pasos de arriba.
 | **Pedir otra cosa** | Toca **Otra cosa** y busca. Hay cervezas, cubatas con su refresco, tintos y más. Si falta la tuya, puedes crearla. |
 | **Elegir mis favoritas** | Toca **Cambiar**, al lado de «Las de siempre». Caben hasta ocho. |
 | **Apuntar la de anoche** | Toca su medida y elige **Anoche** u **Otro día**. |
-| **Corregir un error** | Toca **Deshacer** nada más apuntar, o bórrala después en el ticket de La cuenta. |
+| **Corregir un error** | Toca **Deshacer** nada más apuntar, o bórrala después en **La cuenta → Historial**. |
 | **Guardar el sitio** | Si das permiso, se guarda solo al apuntar en el momento. Si no, o si es de otro día, lo pones a mano. |
 
 ### Y luego, a mirar los números
 
-<img src="docs/mirar.png" alt="Tres pantallas: La cuenta con los litros y el ranking, El mapa con los bares y las Medallas" width="100%">
+<img src="docs/mirar.png" alt="Tres pantallas: La cuenta con los litros y sus apartados, El mapa con los bares y las Medallas" width="100%">
 
-- **La cuenta:** litros, bebidas más queridas, meses, calendario y el ticket con todo lo apuntado. También puedes llevártelo a Excel.
+- **La cuenta:** los litros del año, de un vistazo. Dentro están el historial, para corregir lo apuntado, y las estadísticas. También puedes llevártelo a Excel.
 - **El mapa:** tus bares, y cuántas han caído en cada uno.
 - **Medallas:** por probar cosas distintas, por ser fiel a la tuya y también por descansar.
 
@@ -99,7 +99,7 @@ Solo salen estas cosas:
 
 La ubicación que detecta el móvil no se envía a ningún buscador. Puedes apagarla cuando quieras en Ajustes.
 
-> **Ojo:** si borras la app, se borran tus apuntes. Guarda una copia de vez en cuando en **La cuenta → Ajustes y copia de seguridad**. La copia y el Excel incluyen tus sitios, así que cuidado a quién se los pasas.
+> **Ojo:** si borras la app, se borran tus apuntes. Guarda una copia de vez en cuando en **La cuenta → Ajustes y copia**. La copia y el Excel incluyen tus sitios, así que cuidado a quién se los pasas.
 
 ## Dudas de barra
 
@@ -128,7 +128,7 @@ No. Tus apuntes siguen en el móvil y puedes guardar una copia desde esa misma p
 <summary><b>Me cambio de móvil, ¿pierdo todo?</b></summary>
 <br>
 
-No, si antes guardas una copia. En el móvil viejo ve a **La cuenta → Ajustes y copia de seguridad → Guardar una copia**. Instala la app en el nuevo, pide entrar otra vez y, en el mismo sitio, elige **Restaurar una copia**.
+No, si antes guardas una copia. En el móvil viejo ve a **La cuenta → Ajustes y copia → Guardar una copia**. Instala la app en el nuevo, pide entrar otra vez y, en el mismo sitio, elige **Restaurar una copia**.
 </details>
 
 <details>

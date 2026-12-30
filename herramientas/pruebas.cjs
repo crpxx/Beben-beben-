@@ -157,7 +157,7 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
     await p.click('[data-filtro=cubata]'); await p.locator('#lista .pon').first().click(); await p.click('[data-mez=limon]').catch(() => p.locator('[data-mez]').nth(1).click()); await p.click('[data-dentro]');
     ok('cubata con refresco', !!(await p.est()).tragos[0].m);
     await p.click('#abrir'); const malo = '<img src=x onerror=window.PWN=1>'; await p.fill('#buscar', malo); await p.click('[data-crear=cerveza]');
-    await p.click('[data-fijar]'); await p.click('[data-dentro]'); await p.ir('cuenta'); await p.waitForTimeout(100);
+    await p.click('[data-fijar]'); await p.click('[data-dentro]'); await p.ir('cuenta'); await p.click('[data-hoja=historial]'); await p.waitForTimeout(100);
     igual('nombre con HTML no se ejecuta', [await p.evaluate(() => window.PWN), await p.locator('img[src=x]').count()], [undefined, 0]);
     ok('se ve tal cual', (await p.tx('#cuenta')).includes('<img src=x'));
     await p.ir('barra'); const id = (await p.est()).propias[0].id; await p.click(`[data-ficha=${id}]`); await p.click('[data-olvidar]'); ok('no borra una ya bebida', (await p.est()).propias.length === 1);
@@ -166,18 +166,21 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
   });
   await caso('La cuenta', async () => {
     const p = await abrir({ datos: base(ANIO, { desde: new Date('2026-05-01').getTime() }), ahora: J }); await p.ir('cuenta');
-    igual('cifras', await p.locator('.cifras b').allInnerTexts(), ['3', '1', '1', '192', '161', '5']);
+    igual('cifras', await p.locator('.cifras b').allInnerTexts(), ['3', '1', '1']); await p.click('[data-hoja=numeros]'); igual('estadísticas', await p.locator('.cifras b').allInnerTexts(), ['192', '161', '5']); await p.click('.atras');
     igual('litros', await p.tx('.litros strong'), '1,6 L');
     ok('año siguiente apagado', await p.isDisabled('[data-anio="1"]')); await p.click('[data-anio="-1"]'); igual('2026', await p.locator('.cifras b').first().innerText(), '1'); ok('tope de año', await p.isDisabled('[data-anio="-1"]')); await p.click('[data-anio="1"]');
-    await p.click('[data-quitar=c]'); igual('borra una', (await p.est()).tragos.map(t => t.id).join(''), 'abdeg'); await p.deshacer(); igual('vuelve en orden', (await p.est()).tragos.map(t => t.id).join(''), 'abcdeg');
+    await p.click('[data-hoja=historial]'); await p.locator('details:not([open]) summary').evaluateAll(l => l.forEach(x => x.click())); await p.click('[data-quitar=c]'); igual('borra una', (await p.est()).tragos.map(t => t.id).join(''), 'abdeg'); await p.deshacer(); igual('vuelve en orden', (await p.est()).tragos.map(t => t.id).join(''), 'abcdeg'); await p.click('[data-anio="-1"]'); igual('historial de otro año', await p.locator('.linea').count(), 1); await p.click('[data-anio="1"]'); await p.click('.atras');
     let [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-csv]')]); const csv = fs.readFileSync(await d.path(), 'utf8');
     ok('csv', csv.startsWith('\ufeffFecha;') && csv.trim().split('\r\n').length === 6 && csv.includes('12/06/2027;21:00;Cerveza;Estrella Galicia;Galicia;Tercio;33;;No;Bar Uno;40,4155;-3,7074'), csv);
     [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-compartir]')]); ok('imagen', fs.readFileSync(await d.path()).subarray(1, 4).toString() === 'PNG');
     await p.ir('medallas'); igual('medallas', await p.locator('.chapa:not(.no) b').allInnerTexts(), ['La primera', 'Doce uvas y una caña', 'Ha llegado el verano', 'Semana de retiro', 'Monje de clausura', 'Valiente']);
   });
   await caso('Ver ticket completo', async () => {
-    const p = await abrir({ datos: base(Array.from({ length: 30 }, (_, i) => T('x' + i, 'mahou-verde', `2027-06-${String(i % 28 + 1).padStart(2, '0')}T20:00`))), ahora: J }); await p.ir('cuenta');
-    igual('12 líneas', await p.locator('.linea').count(), 12); await p.click('[data-todo]'); igual('30 líneas', await p.locator('.linea').count(), 30);
+    const p = await abrir({ datos: base(Array.from({ length: 30 }, (_, i) => T('x' + i, 'mahou-verde', `2027-0${5 + i % 2}-${String(i % 28 + 1).padStart(2, '0')}T20:00`))), ahora: J }); await p.ir('cuenta');
+igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count(), 0); await p.click('[data-hoja=historial]');
+    igual('están todas', await p.locator('.linea').count(), 30); const meses = p.locator('summary'); igual('solo se abre el último mes', [await meses.count(), await p.locator('details[open]').count()], [2, 1]);
+    await meses.nth(1).click(); await p.locator('.linea [data-quitar]').first().click(); igual('borrar no cierra los meses', [await p.locator('.linea').count(), await p.locator('details[open]').count()], [29, 2]);
+    await p.ir('barra'); await p.ir('cuenta'); ok('la pestaña vuelve a la portada', await p.isVisible('.litros'));
   });
   await caso('Excel no ejecuta fórmulas', async () => {
     const p = await abrir({ datos: base(['=1+1', ' =HYPERLINK("http://x")', '+1', '@a', '-1', 'a;b"c'].map((s, i) => T('x' + i, 'mahou-verde', J, { s }))), ahora: '2027-07-14T21:00' }); await p.ir('cuenta');
@@ -187,7 +190,7 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
   await caso('Sitios', async () => {
     const p = await abrir({ datos: base(ANIO), ahora: J, permiso: true });
     igual('sin abrir el mapa no sale nada', p.fuera, []); await p.click('[data-pon=mahou-verde]'); await p.waitForTimeout(200); ok('GPS apagado no guarda sitio', !(await p.est()).tragos.at(-1).p);
-    await p.ir('cuenta'); await p.locator('[data-donde]').first().click(); await p.fill('#sitio-nombre', 'bar pepe'); await p.waitForTimeout(100); igual('no busca al teclear', p.fuera.filter(u => !u.includes('tile')), []);
+    await p.ir('cuenta'); await p.click('[data-hoja=historial]'); await p.locator('[data-donde]').first().click(); await p.fill('#sitio-nombre', 'bar pepe'); await p.waitForTimeout(100); igual('no busca al teclear', p.fuera.filter(u => !u.includes('tile')), []);
     await p.clock.runFor(1200); await p.click('[data-seguir]'); await p.clock.runFor(1200); await p.waitForSelector('.hallado');
     igual('solo manda el texto', p.fuera.filter(u => !u.includes('tile')), ['https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=15&accept-language=es&q=bar%20pepe']);
     igual('HTML del buscador como texto', await p.locator('.hallado b b').count(), 0); await p.locator('.hallado').nth(1).click(); await p.click('[data-seguir]');
@@ -200,7 +203,7 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
   });
   await caso('Photon de reserva', async () => {
     const p = await abrir({ datos: base([T('a', 'mahou-verde', J)]), ahora: '2027-07-14T21:00' }); p.lugares = []; p.photon = { features: [{ properties: { name: 'Bar Foton', city: 'Cádiz' }, geometry: { coordinates: [-6.29, 36.53] } }] };
-    await p.ir('cuenta'); await p.click('[data-donde]'); await p.fill('#sitio-nombre', 'foton'); await p.press('#sitio-nombre', 'Enter'); await p.clock.runFor(1200); await p.waitForSelector('.hallado'); await p.click('[data-seguir]'); igual('coordenadas en su orden', (await p.est()).tragos[0].p, [36.53, -6.29]);
+    await p.ir('cuenta'); await p.click('[data-hoja=historial]'); await p.click('[data-donde]'); await p.fill('#sitio-nombre', 'foton'); await p.press('#sitio-nombre', 'Enter'); await p.clock.runFor(1200); await p.waitForSelector('.hallado'); await p.click('[data-seguir]'); igual('coordenadas en su orden', (await p.est()).tragos[0].p, [36.53, -6.29]);
   });
   await caso('GPS y mapa', async () => {
     const p = await abrir({ datos: base(ANIO, { donde: true }), ahora: J, permiso: true });
@@ -239,7 +242,7 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
   await caso('Móvil sin espacio', async () => {
     const p = await abrir({ datos: base(ANIO), ahora: J }); await p.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('x', 'QuotaExceededError'); }; });
     await p.click('[data-pon=mahou-verde]'); ok('avisa', /No he podido/.test(await p.aviso())); igual('no cuenta lo que no guarda', await p.evaluate(() => S.tragos.length), 6);
-    await p.click('#agua'); ok('agua avisa', /No he podido/.test(await p.aviso())); await p.ir('cuenta'); await p.click('[data-quitar=c]'); ok('borrar avisa', /No he podido/.test(await p.aviso()));
+    await p.click('#agua'); ok('agua avisa', /No he podido/.test(await p.aviso())); await p.ir('cuenta'); await p.click('[data-hoja=historial]'); await p.locator('details:not([open]) summary').evaluateAll(l => l.forEach(x => x.click())); await p.click('[data-quitar=c]'); ok('borrar avisa', /No he podido/.test(await p.aviso()));
   });
   await caso('Dos pestañas', async () => {
     const p = await abrir({ datos: base() }), q = await p.context().newPage(); await q.goto(url); await p.click('[data-pon=mahou-verde]'); await q.waitForTimeout(150); await q.click('[data-pon=eg-especial]'); await p.waitForTimeout(150); igual('no se pisan', (await p.est()).tragos.length, 2); igual('las dos lo ven', await p.tx('#total'), '2');

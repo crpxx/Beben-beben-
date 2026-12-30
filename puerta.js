@@ -109,9 +109,9 @@ let gente = null, seguroDe = '';
 function pintarTimbre() {
   const t = $('#timbre'), n = esperan.length; t.hidden = !n;
   t.textContent = n === 1 ? `${esperan[0]} llama a la puerta` : `${n} personas llaman a la puerta`;
-  const b = $('#cuenta [data-gente]'); if (b) b.textContent = botonGente();
+  const b = $('#cuenta [data-gente] span'); if (b) b.textContent = enPuerta();
 }
-const botonGente = () => 'Quién entra' + (esperan.length ? ` (${esperan.length} en la puerta)` : '');
+const enPuerta = () => esperan.length ? `${esperan.length} en la puerta` : '';
 const mandoYo = () => !!P?.jefe && P.estado === 'dentro';
 function pintarGente(m = '') {
   const g = $('#gente'), de = e => (gente || []).filter(p => p.estado === e);
