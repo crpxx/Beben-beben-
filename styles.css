@@ -316,6 +316,17 @@ summary{display:flex;align-items:center;gap:10px;min-height:56px;list-style:none
 .cara{width:100%;border-collapse:collapse;margin-top:14px}.cara tr{border-bottom:1.500px solid var(--raya)}.cara tbody tr:last-child{border:0}.cara th{text-align:left;font-weight:600;padding:14px 0}.cara td,.cara thead th{text-align:right;padding-left:14px;min-width:64px}.cara thead th{font-size:14px;color:var(--suave);overflow-wrap:anywhere}.cara td{font:800 24px/1 Sofia,sans-serif}
 #nota-amigos{margin-top:12px;font-weight:600}
 
+/* El pasaporte */
+.cab+.pase{margin-bottom:22px;background:#5E1226;color:#F3D9A0}
+/* El papel es siempre claro y no cambia con las fiestas: las tintas se eligen para leerse sobre él */
+.visados{background-color:light-dark(#FFFAEC,#EAD2A6);color:#2B1206;border-radius:20px;padding:18px 12px;margin-bottom:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;background-image:repeating-radial-gradient(circle at 50% -40%,#2b12060b 0 1.500px,transparent 1.500px 9px)}
+.visados button{border-radius:14px;transition:transform .12s}.visados button:active{transform:scale(.93)}
+.visados svg{width:100%;display:block;overflow:visible}
+.visados .nada{grid-column:1/-1;text-align:center;padding:26px 12px;display:grid;gap:8px;justify-items:center}.visados .nada b{font:800 22px/1.2 Sofia,sans-serif}.visados .nada p{max-width:20em;text-wrap:balance}.visados .nada .boton{margin-top:8px}
+.visados.uno{grid-template-columns:min(210px,60%);justify-content:center;margin-bottom:16px}
+.faltan{padding:14px 0;line-height:1.7;color:var(--suave)}
+#medallas .fila em{font-style:normal;font-weight:500;opacity:.85}
+
 /* Nota y foto */
 #aviso span{flex:1}#a-foto{width:48px;padding:0!important;display:grid;place-items:center}#a-foto svg{width:26px}#a-foto+button{padding-left:4px!important}
 .nota{color:light-dark(#8A5A00,#FFC83D);font:800 15px/1.2 Sofia,sans-serif;white-space:nowrap}.que .nota,.pon .nota{display:block}.top .nota{font-size:22px}

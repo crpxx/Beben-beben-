@@ -62,6 +62,9 @@ Apunta aquí con la cámara del móvil y sigue los pasos de arriba.
 - **Nota y foto:** la nota, de una a cinco estrellas, es de la bebida y sale también en la carta. La foto es de ese momento. Las del año están juntas en **La cuenta → Fotos**.
 - **El mapa:** tus bares, y cuántas han caído en cada uno.
 - **Medallas:** por probar cosas distintas, por ser fiel a la tuya y también por descansar. Con las flechas ves las de otros años.
+- **El pasaporte:** arriba, en Medallas. Un sello por cada marca de cerveza, por cada ciudad donde bebes y por cada país, tanto si bebes allí como si pruebas una cerveza de allí. Toca un sello para ver cuándo lo conseguiste. Las ciudades salen de los sitios que tienes en el mapa.
+
+<img src="docs/pasaporte.png" alt="Tres páginas del pasaporte: sellos de marcas, de ciudades y de países" width="100%">
 
 <img src="docs/fotos.png" alt="Tres pantallas: la cámara en el aviso al apuntar, una cerveza con su foto y sus estrellas, y las fotos del año" width="100%">
 
@@ -122,7 +125,7 @@ Solo salen estas cosas:
 
 **Las fotos nunca salen del móvil por su cuenta**, ni con la copia en la nube activada. Se guardan reducidas y sin los datos ocultos de la cámara, como el lugar. Si borras un apunte, su foto se conserva escondida un mes, por si lo recuperas, y después se borra.
 
-La ubicación que detecta el móvil no se envía a ningún buscador. Puedes apagarla cuando quieras en Ajustes.
+La ubicación que detecta el móvil no se envía a ningún buscador. Para los sellos de ciudad, la app la compara con una lista que lleva dentro. Puedes apagarla cuando quieras en Ajustes.
 
 ### Hacer una copia
 
@@ -223,13 +226,15 @@ Web estática, sin compilación ni servidor.
 **Buscadores de sitios:** al pulsar Buscar, el texto (y nada más) va a [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) y, si falla o no encuentra nada, a [Photon](https://photon.komoot.io). Ambos son gratuitos y para uso ocasional: Nominatim prohíbe buscar en cada tecla y limita a una consulta por segundo entre todos los usuarios de la app.
 
 **La penúltima:** está en `resumen.js`. El dinero se estima con los precios medios de `precios.js`: para ajustarlos, cambia los números. Los contornos de los países de `mundo.json` se generan con `herramientas/mundo.cjs`.
+
+**El pasaporte:** está en `pasaporte.js` y no guarda nada, lo deduce de los apuntes. Si añades una cerveza de una marca que ya existe, comprueba que su sello es el mismo en `FAMILIAS` y `PARIENTES`; si es de un país nuevo, añádelo a `ORIGEN`. La lista de `ciudades.json` se genera con `herramientas/ciudades.cjs`.
 </details>
 
 ## Créditos
 
 Creada por **Pablo Crespo**. © 2026 Pablo Crespo, [todos los derechos reservados](LICENSE). Puedes usar la app, pero no copiar ni publicar su código sin permiso. Dicen que dentro hay una botella escondida.
 
-Mapa con [Leaflet](https://leafletjs.com) ([licencia](leaflet/LICENSE)) y datos de © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright). Contornos de países de [Natural Earth](https://www.naturalearthdata.com), de dominio público. Tipografías Oleo Script, Sofia Sans y Figtree ([licencia](fonts/LICENSE)).
+Mapa con [Leaflet](https://leafletjs.com) ([licencia](leaflet/LICENSE)) y datos de © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright). Contornos de países de [Natural Earth](https://www.naturalearthdata.com), de dominio público. Ciudades de [GeoNames](https://www.geonames.org), adaptadas, con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es). Tipografías Oleo Script, Sofia Sans y Figtree ([licencia](fonts/LICENSE)).
 
 Las ilustraciones son propias y no usan logotipos. Las marcas pertenecen a sus dueños. Los datos de las capturas son inventados.
 
