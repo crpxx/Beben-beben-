@@ -88,11 +88,21 @@ Todo tiene versión de día y de noche: sigue el modo claro u oscuro de tu móvi
 
 ## Amigos
 
-<img src="docs/amigos.png" alt="Tres pantallas: compartir tus números, el podio de los amigos y el perfil de una amiga comparado con el tuyo" width="100%">
+<img src="docs/amigos.png" alt="Tres pantallas: el podio de la semana con los personajes, un amigo hablando y un cara a cara" width="100%">
 
-Tiene su propia pestaña, al lado de La barra. Si compartes tus números, ves los de quienes también los comparten: un podio, tu puesto y la lista entera, por total, variedad, días sin beber o medallas. Al tocar a alguien, os comparas.
+Una competición con podios de la semana, del mes y del año. **No gana quien más bebe, sino quien bebe con más cabeza.** Tiene su propia pestaña, al lado de La barra.
 
-Está apagado hasta que lo enciendes, y puedes dejarlo cuando quieras. Qué se ve y qué no, en [Qué pasa con tus datos](#qué-pasa-con-tus-datos).
+Cada amigo es un personaje. Tócalo y te dice algo; después puedes retarlo a un **Cara a cara**, prueba a prueba:
+
+| Prueba | Quién gana |
+| --- | --- |
+| **Con cabeza** | Quien suma más puntos. Cada día acabado da 3 sin alcohol, 2 con una o dos, 1 con tres o cuatro y 0 con cinco o más. Y uno más si has bebido agua. |
+| **Secano** | Quien pasa más días sin alcohol. |
+| **Camello** | Quien bebe agua más días. |
+| **Paladar** | Quien prueba más bebidas distintas. Solo del mes y del año, para que nadie corra. |
+| **Medallas** | Quien tiene más. Solo del año. |
+
+Está apagado hasta que entras, y puedes dejarlo cuando quieras. Qué se ve y qué no, en [Qué pasa con tus datos](#qué-pasa-con-tus-datos).
 
 ## Juegos para la mesa
 
@@ -122,13 +132,13 @@ La tienes todo el año en **La cuenta**, a partir de tres bebidas. Del 15 de dic
 
 ## Qué pasa con tus datos
 
-**Lo que apuntas se queda en tu móvil.** No hay publicidad, y quien lleva la lista no puede ver lo que bebes, salvo que compartas tus números o actives la copia en la nube.
+**Lo que apuntas se queda en tu móvil.** No hay publicidad, y quien lleva la lista no puede ver lo que bebes, salvo que compitas en Amigos o actives la copia en la nube.
 
 Solo salen estas cosas:
 
 - **Tu nombre y si tienes acceso**, que se guardan en Supabase, en la lista de quién puede entrar. Solo la ve quien la lleva. Si quieres que te borren, pídeselo.
 - **La copia en la nube, solo si la activas.** Se guardan también en Supabase tus bebidas, notas y sitios. La app no se los enseña a nadie, pero quien lleva la lista podría llegar a verlos.
-- **Tus números, solo si los compartes en Amigos.** Se guardan en Supabase las cifras de cada año: cervezas, cubatas y tintos, litros, bebidas distintas, días sin beber, mejor racha y medallas. Las ven, con tu nombre, quienes también comparten. Nunca salen las marcas, las horas, los sitios ni las fotos. Si dejas de compartir, se borran.
+- **Tus totales, solo si entras en la competición de Amigos.** Se guardan en Supabase los de esta semana y la pasada, este mes y el pasado, y cada año: cuántas apuntas, bebidas distintas, días sin beber, días con agua y puntos. De cada año, también cervezas, cubatas y tintos, litros, mejor racha y medallas. Los ven, con tu nombre, quienes también compiten. Si compartías de antes y no has entrado, solo se comparten los de cada año. Nunca salen las marcas, las horas, los sitios ni las fotos. Si lo dejas, se borran.
 - **La zona del mapa que miras**, que se pide a OpenStreetMap para poder dibujarla.
 - **Lo que escribes al buscar un sitio**, que va a OpenStreetMap y, si falla o no encuentra nada, a Photon.
 
@@ -224,13 +234,13 @@ Web estática, sin compilación ni servidor.
 
 **Seguridad:** `index.html` lleva una política que solo deja ejecutar los archivos de la app y conectar con el mapa, los dos buscadores y la lista de acceso. Si se añade otro servicio, hay que añadirlo ahí. Todo lo que se lee del móvil o de una copia pasa por `normal()`, en `app.js`, que lo rehace campo a campo: un dato nuevo que no se añada allí se pierde al recargar.
 
-**Lista de acceso:** `puerta.js` habla con un proyecto de Supabase creado con `herramientas/supabase.sql` y después, en orden, `supabase-2-apuntes.sql`, `supabase-3-copia-opcional.sql` y `supabase-4-amigos.sql`. Las tablas están cerradas y solo se llega a ellas por funciones que comprueban quién pregunta. La clave que aparece en `puerta.js` es la pública, pensada para estar a la vista: la secreta (`sb_secret_…`) no debe escribirse nunca en el repositorio. Si Supabase no contesta, quien ya estaba dentro sigue dentro. Protege la lista, pero no el programa: con el código a la vista, alguien con conocimientos puede abrir una copia vacía.
+**Lista de acceso:** `puerta.js` habla con un proyecto de Supabase creado con `herramientas/supabase.sql` y después, en orden, `supabase-2-apuntes.sql`, `supabase-3-copia-opcional.sql`, `supabase-4-amigos.sql` y `supabase-5-competicion.sql`. Las tablas están cerradas y solo se llega a ellas por funciones que comprueban quién pregunta. La clave que aparece en `puerta.js` es la pública, pensada para estar a la vista: la secreta (`sb_secret_…`) no debe escribirse nunca en el repositorio. Si Supabase no contesta, quien ya estaba dentro sigue dentro. Protege la lista, pero no el programa: con el código a la vista, alguien con conocimientos puede abrir una copia vacía.
 
 **Copia en la nube:** es opcional. Sin PIN, el servidor no acepta apuntes de nadie. `nube.js` junta lo del móvil con lo guardado comparándolos con la última versión que vieron los dos. Un móvil vacío o con los datos rotos nunca borra nada. El servidor rechaza lo que venga de una versión atrasada, bloquea los intentos de adivinar un PIN y guarda las 30 últimas versiones de cada persona.
 
 **Nota y foto:** están en `momento.js`. La nota va con los apuntes. Las fotos van aparte, en IndexedDB, con el id de su apunte: así no les quitan sitio ni pueden estropearlos.
 
-**Amigos:** `amigos.js` envía las cifras de `marca()` y recibe las de los demás. El servidor solo se las da a quien también comparte. Un dato que se añada ahí lo ven todos.
+**Amigos:** `amigos.js` envía los totales de `marca()` y `rato()` y recibe los de los demás. El servidor solo se los da a quien también compite. Un dato que se añada ahí lo ven todos. Las pruebas están en `PRUEBAS` y los puntos en `puntosDia()`: ninguna debe premiar beber más.
 
 **La guía:** está en `guia.js`. Si cambia un apartado, o qué se guarda y dónde, hay que cambiarla también.
 

@@ -25,7 +25,7 @@ function apuntarEstado(o) {
   if (!o || !ESTADOS.includes(o.estado)) return false;
   esperan = o.jefe && Array.isArray(o.esperan) ? o.esperan.map(String) : [];
   sellar({ estado: o.estado, jefe: !!o.jefe, ...(o.nombre && { nombre: String(o.nombre), pin: o.pin === true }),
-    ...(typeof o.comparte === 'boolean' && { comparte: o.comparte }), // amigos.js
+    ...(typeof o.comparte === 'boolean' && { comparte: o.comparte }), ...(typeof o.ratos === 'boolean' && { ratos: o.ratos }), // amigos.js
     ...(o.copia === false && { nube: false }), // la ha apagado desde otro móvil
     ...(o.estado === 'nada' || o.estado === 'fuera' ? { antes: false, vieja: false } : {}) });
   if (o.copia === false) try { localStorage.removeItem(NUBE); } catch {}

@@ -4,7 +4,7 @@
 // Cada uno con el dibujo que lleva hoy en el menú
 const APARTADOS = [
   ['barra', 'La barra', 'Toca una bebida y queda apuntada. Debajo cambias el tamaño y el día, y la cámara del aviso le pone nota y foto.'],
-  ['amigos', 'Amigos', 'Quién lleva más, quién prueba más cosas y quién descansa más.'],
+  ['amigos', 'Amigos', 'Podios de la semana, del mes y del año. Gana quien bebe con cabeza, no quien más.'],
   ['cuenta', 'La cuenta', 'Tu año en números, el historial para corregir y La penúltima, tu resumen para compartir.'],
   ['juegos', 'Juegos', 'Para la mesa, con un solo móvil. Vienen sin filtros (+18) y se puede cambiar.'],
   ['mapa', 'El mapa', 'Tus bares y cuántas han caído en cada uno.'],
@@ -13,7 +13,7 @@ const APARTADOS = [
 // id, título, si está puesto, qué es y qué supone, y el botón: [texto, lo que hace]
 const activables = () => [
   ['sitio', 'Detectar dónde bebo', !!S.donde, `Al apuntar, guarda el sitio y lo ves en el mapa. El iPhone te pedirá permiso. El sitio se queda en tu móvil${P?.nube ? ' y en tu copia en la nube' : ', salvo que actives la copia en la nube'}. Sin esto, lo pones a mano.`, S.donde ? 'Apagar' : 'Activar'],
-  ['numeros', 'Compartir con amigos', comparto(), 'Ves los números de quienes también comparten, y ellos tu nombre y los tuyos: cuántas, litros, días sin beber y medallas. Nunca marcas, horas, sitios ni fotos. Si lo dejas, se borran.', 'Ir a Amigos'],
+  ['numeros', 'Competir con amigos', compito(), 'Ves los totales de quienes también compiten, y ellos tu nombre y los tuyos de la semana, del mes y del año: cuántas, bebidas distintas, días sin beber, días con agua y puntos. Del año, también litros y medallas. Nunca marcas, horas, sitios ni fotos. Si lo dejas, se borran.', 'Ir a Amigos'],
   ['nube', 'Copia en la nube', !!P?.nube, 'Sin copia, si pierdes el móvil o borras la app lo pierdes todo. Con un PIN de 6 cifras lo recuperas en otro. Suben tus bebidas, notas y sitios, no las fotos, y quien lleva la lista podría llegar a verlos. Al apagarla, se borra.', P?.nube ? 'Apagar' : 'Activar'],
   ['tope', 'Tope semanal', S.tope > 0, 'Pones un máximo y la barra te avisa si te pasas. Las 0,0 no cuentan.', S.tope ? 'Cambiar en Ajustes' : 'Poner en Ajustes'],
 ];
