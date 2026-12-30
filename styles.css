@@ -227,6 +227,10 @@ summary{display:flex;align-items:center;gap:10px;min-height:56px;list-style:none
 .botones{display:flex;gap:8px;flex:none}#gente h3{font:800 19px/1 Sofia,sans-serif;margin-top:26px}#gente .ajuste b{overflow-wrap:anywhere}
 #timbre{width:100%;min-height:48px;margin-bottom:14px;padding:0 16px;border-radius:16px;background:var(--logo);color:#fff;font:800 18px/1.1 Sofia,sans-serif;overflow-wrap:anywhere}
 
+/* La racha, encima de las de siempre */
+#racha{display:flex;align-items:center;gap:8px;padding:0 4px 10px}.llama{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:8px;text-align:left;font-weight:600;font-size:15px;line-height:1.2}
+.llama b{font:800 22px/1 Sofia,sans-serif}.llama i{flex:none;font-style:normal;font-size:22px}.llama.fria i{filter:grayscale(1);opacity:.6}#racha .ficha-op{padding:0 13px}
+
 /* La botella del fondo de la cámara */
 .espuma h1{touch-action:manipulation}.tiembla{animation:tiembla .3s}
 @keyframes tiembla{25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}

@@ -23,6 +23,10 @@ function lista(que, q) {
     if (q.que === 'quitar') { if (yo) yo.movil = null; return { json: { si: false } }; } if (!yo?.jefe) return mal('permiso');
     if (q.que !== 'mirar') Object.assign(yo, { movil: q.movil, dias: q.dias, pidio: [...yo.pidio || [], q.que] }); return { json: { clave: 'B'.repeat(86) + 'A', si: !!yo.movil } };
   }
+  if (que === 'racha') {
+    if (q.que === 'quitar') { if (yo) yo.racha = null; return { json: { si: false } }; } if (yo?.estado !== 'dentro') return mal('permiso');
+    if (q.que === 'poner' || q.que === 'renovar' || q.que === 'contar' && yo.racha) yo.racha = { dias: q.dias, hasta: q.hasta }; (yo.dijo ||= []).push(q.que); return { json: { clave: 'B'.repeat(86) + 'A', si: !!yo.racha } };
+  }
   if (que === 'pin') { if (!yo) return mal('permiso'); Object.assign(yo, { pin: q.pin, temporal: false, llave: q.secreto, mas: [] }); }
   if (que === 'pin_nuevo') { Object.assign(gente.find(p => p.id === q.quien), { pin: '482913', temporal: true, fallos: 0 }); return { json: { pin: '482913' } }; }
   if (['traer', 'guardar', 'versiones'].includes(que)) {
@@ -569,9 +573,9 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     let p = await abrir({ pase: false, prep: sinVer() }); await p.click('[data-tipicas]'); await p.click('[data-si]'); await p.waitForSelector('#guia[open]'); ok('sale sola al nuevo', true);
     await p.waitForFunction(() => /permiso/.test(document.querySelector('#nota-guia')?.textContent)); ok('sin permiso, lo cuenta', true);
     igual('todos los apartados del menú', await p.$$eval('#guia li b', l => l.map(x => x.textContent)), await p.$$eval('nav button', l => l.map(x => x.textContent)));
-    const estados = () => p.$$eval('#guia summary span', l => l.map(x => x.textContent)); igual('todo apagado', await estados(), ['No', 'No', 'No', 'No']);
+    const estados = () => p.$$eval('#guia summary span', l => l.map(x => x.textContent)); igual('todo apagado', await estados(), ['No', 'No', 'No', 'No', 'No']);
     await p.click('[data-de=nube] summary'); await p.click('[data-activa=nube]'); await p.fill('#clave-nombre', 'Leo'); await p.fill('#clave .clavepin', '604812'); await p.click('[data-poner]'); await p.waitForFunction(() => !document.querySelector('#clave').open);
-    igual('copia activada desde la guía, y sigue abierta', [await estados(), await p.isVisible('[data-activa=nube]')], [['No', 'No', 'Sí', 'No'], true]); ok('el sitio dice que sube', /y en tu copia en la nube/.test(await p.locator('[data-de=sitio] p').textContent()));
+    igual('copia activada desde la guía, y sigue abierta', [await estados(), await p.isVisible('[data-activa=nube]')], [['No', 'No', 'Sí', 'No', 'No'], true]); ok('el sitio dice que sube', /y en tu copia en la nube/.test(await p.locator('[data-de=sitio] p').textContent()));
     await p.click('[data-de=tope] summary'); await p.click('[data-activa=tope]'); ok('lleva a Ajustes', await p.isVisible('#ajustes[open]') && !(await p.isVisible('#guia[open]'))); await p.click('#ajustes .cerrar');
     await p.click('[data-guia]'); await p.click('[data-de=numeros] summary'); await p.click('[data-activa=numeros]'); ok('lleva a Amigos', await p.isVisible('[data-comparte=si]'));
     await p.reload(); await p.waitForTimeout(900); ok('no vuelve a salir', !(await p.isVisible('#guia[open]')));
@@ -612,6 +616,42 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     await marca('gente'); await p.reload(); await p.waitForSelector('#gente[open]'); ok('también con la app cerrada', true); await marca('amigos'); await p.reload(); await p.waitForSelector('#amigos:not([hidden])'); ok('y a Amigos', true);
     await marca('gente', 6e5); await p.reload(); await p.waitForTimeout(400); ok('uno viejo no abre nada', !(await p.isVisible('#gente[open]'))); igual('avisos: sin errores', p.err, []); abiertos.splice(abiertos.indexOf(p), 1); await nave.close();
     p = await abrir({ datos: base() }); await p.ir('cuenta'); igual('los demás no lo ven', await p.locator('[data-avisa], [data-gente]').count(), 0);
+  });
+  await caso('La racha', async () => {
+    const dias = (...l) => l.map((d, i) => T('r' + i, 'mahou-verde', d)), fila = async p => (await p.tx('#racha')).replace(/\s+/g, ' ').trim();
+    let p = await abrir({ datos: base(), ahora: J }); igual('sin nada', await fila(p), '🔥 Empieza tu racha Hoy, nada');
+    await p.click('[data-nada="0"]'); igual('decir que nada suma', [await fila(p), (await p.est()).limpios, await p.tx('#total')], ['🔥 1 día de racha Hoy, nada', ['2027-07-14'], '0']); await p.reload(); igual('y se guarda', (await p.est()).limpios, ['2027-07-14']);
+    await p.click('[data-nada="0"]'); igual('se quita tocando otra vez', (await p.est()).limpios, []); await p.click('[data-nada="0"]'); await p.deshacer(); igual('o deshaciendo', (await p.est()).limpios, []);
+    p = await abrir({ datos: base(dias('2027-07-11T20:00', '2027-07-13T01:00', '2027-07-13T22:00'), { agua: [], limpios: ['2027-07-10'] }), ahora: J }); igual('la madrugada es de la noche antes y hoy no la rompe', await fila(p), '🔥 4 días de racha Hoy, nada');
+    await p.click('[data-pon=mahou-verde]'); igual('apuntar suma y ya no pregunta', await fila(p), '🔥 5 días de racha'); await p.click('[data-racha]'); ok('explica y dice la mejor', /mejor racha: 5 días/.test(await p.aviso()));
+    p = await abrir({ datos: base(dias('2027-07-10T20:00', '2027-07-11T20:00', '2027-07-12T20:00')), ahora: J }); igual('se ofrece salvar ayer', await fila(p), '🔥 Te falta ayer. Salva tus 3 días Ayer, nada Hoy, nada');
+    await p.click('[data-nada="1"]'); igual('salvada', await fila(p), '🔥 4 días de racha Hoy, nada'); await p.click('[data-nada="0"]'); ok('y sigue', /Van 5 días/.test(await p.aviso()));
+    p = await abrir({ datos: base(dias('2027-07-09T20:00', '2027-07-10T20:00', '2027-07-11T20:00')), ahora: J }); igual('con dos días en blanco, de cero', await fila(p), '🔥 Empieza tu racha Hoy, nada');
+    p = await abrir({ datos: base([], { agua: [new Date('2027-07-14T10:00').getTime()] }), ahora: J }); igual('el agua también vale', await fila(p), '🔥 1 día de racha');
+    p = await abrir({ datos: base(dias('2027-10-30T20:00', '2027-10-31T20:00', '2027-11-01T20:00')), ahora: '2027-11-01T21:00' }); igual('el cambio de hora no la rompe', await fila(p), '🔥 3 días de racha');
+    p = await abrir({ datos: base(dias('2026-12-31T20:00', '2027-01-01T01:00')), ahora: '2027-01-01T12:00' }); igual('ni el cambio de año', await fila(p), '🔥 2 días de racha');
+    p = await abrir({ datos: base([], { limpios: ['2027-07-13', '2027-07-13', 'hola', 7, '2027-13-01', '<b>'] }), ahora: J }); igual('lo raro no entra', await p.evaluate(() => S.limpios), ['2027-07-13']);
+    igual('la nube junta los días, y una app antigua no los borra', await p.evaluate(() => { const b = normal({ tragos: [], limpios: ['2027-01-01', '2027-01-02'] }), m = l => ({ ...b, limpios: l }); return juntar(b, m(['2027-01-02', '2027-01-03']), m(['2027-01-01', '2027-01-02', '2027-01-04'])).limpios; }), ['2027-01-02', '2027-01-03', '2027-01-04']);
+  });
+  await caso('Recordatorio de la racha', async () => {
+    gente.push({ id: 'yo', llave: LLAVE, nombre: 'Prueba', estado: 'dentro', jefe: false, pedido: '2027-01-01' });
+    const movil = permiso => ({ content: `if (!localStorage.getItem('apuntamela-acceso')) localStorage.setItem('apuntamela-acceso', '${JSON.stringify({ secreto: LLAVE, estado: 'dentro', guia: true })}');
+      (() => { let s = null, per = 'default'; Notification.requestPermission = async () => per = '${permiso}'; Object.defineProperty(Notification, 'permission', { get: () => localStorage.per || per });
+      const pm = { getSubscription: async () => s, subscribe: async o => s = { options: o, toJSON: () => ({ endpoint: 'https://web.push.apple.com/x', keys: { p256dh: 'p', auth: 'a' } }), unsubscribe: async () => { s = null; } } };
+      Object.defineProperty(navigator.serviceWorker, 'ready', { get: async () => ({ pushManager: pm }) }); })();` });
+    const yo = () => gente.find(g => g.id === 'yo'), abre = async p => { await p.ir('cuenta'); await p.click('[data-ajustes]'); }, di = (p, re) => p.waitForFunction(x => new RegExp(x).test(document.querySelector('#nota')?.textContent), re);
+    let p = await abrir({ pase: false, datos: base([T('a', 'mahou-verde', Date.now() - DIA)]), prep: movil('granted') }); const iso = h => p.evaluate(n => haceDias(n), h);
+    await p.waitForTimeout(1700); igual('apagado no manda nada', yo().dijo, undefined); await abre(p); igual('apagado de serie', await p.tx('[data-recuerda]'), 'No');
+    await p.click('[data-recuerda]'); await di(p, 'de prueba'); igual('encendido', [await p.tx('[data-recuerda]'), yo().racha, yo().dijo.slice(0, 2)], ['Sí', { dias: 1, hasta: await iso(1) }, ['mirar', 'poner']]);
+    await p.click('#ajustes .cerrar'); await p.ir('barra'); await p.click('[data-nada="0"]'); await p.waitForTimeout(1900); igual('al apuntar lo sabe', yo().racha, { dias: 2, hasta: await iso(0) });
+    ok('solo viajan los días', p.lista.filter(x => x && /hasta/.test(x)).every(x => Object.keys(JSON.parse(x)).every(k => ['secreto', 'que', 'movil', 'dias', 'hasta'].includes(k))));
+    const n = yo().dijo.length; await p.ir('cuenta'); await p.waitForTimeout(1700); igual('sin cambios no repite', yo().dijo.length, n);
+    await p.evaluate(() => { localStorage.per = 'granted'; }); await p.reload(); await p.waitForTimeout(500); igual('al abrir se renueva', yo().dijo.at(-1), 'renovar');
+    await abre(p); cortado = true; await p.click('[data-recuerda]'); await di(p, 'No me contestan'); igual('sin red no miente', await p.tx('[data-recuerda]'), 'Sí'); cortado = false;
+    await p.click('[data-recuerda]'); await di(p, 'apagado'); igual('apagado y borrado', [await p.tx('[data-recuerda]'), yo().racha], ['No', null]); await p.click('#ajustes .cerrar');
+    await p.click('[data-guia]'); await p.click('[data-de=racha] summary'); await p.click('[data-activa=racha]'); await p.waitForFunction(() => /de prueba/.test(document.querySelector('#nota-guia')?.textContent)); ok('también desde la guía', !!yo().racha);
+    p = await abrir({ pase: false, datos: base(), prep: movil('denied') }); await abre(p); await p.click('[data-recuerda]'); await di(p, 'bloqueados'); igual('sin permiso', await p.tx('[data-recuerda]'), 'No');
+    const { redactar } = await import(path.join(raiz, 'herramientas/avisar/empuje.js')).catch(() => ({})); if (redactar) igual('lo que dice', redactar({ esperan: [], avisos: [{ id: 1, tipo: 'racha', movil: 'm', texto: '5' }, { id: 2, tipo: 'racha', movil: 'k', texto: '3 ayer' }] }).map(x => [x.movil, x.aviso.t]), [['m', 'Llevas 5 días de racha'], ['k', 'Salva tu racha de 3 días']]);
   });
   await caso('Sin cobertura y actualización', async () => {
     swViejo = 'apuntamela-1'; const p = await abrir({ datos: base(ANIO), sw: true }); await p.waitForFunction(() => navigator.serviceWorker.controller); await p.waitForTimeout(300);

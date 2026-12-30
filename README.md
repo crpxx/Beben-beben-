@@ -59,6 +59,8 @@ La primera vez, la app te enseña una guía corta con lo esencial y lo que puede
 | **Ponerle nota y foto** | Nada más apuntar, toca la **cámara** del aviso. Si es de antes, tócala en **La cuenta → Historial**. |
 | **Guardar el sitio** | Si das permiso, se guarda solo al apuntar en el momento. Si no, o si es de otro día, lo pones a mano. |
 
+**La racha** 🔥, encima de «Las de siempre», cuenta los días seguidos con la cuenta al día. Suma cada día que apuntas algo, aunque sea agua, y también si tocas **Hoy, nada**: no hace falta beber para mantenerla. Si ayer se te olvidó, puedes salvarla con **Ayer, nada** o apuntando lo de anoche. En **La cuenta → Ajustes** puedes pedir que te la recuerde a las nueve de la noche, solo si te falta el día.
+
 ### Y luego, a mirar los números
 
 <img src="docs/mirar.png" alt="Tres pantallas: La cuenta con los litros y sus apartados, El mapa con los bares y las Medallas" width="100%">
@@ -135,6 +137,7 @@ Solo salen estas cosas:
 - **Tu nombre y si tienes acceso**, que se guardan en Supabase, en la lista de quién puede entrar. Solo la ve quien la lleva. Cuando pides entrar o te unes al ranking, le puede llegar un aviso al móvil con tu nombre, cifrado y solo para esa persona. Si quieres que te borren, pídeselo.
 - **La copia en la nube, solo si la activas.** Se guardan también en Supabase tus bebidas, notas y sitios. La app no se los enseña a nadie, pero quien lleva la lista podría llegar a verlos.
 - **Tus totales, solo si entras en el ranking de Amigos.** Se guarda en Supabase cuántas cervezas, cubatas, tintos y chupitos apuntas esta semana y la pasada, este mes y el pasado, y cada año. De cada año, también litros, bebidas distintas, días sin beber, mejor racha y medallas. Lo ven, con tu nombre, quienes también están en el ranking. Si compartías de antes y no has entrado, solo se comparte lo de cada año. Nunca salen las marcas, las horas, los sitios ni las fotos. Si lo dejas, se borra.
+- **Tu racha, solo si activas el recordatorio.** Se guarda en Supabase la dirección de avisos de tu móvil, cuántos días seguidos llevas y cuál fue el último. Nunca qué apuntaste, ni si ese día bebiste. No se lo enseña a nadie y, si lo apagas, se borra.
 - **La zona del mapa que miras**, que se pide a OpenStreetMap para poder dibujarla.
 - **Lo que escribes al buscar un sitio**, que va a OpenStreetMap y, si falla o no encuentra nada, a Photon.
 
@@ -230,7 +233,7 @@ Web estática, sin compilación ni servidor.
 
 **Seguridad:** `index.html` lleva una política que solo deja ejecutar los archivos de la app y conectar con el mapa, los dos buscadores y la lista de acceso. Si se añade otro servicio, hay que añadirlo ahí. Todo lo que se lee del móvil o de una copia pasa por `normal()`, en `app.js`, que lo rehace campo a campo: un dato nuevo que no se añada allí se pierde al recargar.
 
-**Lista de acceso:** `puerta.js` habla con un proyecto de Supabase creado con `herramientas/supabase.sql` y después, en orden, `supabase-2-apuntes.sql`, `supabase-3-copia-opcional.sql`, `supabase-4-amigos.sql`, `supabase-5-competicion.sql`, `supabase-6-tipos.sql`, `supabase-7-avisos.sql` y `supabase-8-chupitos.sql`. Las tablas están cerradas y solo se llega a ellas por funciones que comprueban quién pregunta. La clave que aparece en `puerta.js` es la pública, pensada para estar a la vista: la secreta (`sb_secret_…`) no debe escribirse nunca en el repositorio. Si Supabase no contesta, quien ya estaba dentro sigue dentro. Protege la lista, pero no el programa: con el código a la vista, alguien con conocimientos puede abrir una copia vacía.
+**Lista de acceso:** `puerta.js` habla con un proyecto de Supabase creado con `herramientas/supabase.sql` y después, en orden, `supabase-2-apuntes.sql`, `supabase-3-copia-opcional.sql`, `supabase-4-amigos.sql`, `supabase-5-competicion.sql`, `supabase-6-tipos.sql`, `supabase-7-avisos.sql`, `supabase-8-chupitos.sql` y `supabase-9-rachas.sql`. Las tablas están cerradas y solo se llega a ellas por funciones que comprueban quién pregunta. La clave que aparece en `puerta.js` es la pública, pensada para estar a la vista: la secreta (`sb_secret_…`) no debe escribirse nunca en el repositorio. Si Supabase no contesta, quien ya estaba dentro sigue dentro. Protege la lista, pero no el programa: con el código a la vista, alguien con conocimientos puede abrir una copia vacía.
 
 **Copia en la nube:** es opcional. Sin PIN, el servidor no acepta apuntes de nadie. `nube.js` junta lo del móvil con lo guardado comparándolos con la última versión que vieron los dos. Un móvil vacío o con los datos rotos nunca borra nada. El servidor rechaza lo que venga de una versión atrasada, bloquea los intentos de adivinar un PIN y guarda las 30 últimas versiones de cada persona.
 

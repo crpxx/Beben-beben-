@@ -33,8 +33,8 @@ export async function firmar(direccion, { publica, privada }, quien, ahora = Dat
 // Devuelve 'bien', 'muerto' (ese móvil ya no recibe avisos) o 'mal' (se puede repetir)
 export async function enviar(movil, aviso, claves, quien) {
   try {
-    const r = await fetch(movil.endpoint, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15000), body: await cifrar(JSON.stringify(aviso), movil),
-      headers: { authorization: await firmar(movil.endpoint, claves, quien), 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: '86400', urgency: 'high' } });
+    const r = await fetch(movil.endpoint, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15000), body: await cifrar(JSON.stringify({ ...aviso, ttl: undefined }), movil),
+      headers: { authorization: await firmar(movil.endpoint, claves, quien), 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: String(aviso.ttl || 86400), urgency: 'high' } });
     if (!r.ok) console.error('aviso', new URL(movil.endpoint).host, r.status, (await r.text()).slice(0, 200)); else await r.body?.cancel();
     return r.ok ? 'bien' : r.status === 404 || r.status === 410 ? 'muerto' : 'mal';
   } catch (e) { console.error('aviso', e.name); return 'mal'; }
@@ -46,6 +46,8 @@ export function redactar({ avisos, esperan }) {
   if (de('puerta').length) r.push({ ids: ids(de('puerta')), aviso: esperan.length ? { t: `${nombres(esperan)} ${esperan.length > 1 ? 'están' : 'está'} en la puerta`, b: esperan.length > 1 ? 'Toca para decidir quién pasa.' : 'Toca para dejarle pasar o no.', ir: 'gente', tag: 'puerta' } : null });
   const k = de('ranking'); if (k.length) r.push({ ids: ids(k), aviso: { t: `${nombres(k.map(a => a.nombre))} ${k.length > 1 ? 'entran' : 'entra'} en el ranking`, b: 'Mira cómo va la cosa en Amigos.', ir: 'amigos', tag: 'ranking-' + k[0].id } });
   for (const a of de('dia')) r.push({ ids: [a.id], movil: a.movil, aviso: { t: `Hoy la app va de ${a.texto}`, b: 'Ábrela y verás.', ir: 'barra', tag: 'dia' } });
-  for (const a of de('prueba')) r.push({ ids: [a.id], movil: a.movil, aviso: { t: 'Avisos activados', b: 'Así te llegarán cuando alguien quiera entrar.', ir: 'gente', tag: 'prueba' } });
+  // texto: los días que van, y «ayer» si lo que falta es ayer. A las tres horas ya no viene a cuento
+  for (const a of de('racha')) { const [n, ayer] = a.texto.split(' '), dias = `${n} ${n === '1' ? 'día' : 'días'}`; r.push({ ids: [a.id], movil: a.movil, aviso: { ...(ayer ? { t: `Salva tu racha de ${dias}`, b: 'Ayer se quedó sin apuntar. Si no bebiste, dilo y listo.' } : { t: `Llevas ${dias} de racha`, b: 'Falta apuntar hoy. Si no has bebido, también cuenta.' }), ir: 'barra', tag: 'racha', ttl: 10800 } }); }
+  for (const a of de('prueba')) r.push({ ids: [a.id], movil: a.movil, aviso: { t: 'Avisos activados', b: a.texto === 'racha' ? 'Así te recordaré la racha, solo si te falta el día.' : 'Así te llegarán cuando alguien quiera entrar.', ir: a.texto === 'racha' ? 'barra' : 'gente', tag: 'prueba' } });
   return r;
 }
