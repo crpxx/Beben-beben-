@@ -2,7 +2,9 @@
 // Los personajes de Amigos y el espejo donde cada uno cambia el suyo. Mientras no lo toque, sale de su nombre.
 // Se guardan como seis letras, una por apartado de PIEZAS: su sitio en la lista, en base 36. Las piezas nuevas se añaden siempre al final, o a la gente le cambiaría la cara.
 const TRAZO = '#2B1206', RAYA = `fill="none" stroke="${TRAZO}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"`, ROJO = '#C8102E';
-const TINTES = [['Amarillo', '#F9B71C'], ['Salmón', '#F58A6B'], ['Verde', '#7CC6A4'], ['Azul', '#7FB7E6'], ['Rosa', '#EE9BBE'], ['Morado', '#C3A2E3'], ['Vainilla', '#F2D06B'], ['Naranja', '#F79A3E'], ['Turquesa', '#4FC6C0'], ['Oliva', '#A9BF45'], ['Barro', '#CF9A72'], ['Gris', '#CDD3D8']];
+const TINTES = [['Amarillo', '#F9B71C'], ['Salmón', '#F58A6B'], ['Verde', '#7CC6A4'], ['Azul', '#7FB7E6'], ['Rosa', '#EE9BBE'], ['Morado', '#C3A2E3'], ['Vainilla', '#F2D06B'], ['Naranja', '#F79A3E'], ['Turquesa', '#4FC6C0'], ['Oliva', '#A9BF45'], ['Barro', '#CF9A72'], ['Gris', '#CDD3D8'], ['Eléctrico', '#0001F2']];
+// Sobre un color oscuro la cara no se vería: las líneas van en claro y lo relleno, con borde claro
+const OSCUROS = ['#0001F2'], aclarar = s => s.replaceAll(`stroke="${TRAZO}"`, 'stroke="#FFFAEC"').replace(/(<path [^>]*)fill="#2B1206"/g, '$1fill="#2B1206" stroke="#FFFAEC" stroke-width="2"');
 // y: dónde se apoya el gorro. tras: lo que va por detrás del cuerpo
 const espumita = x => `<g class="espumita" fill="#FFFAEC"><circle cx="${30 + x}" cy="32" r="10"/><circle cx="44" cy="27" r="12"/><circle cx="59" cy="28" r="11"/><circle cx="${71 - x}" cy="33" r="9"/></g>`;
 const VASOS = [
@@ -64,10 +66,10 @@ const escribirCara = l => l.map(n => n.toString(36)).join('');
 const caraDe = q => leerCara(q.yo && P?.cara || q.cara) || caraDeNombre(String(q.nombre));
 // gesto: 'gana', 'bien' o 'duerme' (aún no ha pasado por la app en ese periodo)
 function personaje(q, gesto = 'bien') {
-  const [v, col, o, b, g, k] = caraDe(q), c = VASOS[v], piel = TINTES[col][1], i = (String(q.nombre).match(/[\p{L}\p{N}]/u)?.[0] || '?').toUpperCase(), dormido = gesto === 'duerme', gana = gesto === 'gana';
-  const ojos = dormido ? `<path d="M34 60q6 5 12 0M54 60q6 5 12 0" ${RAYA}/>` : OJOS[o][1];
-  const boca = dormido ? `<circle cx="50" cy="${b === 2 ? 79 : 76}" r="4" fill="${TRAZO}"/>` : b === 6 ? '' : gana ? `<path d="M38 73H62Q60 86 50 86T38 73Z" fill="${TRAZO}"/><path d="M45 83q5-5 10 0q-5 4-10 0" fill="#F06C4F"/>` : `<path d="M41 75Q50 83 59 75" ${RAYA}/>`;
-  const pelo = BOCAS[b][1], letra = k < 2 ? `<text x="50" y="100" text-anchor="middle" font-size="13" font-weight="800" fill="${TRAZO}" font-family="Sofia,sans-serif">${esc(i)}</text>` : '';
+  const [v, col, o, b, g, k] = caraDe(q), c = VASOS[v], piel = TINTES[col][1], i = (String(q.nombre).match(/[\p{L}\p{N}]/u)?.[0] || '?').toUpperCase(), dormido = gesto === 'duerme', gana = gesto === 'gana', claro = OSCUROS.includes(piel) ? aclarar : s => s;
+  const ojos = claro(dormido ? `<path d="M34 60q6 5 12 0M54 60q6 5 12 0" ${RAYA}/>` : OJOS[o][1]);
+  const boca = claro(dormido ? `<circle cx="50" cy="${b === 2 ? 79 : 76}" r="4" fill="${TRAZO}"/>` : b === 6 ? '' : gana ? `<path d="M38 73H62Q60 86 50 86T38 73Z" fill="${TRAZO}"/><path d="M45 83q5-5 10 0q-5 4-10 0" fill="#F06C4F"/>` : `<path d="M41 75Q50 83 59 75" ${RAYA}/>`);
+  const pelo = b === 1 ? claro(BOCAS[1][1]) : BOCAS[b][1], letra = k < 2 ? `<text x="50" y="100" text-anchor="middle" font-size="13" font-weight="800" fill="${claro === aclarar ? '#FFFAEC' : TRAZO}" font-family="Sofia,sans-serif">${esc(i)}</text>` : '';
   return `<svg class="muneco-a ${gesto}" viewBox="0 -24 100 146" aria-hidden="true">${c.tras?.(piel) || ''}<g class="patas"><path d="M40 102V116H33M60 102V116H67" ${RAYA}/><path d="${gana ? 'M25 72Q6 62 8 42M75 72Q94 62 92 42' : 'M25 70Q12 76 14 90M75 70Q88 76 86 90'}" ${RAYA}/></g><path d="${c.d}" fill="${piel}"/>${c.mas}${b === 2 ? pelo + boca : boca + (dormido && b === 3 ? '' : pelo)}${ojos}${letra}${CUELLOS[k][1]}<g transform="translate(0 ${c.y})">${GORROS[g][1]}</g>${gana ? `<text x="50" y="${c.y - GORROS[g][2] - 2}" text-anchor="middle" font-size="26">👑</text>` : ''}${dormido ? `<text x="78" y="${c.y + 2}" font-size="18">💤</text>` : ''}</svg>`;
 }
 
@@ -79,7 +81,7 @@ function pintarEspejo() {
   $('#espejo').innerHTML = `<div class="asa"><h2>Tu personaje</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
   <div class="luna">${conCara(cara)}<button class="ficha-op" data-azar>Al azar</button></div>
   <div class="partes" role="group" aria-label="Qué cambiar">${PIEZAS.map(([x], i) => `<button data-parte="${i}" aria-pressed="${i === apartado}">${x}</button>`).join('')}</div>
-  <div class="piezas" role="group" aria-label="${n}">${l.map((x, i) => `<button data-pieza="${i}" aria-pressed="${i === cara[apartado]}" aria-label="${x}">${apartado === 1 ? `<i style="background:${TINTES[i][1]}"></i>` : conCara(cara.map((z, j) => j === apartado ? i : z))}<small>${x}</small></button>`).join('')}</div>
+  <div class="piezas${apartado === 1 ? ' tintes' : ''}" role="group" aria-label="${n}">${l.map((x, i) => `<button data-pieza="${i}" aria-pressed="${i === cara[apartado]}" aria-label="${x}">${apartado === 1 ? `<i style="background:${TINTES[i][1]}"></i>` : conCara(cara.map((z, j) => j === apartado ? i : z))}<small>${x}</small></button>`).join('')}</div>
   <button class="boton" data-guarda>Me lo quedo</button>`;
   $('#espejo').scrollTop = y;
 }
