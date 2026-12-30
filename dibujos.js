@@ -1,4 +1,3 @@
-// © 2026 Pablo Crespo. Todos los derechos reservados. Condiciones en LICENSE
 // Ilustraciones SVG generadas a partir de los colores del catálogo.
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const VIDRIO = { v: '#1F7A4A', m: '#7A4119', t: '#F0C54A' };

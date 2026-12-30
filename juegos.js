@@ -1,4 +1,3 @@
-// © 2026 Pablo Crespo. Todos los derechos reservados. Condiciones en LICENSE
 'use strict';
 /* ---------- Juegos de mesa con un solo móvil. Las cartas están en cartas.js ---------- */
 const pintarJuegos = (() => {

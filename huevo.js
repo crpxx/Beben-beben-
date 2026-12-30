@@ -1,4 +1,3 @@
-// © 2026 Pablo Crespo. Todos los derechos reservados. Condiciones en LICENSE
 'use strict';
 // Huevo de pascua: siete toques seguidos en el nombre de la app
 (() => {

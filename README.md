@@ -186,8 +186,6 @@ Web estática, sin compilación ni servidor.
 
 **Probar:** `node herramientas/pruebas.cjs` recorre la app entera en un navegador (necesita Playwright con Chromium).
 
-**Derechos:** el aviso está en `LICENSE` y, dentro de la app, en `derechos.html`. Si cambia uno, hay que cambiar el otro. Si se añade algo de otra persona (una librería, una tipografía, datos), va en los dos, con su licencia.
-
 **Seguridad:** `index.html` lleva una política que solo deja ejecutar los archivos de la app y conectar con el mapa, los dos buscadores y la lista de acceso. Si se añade otro servicio, hay que añadirlo ahí. Todo lo que se lee del móvil o de una copia pasa por `normal()`, en `app.js`, que lo rehace campo a campo: un dato nuevo que no se añada allí se pierde al recargar.
 
 **Lista de acceso:** `puerta.js` habla con un proyecto de Supabase creado con `herramientas/supabase.sql` y después, en orden, `supabase-2-apuntes.sql` y `supabase-3-copia-opcional.sql`. Las tablas están cerradas y solo se llega a ellas por funciones que comprueban quién pregunta. La clave que aparece en `puerta.js` es la pública, pensada para estar a la vista: la secreta (`sb_secret_…`) no debe escribirse nunca en el repositorio. Si Supabase no contesta, quien ya estaba dentro sigue dentro. Protege la lista, pero no el programa: con el código a la vista, alguien con conocimientos puede abrir una copia vacía.
@@ -201,12 +199,10 @@ Web estática, sin compilación ni servidor.
 
 ## Créditos
 
-**© 2026 Pablo Crespo. Todos los derechos reservados.** Puedes usar la app desde su web, pero no copiar, modificar ni publicar su código, sus textos o sus dibujos sin permiso por escrito, salvo en lo que permitan la ley y las condiciones de GitHub. También queda reservado su uso para entrenar inteligencia artificial. Que el código esté a la vista no lo convierte en software libre: [condiciones completas](LICENSE).
-
-Dicen que dentro hay una botella escondida.
+Creada por **Pablo Crespo**. © 2026 Pablo Crespo, [todos los derechos reservados](LICENSE). Puedes usar la app, pero no copiar ni publicar su código sin permiso. Dicen que dentro hay una botella escondida.
 
 Mapa con [Leaflet](https://leafletjs.com) ([licencia](leaflet/LICENSE)) y datos de © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright). Contornos de países de [Natural Earth](https://www.naturalearthdata.com), de dominio público. Tipografías Oleo Script, Sofia Sans y Figtree ([licencia](fonts/LICENSE)).
 
-Las ilustraciones son propias y no usan logotipos. Las marcas pertenecen a sus dueños y se citan solo para identificar cada bebida. Los datos de las capturas son inventados.
+Las ilustraciones son propias y no usan logotipos. Las marcas pertenecen a sus dueños. Los datos de las capturas son inventados.
 
 <p align="center"><b>Bebe con cabeza. Y si has bebido, no conduzcas.</b></p>
