@@ -99,7 +99,7 @@ Todo tiene versión de día y de noche: sigue el modo claro u oscuro de tu móvi
 
 El ranking de tu gente: quién lleva más consumiciones apuntadas esta semana, este mes y este año. Hay cinco podios: el total, cervezas, tintos y más, cubatas y chupitos. Un chupito cuenta como chupito aunque sea de ron o de ginebra. Las 0,0 también cuentan. Tiene su propia pestaña, al lado de La barra.
 
-Tú sales siempre con la etiqueta roja «TÚ», para encontrarte de un vistazo. Con «Mi personaje» eliges el vaso, el color, los ojos, la boca, lo que llevas en la cabeza y lo del cuello, y los demás te ven así. Las piezas con candado se abren con las medallas. Si no lo tocas, te toca uno según tu nombre.
+Tú sales siempre con la etiqueta roja «TÚ», para encontrarte de un vistazo. Con «Mi personaje» eliges el vaso, el color que quieras, los ojos, la boca, lo que llevas en la cabeza y lo del cuello, y también tu baile. Las piezas con candado se abren con las medallas. Los demás te ven así. Quien va en cabeza baila todo el rato, y los demás, al tocarlos. Si no lo cambias, te toca uno según tu nombre.
 
 Cada amigo es un personaje. Tócalo y te dice algo; después puedes ponerte con él en un **Cara a cara**. Os compara en total y por tipo de bebida, y en el del año salen además los días sin beber. Es para reírse un rato, no para beber más por subir puestos.
 
@@ -235,13 +235,13 @@ Web estática, sin compilación ni servidor.
 
 **Seguridad:** `index.html` lleva una política que solo deja ejecutar los archivos de la app y conectar con el mapa, los dos buscadores y la lista de acceso. Si se añade otro servicio, hay que añadirlo ahí. Todo lo que se lee del móvil o de una copia pasa por `normal()`, en `app.js`, que lo rehace campo a campo: un dato nuevo que no se añada allí se pierde al recargar.
 
-**Lista de acceso:** `puerta.js` habla con un proyecto de Supabase creado con `herramientas/supabase.sql` y después, en orden, `supabase-2-apuntes.sql`, `supabase-3-copia-opcional.sql`, `supabase-4-amigos.sql`, `supabase-5-competicion.sql`, `supabase-6-tipos.sql`, `supabase-7-avisos.sql`, `supabase-8-chupitos.sql`, `supabase-9-rachas.sql` y `supabase-10-personajes.sql`. Las tablas están cerradas y solo se llega a ellas por funciones que comprueban quién pregunta. La clave que aparece en `puerta.js` es la pública, pensada para estar a la vista: la secreta (`sb_secret_…`) no debe escribirse nunca en el repositorio. Si Supabase no contesta, quien ya estaba dentro sigue dentro. Protege la lista, pero no el programa: con el código a la vista, alguien con conocimientos puede abrir una copia vacía.
+**Lista de acceso:** `puerta.js` habla con un proyecto de Supabase creado con `herramientas/supabase.sql` y después, en orden, `supabase-2-apuntes.sql`, `supabase-3-copia-opcional.sql`, `supabase-4-amigos.sql`, `supabase-5-competicion.sql`, `supabase-6-tipos.sql`, `supabase-7-avisos.sql`, `supabase-8-chupitos.sql`, `supabase-9-rachas.sql`, `supabase-10-personajes.sql` y `supabase-12-bailes.sql`. Las tablas están cerradas y solo se llega a ellas por funciones que comprueban quién pregunta. La clave que aparece en `puerta.js` es la pública, pensada para estar a la vista: la secreta (`sb_secret_…`) no debe escribirse nunca en el repositorio. Si Supabase no contesta, quien ya estaba dentro sigue dentro. Protege la lista, pero no el programa: con el código a la vista, alguien con conocimientos puede abrir una copia vacía.
 
 **Copia en la nube:** es opcional. Sin PIN, el servidor no acepta apuntes de nadie. `nube.js` junta lo del móvil con lo guardado comparándolos con la última versión que vieron los dos. Un móvil vacío o con los datos rotos nunca borra nada. El servidor rechaza lo que venga de una versión atrasada, bloquea los intentos de adivinar un PIN y guarda las 30 últimas versiones de cada persona.
 
 **Nota y foto:** están en `momento.js`. La nota va con los apuntes. Las fotos van aparte, en IndexedDB, con el id de su apunte: así no les quitan sitio ni pueden estropearlos.
 
-**Amigos:** `amigos.js` envía los totales de `marca()` y `rato()` y recibe los de los demás. El servidor solo se los da a quien también está en el ranking. Un dato que se añada ahí lo ven todos. Los personajes están en `munecos.js`: las piezas nuevas se añaden al final de su lista, nunca en medio.
+**Amigos:** `amigos.js` envía los totales de `marca()` y `rato()` y recibe los de los demás. El servidor solo se los da a quien también está en el ranking. Un dato que se añada ahí lo ven todos. Los personajes están en `munecos.js`: las piezas y los bailes nuevos se añaden al final de su lista, nunca en medio.
 
 **La guía:** está en `guia.js`. Si cambia un apartado, o qué se guarda y dónde, hay que cambiarla también.
 

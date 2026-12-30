@@ -2,7 +2,7 @@
 // La terraza de fumar: secreta. Se abre dejando el dedo en la llama de la racha, y no se cuenta en la guía ni en el README.
 // Lleva su propia cuenta (S.humo), aparte de las bebidas: no suma en la barra, la racha, las medallas, La penúltima, el Excel ni el ranking.
 // No sube a la nube (paraNube, en nube.js): se queda en el móvil y solo viaja en la copia de archivo.
-// Tiene su propio ranking (herramientas/supabase-12-terraza.sql), que solo se ve aquí. Es aparte del de Amigos y está apagado hasta que cada uno entra:
+// Tiene su propio ranking (herramientas/supabase-13-terraza.sql), que solo se ve aquí. Es aparte del de Amigos y está apagado hasta que cada uno entra:
 // entonces salen sus totales de la semana, el mes y el año, por tipo. P.terraza es de cada móvil: uno recién recuperado llega sin apuntes y no debe publicar ceros.
 (() => {
   const d = $('#terraza'), DEDO = 1100;

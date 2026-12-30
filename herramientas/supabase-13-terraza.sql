@@ -1,4 +1,4 @@
--- Duodécima parte: el ranking de la terraza (terraza.js). No depende de la 9 ni de la 11.
+-- Decimotercera parte: el ranking de la terraza (terraza.js). No depende de la 9 ni de la 11.
 -- Va aparte del de Amigos: se entra a propósito desde la terraza, y solo lo ve quien también ha entrado.
 -- Son totales de la semana, el mes y el año en curso: ni días, ni horas. Estar en el ranking es tener filas aquí.
 begin;
