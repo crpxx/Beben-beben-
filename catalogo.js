@@ -238,7 +238,7 @@ tinto-verano|Tinto de verano|Con limón|#A3183A|limon|tin|vaso
 tinto-casera|Tinto con Casera|Con gaseosa|#B32148|limon|tin|vaso
 clara-limon|Clara con limón|Media de cada|#F7D23E|limon|es|pinta
 clara-casera|Clara con Casera|La de toda la vida|#F5C93A|espuma|es|pinta
-calimocho|Calimocho|Vino y cola|#4A1020|hielo|tin|mini
+calimocho|Kalimotxo|Vino y cola|#4A1020|hielo|tin|mini
 sangria|Sangría|Con tropezones|#B01B36|naranja|tin|vaso
 rebujito|Rebujito|De feria|#EDEBB0|menta|tin|vaso
 vermut-rojo|Vermut rojo|De grifo y con aceituna|#7E2416|aceituna|ver|vaso
