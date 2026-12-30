@@ -58,6 +58,7 @@ Apunta aquí con la cámara del móvil y sigue los pasos de arriba.
 <img src="docs/mirar.png" alt="Tres pantallas: La cuenta con los litros y sus apartados, El mapa con los bares y las Medallas" width="100%">
 
 - **La cuenta:** los litros del año, mes a mes y día a día. Dentro están el historial, para corregir lo apuntado, y las estadísticas. También puedes llevártelo a Excel.
+- **Amigos**, dentro de La cuenta: si compartes tus números, ves los de quienes también los comparten, con una clasificación por total, variedad, días sin beber o medallas. Al tocar a alguien, os comparas.
 - **Nota y foto:** la nota, de una a cinco estrellas, es de la bebida y sale también en la carta. La foto es de ese momento. Las del año están juntas en **La cuenta → Fotos**.
 - **El mapa:** tus bares, y cuántas han caído en cada uno.
 - **Medallas:** por probar cosas distintas, por ser fiel a la tuya y también por descansar. Con las flechas ves las de otros años.
@@ -112,12 +113,13 @@ La tienes todo el año en **La cuenta**, a partir de tres bebidas. Del 15 de dic
 
 ## Qué pasa con tus datos
 
-**Lo que apuntas se queda en tu móvil.** No hay publicidad, y quien lleva la lista no puede ver lo que bebes, salvo que actives la copia en la nube.
+**Lo que apuntas se queda en tu móvil.** No hay publicidad, y quien lleva la lista no puede ver lo que bebes, salvo que compartas tus números o actives la copia en la nube.
 
 Solo salen estas cosas:
 
 - **Tu nombre y si tienes acceso**, que se guardan en Supabase, en la lista de quién puede entrar. Solo la ve quien la lleva. Si quieres que te borren, pídeselo.
 - **La copia en la nube, solo si la activas.** Se guardan también en Supabase tus bebidas, notas y sitios. La app no se los enseña a nadie, pero quien lleva la lista podría llegar a verlos.
+- **Tus números, solo si los compartes en Amigos.** Se guardan en Supabase las cifras de cada año: cervezas, cubatas y tintos, litros, bebidas distintas, días sin beber, mejor racha y medallas. Las ven, con tu nombre, quienes también comparten. Nunca salen las marcas, las horas, los sitios ni las fotos. Si dejas de compartir, se borran.
 - **La zona del mapa que miras**, que se pide a OpenStreetMap para poder dibujarla.
 - **Lo que escribes al buscar un sitio**, que va a OpenStreetMap y, si falla o no encuentra nada, a Photon.
 
@@ -213,11 +215,13 @@ Web estática, sin compilación ni servidor.
 
 **Seguridad:** `index.html` lleva una política que solo deja ejecutar los archivos de la app y conectar con el mapa, los dos buscadores y la lista de acceso. Si se añade otro servicio, hay que añadirlo ahí. Todo lo que se lee del móvil o de una copia pasa por `normal()`, en `app.js`, que lo rehace campo a campo: un dato nuevo que no se añada allí se pierde al recargar.
 
-**Lista de acceso:** `puerta.js` habla con un proyecto de Supabase creado con `herramientas/supabase.sql` y después, en orden, `supabase-2-apuntes.sql` y `supabase-3-copia-opcional.sql`. Las tablas están cerradas y solo se llega a ellas por funciones que comprueban quién pregunta. La clave que aparece en `puerta.js` es la pública, pensada para estar a la vista: la secreta (`sb_secret_…`) no debe escribirse nunca en el repositorio. Si Supabase no contesta, quien ya estaba dentro sigue dentro. Protege la lista, pero no el programa: con el código a la vista, alguien con conocimientos puede abrir una copia vacía.
+**Lista de acceso:** `puerta.js` habla con un proyecto de Supabase creado con `herramientas/supabase.sql` y después, en orden, `supabase-2-apuntes.sql`, `supabase-3-copia-opcional.sql` y `supabase-4-amigos.sql`. Las tablas están cerradas y solo se llega a ellas por funciones que comprueban quién pregunta. La clave que aparece en `puerta.js` es la pública, pensada para estar a la vista: la secreta (`sb_secret_…`) no debe escribirse nunca en el repositorio. Si Supabase no contesta, quien ya estaba dentro sigue dentro. Protege la lista, pero no el programa: con el código a la vista, alguien con conocimientos puede abrir una copia vacía.
 
 **Copia en la nube:** es opcional. Sin PIN, el servidor no acepta apuntes de nadie. `nube.js` junta lo del móvil con lo guardado comparándolos con la última versión que vieron los dos. Un móvil vacío o con los datos rotos nunca borra nada. El servidor rechaza lo que venga de una versión atrasada, bloquea los intentos de adivinar un PIN y guarda las 30 últimas versiones de cada persona.
 
 **Nota y foto:** están en `momento.js`. La nota va con los apuntes. Las fotos van aparte, en IndexedDB, con el id de su apunte: así no les quitan sitio ni pueden estropearlos.
+
+**Amigos:** `amigos.js` envía las cifras de `marca()` y recibe las de los demás. El servidor solo se las da a quien también comparte. Un dato que se añada ahí lo ven todos.
 
 **Buscadores de sitios:** al pulsar Buscar, el texto (y nada más) va a [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) y, si falla o no encuentra nada, a [Photon](https://photon.komoot.io). Ambos son gratuitos y para uso ocasional: Nominatim prohíbe buscar en cada tecla y limita a una consulta por segundo entre todos los usuarios de la app.
 
