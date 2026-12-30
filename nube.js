@@ -26,6 +26,7 @@ function juntar(base, aqui, alli) {
   r.tragos = juntarLista(b.tragos, aqui.tragos, alli.tragos, id).sort((m, n) => m.t - n.t);
   r.propias = juntarLista(b.propias, aqui.propias, alli.propias, id);
   r.agua = juntarLista(b.agua, aqui.agua, alli.agua, x => x).sort((m, n) => m - n);
+  r.limpios = juntarLista(b.limpios || [], aqui.limpios, alli.limpios, x => x).sort();
   r.notas = Object.fromEntries(juntarLista(suyas(b), suyas(aqui), suyas(alli), x => x[0]));
   for (const c of CAMPOS) r[c] = base && !mismo(aqui[c], base[c]) ? aqui[c] : alli[c];
   r.desde = base && aqui.desde !== base.desde ? aqui.desde : base ? alli.desde : Math.min(aqui.desde, alli.desde); r.paso = Math.max(aqui.paso, alli.paso);
@@ -55,8 +56,8 @@ async function vuelta() {
       if (!r || !valido(r.datos) || r.datos.v !== 1) { estadoNube = !r ? 'red' : 'raro'; return false; } // no se entiende: ni se usa ni se pisa
       alDia();
       const alli = paraNube(r.datos), aqui = paraNube(S);
-      // Otro móvil con la app sin actualizar no sabe de notas: que no las mande no es que las haya quitado
-      const j = juntar(n.rev ? n.base : null, aqui, r.datos.notas ? alli : { ...alli, notas: n.rev && n.base?.notas || {} });
+      // Otro móvil con la app sin actualizar no sabe de notas ni de días sin nada: que no los mande no es que los haya quitado
+      const de = n.rev && n.base || {}, j = juntar(n.rev ? n.base : null, aqui, { ...alli, ...(!r.datos.notas && { notas: de.notas || {} }), ...(!r.datos.limpios && { limpios: de.limpios || [] }) });
       if (!mismo(j, aqui)) { S = { ...S, ...normal({ ...j, donde: S.donde, copia: S.copia, mesa: S.mesa }) }; if (!guardar(true)) { estadoNube = 'sitio'; return false; } pintar(); }
       n = { id: r.id, rev: r.rev, base: alli, dia: n.dia, falta: n.falta }; ponerNube(n);
     }

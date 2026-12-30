@@ -1,4 +1,4 @@
-// Función «avisar» de Supabase: manda los avisos pendientes al móvil de quien lleva la lista. La llama la base de datos (supabase-7-avisos.sql).
+// Función «avisar» de Supabase: manda los avisos pendientes: a quien lleva la lista, y la racha a quien la pide. La llama la base de datos (supabase-7-avisos.sql y supabase-9-rachas.sql).
 // Aquí no hay ninguna clave: las de firmar se crean solas la primera vez y se quedan en una tabla cerrada de Supabase.
 import { enviar, nuevasClaves, redactar } from './empuje.js';
 const URL_BASE = Deno.env.get('SUPABASE_URL');
@@ -12,7 +12,8 @@ async function pedir(que, datos) {
 async function repartir(ficha, claves, ya) {
   const t = await pedir('tomar', { ficha, ya }), hechos = [], muertos = new Set();
   for (const { ids, movil, aviso } of redactar(t)) {
-    const a = aviso ? t.moviles.filter(m => !movil || m.id === movil) : [];
+    // Lo que es para un móvil va solo a ese. Lo demás, a los de quien lleva la lista
+    const a = !aviso ? [] : movil ? (t.propios || t.moviles).filter(m => m.id === movil) : t.moviles;
     const r = await Promise.all(a.map(m => enviar(m, aviso, claves, QUIEN).then(x => { if (x === 'muerto') muertos.add(m.id); return x; })));
     // Si no ha llegado a ninguno por un fallo pasajero, se queda pendiente y se repite más tarde
     if (r.includes('bien') || !r.includes('mal')) hechos.push(...ids);
