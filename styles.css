@@ -191,7 +191,7 @@ summary{display:flex;align-items:center;gap:10px;min-height:56px;list-style:none
 .cortina::after{top:calc(100% - 1px)}@keyframes cae{from{transform:translateY(-130%)}}
 .escena .oleo{font:700 clamp(54px,17vw,92px)/1 Oleo,cursive;color:var(--r1,#B70F26)}
 .p-portada{justify-content:flex-end!important}.p-portada .oleo{margin-bottom:6px}.p-portada .gigante{margin-top:5dvh;font-size:clamp(110px,41vw,230px)}
-.liquido{top:26%;background:linear-gradient(var(--a1,#F9B71C),#EE960A);animation:llena 1.900s cubic-bezier(.3,.8,.4,1)}.liquido::before{bottom:calc(100% - 1px);transform:scaleY(-1)}
+.liquido{top:26%;background:linear-gradient(#F9B71C,#EE960A);animation:llena 1.900s cubic-bezier(.3,.8,.4,1)}.liquido::before{bottom:calc(100% - 1px);transform:scaleY(-1)}
 @keyframes llena{from{transform:translateY(100%)}}
 .p-total{color:var(--osc,#2B1206)}.p-total>.grande:nth-child(2){color:var(--cla,#FFFAEC);position:absolute!important;top:15%}
 .pila{position:absolute!important;right:16%;bottom:-6px;width:24%;display:flex;flex-direction:column-reverse;animation:crece 2.600s cubic-bezier(.3,.7,.3,1)}.pila svg{width:100%;height:auto;margin-top:-88%;flex:none;display:block}
@@ -348,7 +348,7 @@ summary{display:flex;align-items:center;gap:10px;min-height:56px;list-style:none
 #momento .cuando{color:var(--suave);font-size:15px;margin-bottom:12px}.cuando::first-letter{text-transform:uppercase}
 .marco{display:grid;place-content:center;justify-items:center;gap:6px;height:150px;border-radius:20px;background:var(--plato);cursor:pointer}.marco svg{width:40px}.marco b{font:800 19px/1 Sofia,sans-serif}div.marco{height:min(46dvh,360px)}
 #momento input{position:absolute;width:1px;height:1px;opacity:0}#momento label:focus-within{outline:3px solid var(--rojo);outline-offset:2px}
-.grande{display:block;margin:auto;max-width:100%;max-height:46dvh;border-radius:20px;-webkit-touch-callout:default}
+img.grande{display:block;margin:auto;max-width:100%;max-height:46dvh;border-radius:20px;-webkit-touch-callout:default}
 .fila-foto{display:flex;justify-content:space-between}.fila-foto label{display:grid;place-items:center;cursor:pointer}#nota-foto{text-align:center;font-weight:600}
 .estrellas{display:flex;justify-content:center;gap:4px;margin-top:14px}.estrellas button{width:54px;height:54px;display:grid;place-items:center}.estrellas svg{width:40px;fill:var(--plato);stroke:light-dark(#B98A3A,#A87C50);stroke-width:1.300;stroke-linejoin:round}.estrellas .si svg{fill:#F9B71C;stroke:light-dark(#B87400,#F9B71C)}
 #momento .ley{color:var(--suave);font-size:15px;text-align:center;margin-bottom:10px}
