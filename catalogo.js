@@ -37,7 +37,7 @@ const JUEGOS = {
   de:  ['bot50','lata50','tercio','jarra','mass'],
   cub: ['tubo','balon','maceta','chupito'],
   tin: ['sidra','jarra','lata','maceta','jarra1'],
-  vin: ['copa'], ver: ['vermut','sidra'], coc: ['coctel','sidra'], chu: ['chupito'], soj: ['sojin','bot36'], sid: ['culin','sidra','bot75'],
+  vin: ['copa'], ver: ['vermut','sidra'], pac: ['vermut','chupito','sidra'], coc: ['coctel','sidra'], chu: ['chupito'], soj: ['sojin','bot36'], sid: ['culin','sidra','bot75'],
 };
 const CERVEZAS = `
 mahou-verde|Mahou Clásica (verde)|Mahou/Clásica|Madrid|m|#0B7A3B|#fff|#0B7A3B|estrella|r|es
@@ -256,10 +256,61 @@ gin-lemon|Gin lemon|Sin marca|#F5E68A|limon|cub|balon
 margarita|Margarita|Con sal|#E5EFA6|limon|coc|balon
 agua-valencia|Agua de Valencia|De agua, poco|#F8B133|naranja|coc|balon
 pina-colada|Piña colada|Con sombrillita|#FBF1C7|naranja|coc|balon
-tequila|Tequila|Sal, limón y adentro|#EBD28A|limon|chu|vaso
 soju|Soju|Coreano y traicionero|#E4F1EC|nada|soj|vaso
-hierbas|Orujo de hierbas|Invita la casa|#D9D943|nada|chu|vaso
-pacharan|Pacharán|Con hielo|#A3202C|hielo|ver|vaso`;
+pacharan|Pacharán|Con hielo|#A3202C|hielo|pac|vaso`;
+// Chupitos: id|nombre|descripción|color, o colores de arriba abajo separados por "/"|adorno|extra
+// Los de ron, ginebra, whisky, vodka y demás salen solos de CUBATAS, que llevan todos el tamaño chupito
+const CHUPITOS = `
+tequila|Tequila|Sal, limón y adentro|#EBD28A|limon
+tequila-reposado|Tequila reposado|Con naranja y canela|#C98B2E|naranja
+tequifresa|Tequifresa|El rosa que engaña|#F2708F|fresa
+tequimango|Tequimango|Sabe a zumo. No lo es|#F9A21B|nada
+tequipina|Tequila de piña|Vacaciones en un trago|#F7DB62|nada
+tequisandia|Tequila de sandía|Verano concentrado|#EE4F5E|nada
+tequilimon|Tequila de limón|El limón ya viene dentro|#D9E36A|limon
+tequimelocoton|Tequila de melocotón|Con piel suave|#F7B27A|nada
+tequicafe|Tequila de café|Despierta y tumba|#3A1D10|cafe
+mezcal|Mezcal|Sabe a hoguera|#E9E2C4|naranja
+orujo|Orujo blanco|Gallego y sin bromas|#EAF2F2|nada
+hierbas|Orujo de hierbas|Invita la casa|#D9D943|nada
+orujo-crema|Crema de orujo|La que repite tu suegra|#DDB98C|nada
+orujo-miel|Orujo de miel|Para la garganta, dices|#E5A32B|nada
+licor-cafe|Licor café|De Ourense al cielo|#2A130B|cafe
+aguardiente|Aguardiente|Quita el frío y el habla|#EDF3F0|nada
+cazalla|Cazalla|De barra a las siete|#F1F4EE|nada
+anis|Anís|Huele a Navidad|#EEF4F6|nada
+ron-miel|Ron miel|Acento canario|#C9781F|nada
+hierbas-ibiza|Hierbas ibicencas|Con la isla dentro|#C9B52F|menta
+limoncello|Limoncello|El final de toda pizza|#F4E23A|limon
+licor-mora|Licor de mora|Tiñe la lengua|#5A1846|nada
+licor-manzana|Licor de manzana|Verde semáforo|#8CCB3F|nada
+licor-melocoton|Licor de melocotón|Dulce y a traición|#F6A968|nada
+licor-avellana|Licor de avellana|Postre líquido|#A9662C|nada
+licor-bellota|Licor de bellota|De Extremadura|#8A5424|nada
+licor-platano|Licor de plátano|Amarillo sospechoso|#F3D64A|nada
+licor-regaliz|Licor de regaliz|Negro y dulzón|#1E1416|nada
+licor-fresa|Licor de fresa|Rojo piruleta|#E23A50|fresa
+vodka-caramelo|Vodka caramelo|Como una chuche|#C9842F|nada
+vodka-negro|Vodka negro|Ya verás los dientes|#17141C|nada
+baileys|Baileys|El postre de los que no piden postre|#D2A981|nada
+fireball|Whisky de canela|Fireball para los amigos|#CF6A1C|canela
+amaretto|Amaretto|Almendra italiana|#A6501C|nada
+sambuca|Sambuca|Con sus granos de café|#EFF3F2|cafe
+grappa|Grappa|El orujo que veranea en Italia|#EFEBD2|nada
+absenta|Absenta|El hada verde|#A8D65C|fuego
+ratafia|Ratafía|Catalana y de nuez|#5B2E17|nada
+cointreau|Cointreau|Naranja con apellidos|#F4EFE2|naranja
+ponche|Ponche|El de la botella plateada|#8E4A1C|naranja
+brandy|Brandy|Voz de abuelo|#A75A1D|nada
+conac|Coñac|Brandy con idiomas|#B4651F|nada
+sake|Sake|Japonés y templado|#F1F2E4|nada
+pisco|Pisco|Que lo discutan Perú y Chile|#F0F1DF|limon
+cachaza|Cachaza|La caipiriña sin rodeos|#EEF1E2|limon
+b52|B-52|Tres pisos sin ascensor|#D98A2B/#E3C7A0/#3A1D10|fuego
+kamikaze|Kamikaze|El nombre ya avisa|#DDEBC2|limon
+semaforo|Semáforo|Tres colores, ninguna norma|#E0383E/#F5C52C/#3F9E4D|nada
+chupito-casa|Chupito de la casa|Mejor no preguntar|#B9C84A|nada
+chupito-sin|Chupito sin alcohol|De manzana o melocotón|#F2C46B|nada|sin`;
 
 const tabla = t => t.trim().split('\n').map(l => l.split('|'));
 const CATALOGO = [
@@ -268,5 +319,6 @@ const CATALOGO = [
   })),
   ...tabla(CUBATAS).map(([id, n, l, o, b, c, tx, m]) => ({ id, n, l, o, b, c, tx, m, k: 'cubata', f: JUEGOS.cub })),
   ...tabla(OTRAS).map(([id, n, o, liq, ad, f, v]) => ({ id, n, o, liq, ad, v, k: 'otra', f: JUEGOS[f] })),
+  ...tabla(CHUPITOS).map(([id, n, o, liq, ad, x]) => ({ id, n, o, liq, ad, k: 'chupito', f: JUEGOS.chu, sin: x === 'sin' })),
 ];
 const DE_SIEMPRE = ['mahou-verde', 'mahou-roja', 'eg-especial', 'alhambra-verde', 'tinto-verano'];

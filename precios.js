@@ -7,7 +7,7 @@ const PRECIOS = {
   cubata: { chupito: 2.5, tubo: 7, balon: 8, maceta: 10 },
   tinto: { lata: 2.8, sidra: 3.2, jarra: 5, maceta: 7, jarra1: 15 },
   vino: { copa: 3 }, espumoso: { copa: 3.5 }, champan: { copa: 10 },
-  vermut: { vermut: 3.5, sidra: 5 }, coctel: { coctel: 7.5, sidra: 8 }, chupito: { chupito: 2.5 }, soju: { sojin: 2.5, bot36: 12 },
+  vermut: { chupito: 2.5, vermut: 3.5, sidra: 5 }, coctel: { coctel: 7.5, sidra: 8 }, chupito: { chupito: 2.5 }, soju: { sojin: 2.5, bot36: 12 },
   sidra: { culin: .7, sidra: 2, bot75: 4.5 },
 };
 const GRUPO = { 'vino-tinto': 'vino', 'vino-blanco': 'vino', 'vino-rosado': 'vino', manzanilla: 'vino', cava: 'espumoso', champan: 'champan', 'vermut-rojo': 'vermut', 'vermut-blanco': 'vermut', pacharan: 'vermut', mojito: 'coctel', aperol: 'coctel', margarita: 'coctel', 'agua-valencia': 'coctel', 'pina-colada': 'coctel', tequila: 'chupito', hierbas: 'chupito', soju: 'soju', sidra: 'sidra', 'gin-lemon': 'cubata', 'clara-limon': 'cerveza', 'clara-casera': 'cerveza' };
@@ -23,6 +23,6 @@ function precio(x) {
 }
 // Cada línea se redondea a euros y el total es la suma de lo que se ve
 function gasto(t) {
-  const l = [['cerveza', 'Cervezas'], ['cubata', 'Cubatas'], ['otra', 'Tintos y más']].map(([k, n]) => { const s = t.filter(x => bebida(x.d).k === k); return { n, c: s.length, e: Math.round(s.reduce((a, x) => a + precio(x), 0)) }; }).filter(x => x.c);
+  const l = [['cerveza', 'Cervezas'], ['cubata', 'Cubatas'], ['otra', 'Tintos y más'], ['chupito', 'Chupitos']].map(([k, n]) => { const s = t.filter(x => tipoDe(x) === k); return { n, c: s.length, e: Math.round(s.reduce((a, x) => a + precio(x), 0)) }; }).filter(x => x.c);
   return { lineas: l, total: l.reduce((a, x) => a + x.e, 0) };
 }

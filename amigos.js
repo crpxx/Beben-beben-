@@ -1,12 +1,12 @@
 'use strict';
-// El ranking de amigos (herramientas/supabase-4-amigos.sql, supabase-5-competicion.sql y supabase-6-tipos.sql). Apagada hasta que cada uno entra.
+// El ranking de amigos (herramientas/supabase-4-amigos.sql, supabase-5-competicion.sql, supabase-6-tipos.sql y supabase-8-chupitos.sql). Apagada hasta que cada uno entra.
 // Del móvil solo salen los totales de marca() y rato(): ni marcas, ni horas, ni sitios. Un dato nuevo aquí es un dato que ven los demás.
-// Solo por consumiciones apuntadas, 0,0 incluidas: en total y por cervezas, tintos y más, y cubatas (decisión de pepe). Las frases no deben animar a beber más para subir.
+// Solo por consumiciones apuntadas, 0,0 incluidas: en total y por cervezas, tintos y más, cubatas y chupitos (decisión de pepe). Las frases no deben animar a beber más para subir.
 let amigos = null, rival = '', hablando = null, relojAmigos = 0, notaAmigos = '', dicho = null;
 const comparto = () => !PREVIA && !!P?.comparte && P.estado === 'dentro', compito = () => comparto() && P.ratos === true;
 // Lo que ve la app anterior: las cifras de un año
 function marca(a) {
-  const t = delAnio(a), s = secos(a), k = q => t.filter(x => bebida(x.d).k === q).length;
+  const t = delAnio(a), s = secos(a), k = q => t.filter(x => tipoDe(x) === q).length;
   return { n: t.length, cl: Math.round(t.reduce((m, x) => m + x.cl, 0)), cerveza: k('cerveza'), cubata: k('cubata'), otra: k('otra'),
     distintas: ranking(t).length, secos: s.secos, racha: s.mejor, medallas: medallas(a).filter(x => x.ok).length };
 }
@@ -30,8 +30,8 @@ function periodo(q = tipo, n = atras) {
   return { clave: String(a - n), n: String(a - n), anio: a - n, ini: new Date(a - n, 0, 1).getTime(), fin: new Date(a - n, 11, 31).getTime() };
 }
 function rato({ ini, fin }) {
-  const r = { n: 0, cerveza: 0, cubata: 0, otra: 0 };
-  for (const x of S.tragos) { const d = diaDe(x.t); if (d >= ini && d <= fin) { r.n++; r[bebida(x.d).k]++; } }
+  const r = { n: 0, cerveza: 0, cubata: 0, otra: 0, chupito: 0 };
+  for (const x of S.tragos) { const d = diaDe(x.t); if (d >= ini && d <= fin) { r.n++; r[tipoDe(x)]++; } }
   return r;
 }
 function ratos() {
@@ -84,7 +84,7 @@ function personaje(q, gesto = 'bien') {
 /* ---------- El ranking ---------- */
 // Un podio para el total y otro para cada tipo: clave, emoji, pestaña, qué cuenta, uno y varios
 const PODIOS = [['n', '🍻', 'Total', 'Todo lo apuntado. Las 0,0 también cuentan.', 'consumición', 'consumiciones'], ['cerveza', '🍺', 'Cervezas', 'Solo cervezas. Las 0,0 también cuentan.', 'cerveza', 'cervezas'],
-  ['otra', '🍷', 'Tintos y más', 'Tintos, vermuts y todo lo que no es cerveza ni cubata.', 'de tintos y más', 'de tintos y más'], ['cubata', '🥃', 'Cubatas', 'Solo cubatas.', 'cubata', 'cubatas']];
+  ['otra', '🍷', 'Tintos y más', 'Tintos, vermuts y todo lo que no es cerveza, cubata ni chupito.', 'de tintos y más', 'de tintos y más'], ['cubata', '🍹', 'Cubatas', 'Solo cubatas.', 'cubata', 'cubatas'], ['chupito', '🥃', 'Chupitos', 'De lo que sea, también de ron o de ginebra.', 'chupito', 'chupitos']];
 let cual = 'n';
 // Los números de alguien en el periodo que se mira. null: no ha pasado por la app desde que empezó
 function datosDe(q, p = periodo()) {
@@ -119,7 +119,7 @@ function pintarAmigos() {
     const ya = comparto(), coro = ['Marta', 'Nacho', 'Lucía'].map((nombre, i) => personaje({ nombre }, i === 1 ? 'gana' : 'bien')).join('');
     m.innerHTML = cab + `<div class="vacio coro">${coro}<h2>${ya ? 'Ahora hay semanas y meses' : '¿Cómo va la peña?'}</h2><p>El ranking de tus amigos: cuántas lleváis esta semana, este mes y este año, en total y por tipo de bebida.</p></div>
     <button class="boton" data-comparte="si">Entrar en el ranking</button><p id="nota-amigos" role="status">${notaAmigos}</p>
-    <p class="pista">${ya ? 'Hasta ahora compartías tus cifras de cada año. Si entras, también verán cuántas cervezas, cubatas y tintos apuntas en la semana y en el mes.' : 'Quienes están en el ranking verán tu nombre y cuántas cervezas, cubatas y tintos apuntas en la semana, en el mes y en el año. Del año, también litros, bebidas distintas, días sin beber, mejor racha y medallas.'} Nunca las marcas, las horas, los sitios ni las fotos. Si lo dejas, se borran.</p>${ya ? '<button class="enlace otro" data-comparte="no">Dejar de compartir</button>' : ''}`;
+    <p class="pista">${ya ? 'Hasta ahora compartías tus cifras de cada año. Si entras, también verán cuántas cervezas, cubatas, tintos y chupitos apuntas en la semana y en el mes.' : 'Quienes están en el ranking verán tu nombre y cuántas cervezas, cubatas, tintos y chupitos apuntas en la semana, en el mes y en el año. Del año, también litros, bebidas distintas, días sin beber, mejor racha y medallas.'} Nunca las marcas, las horas, los sitios ni las fotos. Si lo dejas, se borran.</p>${ya ? '<button class="enlace otro" data-comparte="no">Dejar de compartir</button>' : ''}`;
     return;
   }
   const r = rival && amigos?.find(x => idDe(x) === rival && !x.yo); if (r) return pintarCara(r);
@@ -149,7 +149,7 @@ function pintarCara(q) {
   $('#amigos').innerHTML = `<div class="cab"><button class="atras" data-lista aria-label="Volver a Amigos">${FLECHA}</button><h2>Cara a cara</h2></div>${mandos()}
   <div class="ring"><div>${personaje(yo, b && m > s ? 'gana' : 'bien')}<b>Tú</b></div><em>VS</em><div>${personaje(q, !b ? 'duerme' : s > m ? 'gana' : 'bien')}<b>${nombreDe(q)}</b></div></div>
   <div class="voy" role="status"><p>${fin}</p></div>`
-  + (b ? tira('n', '🍻', 'Consumiciones') + (cifra(b, 'cerveza') !== null ? PODIOS.slice(1).map(([k, e, n]) => tira(k, e, n)).join('') : '')
+  + (b ? tira('n', '🍻', 'Consumiciones') + (cifra(b, 'cerveza') !== null ? PODIOS.slice(1).filter(([k]) => cifra(b, k) !== null).map(([k, e, n]) => tira(k, e, n)).join('') : '')
     + (cifra(b, 'cl') !== null ? tira('secos', '🌵', 'Días sin beber')
     + `<p class="que-es">${nombreDe(q)} lleva ${pl(litros, 'litro', 'litros')}, ${pl(cifra(b, 'distintas') || 0, 'bebida distinta', 'bebidas distintas')} y ${pl(cifra(b, 'medallas') || 0, 'medalla', 'medallas')}.</p>` : '') : '');
 }
