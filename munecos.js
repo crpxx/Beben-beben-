@@ -56,6 +56,8 @@ const CUELLOS = [
   ['Collar hawaiano', [[27, 88], [35, 94], [45, 98], [55, 98], [65, 94], [73, 88]].map(([x, y], i) => flor(x, y, 3.6, ['#EE5A9A', '#FFFAEC', '#8E5BD0'][i % 3])).join('')],
   ['Medalla', `<path d="M38 88L50 99L62 88" fill="none" stroke="${ROJO}" stroke-width="4"/><circle cx="50" cy="103" r="8" fill="#FFD84D" stroke="#C48A00" stroke-width="2"/>`],
   ['Cencerro', `<path d="M27 89Q50 98 73 89" fill="none" stroke="#6B3A1E" stroke-width="4"/><path d="M44 95H56L59 109H41Z" fill="#E0A92E" stroke="#8A5A00" stroke-width="2"/><circle cx="50" cy="111" r="3" fill="#8A5A00"/>`]];
+// Las barbas van por debajo de la sonrisa; las otras la sustituyen. premios.js añade las suyas
+const BARBAS = new Set([2]), SIN_BOCA = new Set([6]), SIN_LETRA = new Set();
 const PIEZAS = [['Vaso', VASOS.map(v => v.n)], ...[['Color', TINTES], ['Ojos', OJOS], ['Boca', BOCAS], ['Cabeza', GORROS], ['Cuello', CUELLOS]].map(([n, l]) => [n, l.map(x => x[0])])];
 
 const numeroDe = s => [...s].reduce((a, x) => (a * 31 + x.codePointAt(0)) >>> 0, 7);
@@ -68,29 +70,31 @@ const caraDe = q => leerCara(q.yo && P?.cara || q.cara) || caraDeNombre(String(q
 function personaje(q, gesto = 'bien') {
   const [v, col, o, b, g, k] = caraDe(q), c = VASOS[v], piel = TINTES[col][1], i = (String(q.nombre).match(/[\p{L}\p{N}]/u)?.[0] || '?').toUpperCase(), dormido = gesto === 'duerme', gana = gesto === 'gana', claro = OSCUROS.includes(piel) ? aclarar : s => s;
   const ojos = claro(dormido ? `<path d="M34 60q6 5 12 0M54 60q6 5 12 0" ${RAYA}/>` : OJOS[o][1]);
-  const boca = claro(dormido ? `<circle cx="50" cy="${b === 2 ? 79 : 76}" r="4" fill="${TRAZO}"/>` : b === 6 ? '' : gana ? `<path d="M38 73H62Q60 86 50 86T38 73Z" fill="${TRAZO}"/><path d="M45 83q5-5 10 0q-5 4-10 0" fill="#F06C4F"/>` : `<path d="M41 75Q50 83 59 75" ${RAYA}/>`);
-  const pelo = b === 1 ? claro(BOCAS[1][1]) : BOCAS[b][1], letra = k < 2 ? `<text x="50" y="100" text-anchor="middle" font-size="13" font-weight="800" fill="${claro === aclarar ? '#FFFAEC' : TRAZO}" font-family="Sofia,sans-serif">${esc(i)}</text>` : '';
-  return `<svg class="muneco-a ${gesto}" viewBox="0 -24 100 146" aria-hidden="true">${c.tras?.(piel) || ''}<g class="patas"><path d="M40 102V116H33M60 102V116H67" ${RAYA}/><path d="${gana ? 'M25 72Q6 62 8 42M75 72Q94 62 92 42' : 'M25 70Q12 76 14 90M75 70Q88 76 86 90'}" ${RAYA}/></g><path d="${c.d}" fill="${piel}"/>${c.mas}${b === 2 ? pelo + boca : boca + (dormido && b === 3 ? '' : pelo)}${ojos}${letra}${CUELLOS[k][1]}<g transform="translate(0 ${c.y})">${GORROS[g][1]}</g>${gana ? `<text x="50" y="${c.y - GORROS[g][2] - 2}" text-anchor="middle" font-size="26">👑</text>` : ''}${dormido ? `<text x="78" y="${c.y + 2}" font-size="18">💤</text>` : ''}</svg>`;
+  const boca = claro(dormido ? `<circle cx="50" cy="${BARBAS.has(b) ? 79 : 76}" r="4" fill="${TRAZO}"/>` : SIN_BOCA.has(b) ? '' : gana ? `<path d="M38 73H62Q60 86 50 86T38 73Z" fill="${TRAZO}"/><path d="M45 83q5-5 10 0q-5 4-10 0" fill="#F06C4F"/>` : `<path d="M41 75Q50 83 59 75" ${RAYA}/>`);
+  const pelo = b === 1 ? claro(BOCAS[1][1]) : BOCAS[b][1], letra = k < 2 && !SIN_LETRA.has(b) ? `<text x="50" y="100" text-anchor="middle" font-size="13" font-weight="800" fill="${claro === aclarar ? '#FFFAEC' : TRAZO}" font-family="Sofia,sans-serif">${esc(i)}</text>` : '';
+  return `<svg class="muneco-a ${gesto}" viewBox="0 -24 100 146" aria-hidden="true">${c.tras?.(piel) || ''}<g class="patas"><path d="M40 102V116H33M60 102V116H67" ${RAYA}/><path d="${gana ? 'M25 72Q6 62 8 42M75 72Q94 62 92 42' : 'M25 70Q12 76 14 90M75 70Q88 76 86 90'}" ${RAYA}/></g><path d="${c.d}" fill="${piel}"/>${c.mas}${BARBAS.has(b) ? pelo + boca : boca + (dormido && b === 3 ? '' : pelo)}${ojos}${letra}${CUELLOS[k][1]}<g transform="translate(0 ${c.y})">${GORROS[g][1]}</g>${gana ? `<text x="50" y="${c.y - GORROS[g][2] - 2}" text-anchor="middle" font-size="26">👑</text>` : ''}${dormido ? `<text x="78" y="${c.y + 2}" font-size="18">💤</text>` : ''}</svg>`;
 }
 
 /* ---------- El espejo ---------- */
 let cara = null, apartado = 0;
+const miCara = () => caraDe({ yo: true, nombre: P?.nombre || 'Tú', cara: amigos?.find(q => q.yo)?.cara });
+function quedarse(l) { sellar({ cara: escribirCara(l), caraSinMandar: true }); dicho = null; repintarAmigos(); if (vista === 'medallas') pintarMedallas(); mandarNumeros(true); }
 const conCara = l => personaje({ nombre: P?.nombre || 'Tú', cara: escribirCara(l) }, 'bien');
 function pintarEspejo() {
-  const [n, l] = PIEZAS[apartado], y = $('#espejo').scrollTop;
+  const [n, l] = PIEZAS[apartado], y = $('#espejo').scrollTop, falta = candados(), cerrada = cara.map((j, i) => falta(i, j)).find(Boolean);
   $('#espejo').innerHTML = `<div class="asa"><h2>Tu personaje</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
   <div class="luna">${conCara(cara)}<button class="ficha-op" data-azar>Al azar</button></div>
   <div class="partes" role="group" aria-label="Qué cambiar">${PIEZAS.map(([x], i) => `<button data-parte="${i}" aria-pressed="${i === apartado}">${x}</button>`).join('')}</div>
-  <div class="piezas${apartado === 1 ? ' tintes' : ''}" role="group" aria-label="${n}">${l.map((x, i) => `<button data-pieza="${i}" aria-pressed="${i === cara[apartado]}" aria-label="${x}">${apartado === 1 ? `<i style="background:${TINTES[i][1]}"></i>` : conCara(cara.map((z, j) => j === apartado ? i : z))}<small>${x}</small></button>`).join('')}</div>
-  <button class="boton" data-guarda>Me lo quedo</button>`;
+  <div class="piezas${apartado === 1 ? ' tintes' : ''}" role="group" aria-label="${n}">${l.map((x, i) => `<button data-pieza="${i}" aria-pressed="${i === cara[apartado]}" ${falta(apartado, i) ? 'class="cerrada"' : ''} aria-label="${x}${falta(apartado, i) ? ', sin desbloquear' : ''}">${apartado === 1 ? `<i style="background:${TINTES[i][1]}"></i>` : conCara(cara.map((z, j) => j === apartado ? i : z))}<small>${x}</small></button>`).join('')}</div>
+  <div class="pie">${cerrada ? `<p role="status">🔒 ${pista(cerrada)}</p>` : ''}<button class="boton" data-guarda ${cerrada ? 'disabled' : ''}>${cerrada ? 'Aún sin desbloquear' : 'Me lo quedo'}</button></div>`;
   $('#espejo').scrollTop = y;
 }
-function abrirEspejo() { cara = caraDe({ yo: true, nombre: P.nombre || 'Tú', cara: amigos?.find(q => q.yo)?.cara }); apartado = 0; pintarEspejo(); $('#espejo').showModal(); $('#espejo').scrollTop = 0; }
+function abrirEspejo() { cara = miCara(); apartado = 0; pintarEspejo(); $('#espejo').showModal(); $('#espejo').scrollTop = 0; }
 $('#espejo').addEventListener('click', e => {
   const x = e.target.closest('button')?.dataset; if (!x) return;
   const volver = s => { pintarEspejo(); $('#espejo ' + s).focus({ preventScroll: true }); };
   if (x.parte) { apartado = +x.parte; volver(`[data-parte="${x.parte}"]`); }
   if (x.pieza) { cara[apartado] = +x.pieza; volver(`[data-pieza="${x.pieza}"]`); }
-  if ('azar' in x) { cara = PIEZAS.map(([, l]) => Math.floor(Math.random() * l.length)); volver('[data-azar]'); }
-  if ('guarda' in x) { sellar({ cara: escribirCara(cara), caraSinMandar: true }); $('#espejo').close(); dicho = null; repintarAmigos(); mandarNumeros(true); }
+  if ('azar' in x) { const falta = candados(); cara = PIEZAS.map(([, l], i) => azar(l.map((_, j) => j).filter(j => !falta(i, j)))); volver('[data-azar]'); }
+  if ('guarda' in x) { $('#espejo').close(); quedarse(cara); }
 });
