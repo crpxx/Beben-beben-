@@ -12,7 +12,7 @@ Pides una, tocas el botón y queda apuntada. A final de año, la app te cuenta c
 
 Es gratis, no pide correo ni contraseña y, una vez dentro, funciona sin cobertura, que en los bares nunca se sabe.
 
-**[Instalarla](#instalarla-en-el-móvil)** · **[Usarla](#cómo-se-usa)** · **[Juegos](#juegos-para-la-mesa)** · **[La penúltima](#la-penúltima)** · **[Tus datos](#qué-pasa-con-tus-datos)** · **[Dudas](#dudas-de-barra)**
+**[Instalarla](#instalarla-en-el-móvil)** · **[Usarla](#cómo-se-usa)** · **[Amigos](#amigos)** · **[Juegos](#juegos-para-la-mesa)** · **[La penúltima](#la-penúltima)** · **[Tus datos](#qué-pasa-con-tus-datos)** · **[Dudas](#dudas-de-barra)**
 
 ## Instalarla en el móvil
 
@@ -58,7 +58,6 @@ Apunta aquí con la cámara del móvil y sigue los pasos de arriba.
 <img src="docs/mirar.png" alt="Tres pantallas: La cuenta con los litros y sus apartados, El mapa con los bares y las Medallas" width="100%">
 
 - **La cuenta:** los litros del año, mes a mes y día a día. Dentro están el historial, para corregir lo apuntado, y las estadísticas. También puedes llevártelo a Excel.
-- **Amigos**, dentro de La cuenta: si compartes tus números, ves los de quienes también los comparten, con una clasificación por total, variedad, días sin beber o medallas. Al tocar a alguien, os comparas.
 - **Nota y foto:** la nota, de una a cinco estrellas, es de la bebida y sale también en la carta. La foto es de ese momento. Las del año están juntas en **La cuenta → Fotos**.
 - **El mapa:** tus bares, y cuántas han caído en cada uno.
 - **Medallas:** por probar cosas distintas, por ser fiel a la tuya y también por descansar. Con las flechas ves las de otros años.
@@ -84,6 +83,14 @@ Las fechas que cambian (Carnaval, Semana Santa, la Feria, el Día de la Cerveza 
 <img src="docs/fiestas.png" alt="El marcador en cada día señalado, de Año Nuevo a Nochevieja" width="100%">
 
 Todo tiene versión de día y de noche: sigue el modo claro u oscuro de tu móvil.
+
+## Amigos
+
+<img src="docs/amigos.png" alt="Tres pantallas: compartir tus números, el podio de los amigos y el perfil de una amiga comparado con el tuyo" width="100%">
+
+Tiene su propia pestaña, al lado de La barra. Si compartes tus números, ves los de quienes también los comparten: un podio, tu puesto y la lista entera, por total, variedad, días sin beber o medallas. Al tocar a alguien, os comparas.
+
+Está apagado hasta que lo enciendes, y puedes dejarlo cuando quieras. Qué se ve y qué no, en [Qué pasa con tus datos](#qué-pasa-con-tus-datos).
 
 ## Juegos para la mesa
 
