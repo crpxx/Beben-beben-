@@ -49,14 +49,14 @@ Apunta aquí con la cámara del móvil y sigue los pasos de arriba.
 | **Pedir otra cosa** | Toca **Otra cosa** y busca. Hay cervezas, cubatas con su refresco, tintos y más. Si falta la tuya, puedes crearla. |
 | **Elegir mis favoritas** | Toca **Cambiar**, al lado de «Las de siempre». Caben hasta ocho. |
 | **Apuntar la de anoche** | Toca su medida y elige **Anoche** u **Otro día**. |
-| **Corregir un error** | Toca **Deshacer** nada más apuntar, o bórrala después en el historial de **La cuenta**. |
+| **Corregir un error** | Toca **Deshacer** nada más apuntar, o bórrala después en **La cuenta → Historial**. |
 | **Guardar el sitio** | Si das permiso, se guarda solo al apuntar en el momento. Si no, o si es de otro día, lo pones a mano. |
 
 ### Y luego, a mirar los números
 
 <img src="docs/mirar.png" alt="Tres pantallas: La cuenta con los litros y sus apartados, El mapa con los bares y las Medallas" width="100%">
 
-- **La cuenta:** los litros del año y el historial, donde corriges lo apuntado. Más abajo están las estadísticas. También puedes llevártelo a Excel.
+- **La cuenta:** los litros del año, mes a mes y día a día. Dentro están el historial, para corregir lo apuntado, y las estadísticas. También puedes llevártelo a Excel.
 - **El mapa:** tus bares, y cuántas han caído en cada uno.
 - **Medallas:** por probar cosas distintas, por ser fiel a la tuya y también por descansar.
 
