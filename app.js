@@ -93,6 +93,8 @@ function diaDe(t) {
   if (d.getHours() < 6 && !(d.getMonth() === 0 && d.getDate() === 1)) d.setDate(d.getDate() - 1);
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 }
+// El día 1, «anoche» son dos años: lo de antes de las uvas y lo de después
+const esAnioNuevo = () => { const d = new Date(diaDe(Date.now())); return d.getMonth() === 0 && d.getDate() === 1; };
 const difDias = (a, b) => Math.round((b - a) / DIA);
 const lunes = t => { const d = new Date(diaDe(t)); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); };
 const delAnio = a => S.tragos.filter(t => anioDe(t.t) === a);
@@ -123,7 +125,9 @@ function apuntar(d, { f, cl, m, n = 1, t = Date.now() }) {
   if (d.sin) msg = azar(['Cero coma cero remordimientos.', 'Tu yo de mañana te lo agradece.']);
   if (hoy === 3 && !d.sin) msg = 'Hoy el coche duerme en la calle.';
   if (hoy >= 4 && !d.sin) { msg = azar(['Un vasito de agua entre medias, anda.', '¿Has cenado? Come algo.', 'El agua es gratis, aprovecha.']); const a = $('#agua'); a.classList.remove('pide'); void a.offsetWidth; a.classList.add('pide'); }
-  if (nueva) msg = `Medalla: ${nueva.n}`;
+  // Lo que es de otro año no mueve el contador de la barra: se dice a dónde va
+  if (anioDe(t) !== anioDe(Date.now())) msg = `Va a la cuenta de ${anioDe(t)}.`;
+  else if (nueva) msg = `Medalla: ${nueva.n}`;
   pintar();
   const b = $('.birra'); b.classList.remove('brinda'); void b.offsetWidth; b.classList.add('brinda');
   avisar(msg, () => { S.tragos = S.tragos.filter(x => !ids.includes(x.id)); });
@@ -163,8 +167,10 @@ function pintarBarra() {
   const sem = S.tragos.filter(x => x.t >= lunes(ahora) && lunes(x.t) === lunes(ahora)).length;
   $('#anio').textContent = a; $('#total').textContent = num(t.length); $('#frase').textContent = frase(t.length, a);
   $('#palotes').innerHTML = palotes(hoy.length);
-  const semana = S.tope ? `${sem} de ${S.tope} esta semana` : `${sem} esta semana`;
-  $('#resumen').textContent = (hoy.length ? `Hoy ${hoy.length}, ` : 'Hoy nada, ') + semana + (S.tope && sem > S.tope ? '. Te has pasado.' : '');
+  // El tope vigila el alcohol: las 0,0 no cuentan
+  const mojadas = S.tragos.filter(x => moja(x) && x.t >= lunes(ahora) && lunes(x.t) === lunes(ahora)).length;
+  const semana = S.tope ? `${mojadas} de ${S.tope}${mojadas < sem ? ' con alcohol' : ''} esta semana` : `${sem} esta semana`;
+  $('#resumen').textContent = (hoy.length ? `Hoy ${hoy.length}, ` : 'Hoy nada, ') + semana + (S.tope && mojadas > S.tope ? '. Te has pasado.' : '');
   const est = anuncio(), be = $('#estreno'); be.hidden = !est; $('#frase').hidden = !!est; be.dataset.anio = est; be.textContent = `Tu ${est} ya está servido`;
   $('#aguas').textContent = S.agua.filter(x => diaDe(x) === diaDe(ahora)).length;
   $('#siempre').innerHTML = S.siempre.map(id => {
@@ -199,6 +205,8 @@ function pintarCarta() {
 
 /* ---------- La ficha ---------- */
 let F;
+const ELLAS = ['clara-limon', 'clara-casera', 'sangria', 'manzanilla', 'sidra', 'margarita', 'agua-valencia', 'pina-colada'];
+const esUn = d => d.k === 'cubata' || d.k === 'otra' && !d.propia && !ELLAS.includes(d.id);
 const fechaLocal = t => { const d = new Date(t - new Date(t).getTimezoneOffset() * 6e4); return d.toISOString().slice(0, 16); };
 function abrirFicha(id) {
   const d = bebida(id), g = elegido(d);
@@ -209,14 +217,14 @@ function pintarFicha() {
   const { d } = F, fija = S.siempre.includes(d.id), ft = { ...(FORMATOS[F.f] || { n: 'A medida', v: d.k === 'cerveza' ? 'pinta' : 'vaso' }), cl: F.cl };
   const pos = $$('#ficha .fila').map(x => x.scrollLeft);
   const op = (at, v, on, tx) => `<button class="ficha-op" data-${at}="${v}" aria-pressed="${on}">${tx}</button>`;
-  $('#ficha').innerHTML = `<div class="asa"><h2>${d.k === 'cubata' ? 'Póngame un…' : 'Póngame una…'}</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
+  $('#ficha').innerHTML = `<div class="asa"><h2>${esUn(d) ? 'Póngame un…' : 'Póngame una…'}</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
   <div class="cabeza">${dibuja(d, ft, F.m)}<div><h2>${esc(d.n)}</h2><p>${esc(d.o)}${d.sin ? ', sin alcohol' : ''}</p><button class="enlace" data-fijar>${fija ? 'Quitar de las de siempre' : 'Poner en las de siempre'}</button></div></div>
   <p class="campo">Tamaño</p><div class="fila">${d.f.map(k => op('tam', k, F.f === k, `${FORMATOS[k].n} <em>${FORMATOS[k].cl} cl</em>`)).join('')}${op('tam', 'medida', F.f === 'medida', 'A medida')}</div>
   ${F.f === 'medida' ? `<input id="medida" type="number" inputmode="numeric" min="1" max="500" value="${F.cl}" aria-label="Centilitros">` : ''}
   ${d.k === 'cubata' ? `<p class="campo">Con</p><div class="fila">${Object.entries(REFRESCOS).map(([k, r]) => op('mez', k, F.m === k, r.n)).join('')}</div>` : ''}
-  <p class="campo">¿Cuándo?</p><div class="fila">${op('cuando', 'ahora', F.cuando === 'ahora', 'Ahora')}${op('cuando', 'ayer', F.cuando === 'ayer', 'Anoche')}${op('cuando', 'otro', F.cuando === 'otro', 'Otro día')}</div>
+  <p class="campo">¿Cuándo?</p><div class="fila">${op('cuando', 'ahora', F.cuando === 'ahora', 'Ahora')}${op('cuando', 'ayer', F.cuando === 'ayer', esAnioNuevo() ? 'Antes de las uvas' : 'Anoche')}${esAnioNuevo() && Date.now() >= diaDe(Date.now()) + 6 * 36e5 ? op('cuando', 'uvas', F.cuando === 'uvas', 'Después de las uvas') : ''}${op('cuando', 'otro', F.cuando === 'otro', 'Otro día')}</div>
   ${F.cuando === 'otro' ? `<input id="fecha" type="datetime-local" min="2000-01-01T00:00" value="${fechaLocal(F.t || Date.now())}" max="${fechaLocal(Date.now())}" aria-label="Fecha y hora">` : ''}
-  <div class="pie"><div class="paso"><button data-n="-1" aria-label="Una menos">−</button><span>${F.n}</span><button data-n="1" aria-label="Una más">+</button></div><button class="boton" data-dentro>${F.n > 1 ? `Apúntame ${F.n}` : d.k === 'cubata' || /^(tinto|vino|vermut)/.test(d.id) ? 'Apúntamelo' : 'Apúntamela'}</button></div>
+  <div class="pie"><div class="paso"><button data-n="-1" aria-label="Una menos">−</button><span>${F.n}</span><button data-n="1" aria-label="Una más">+</button></div><button class="boton" data-dentro>${F.n > 1 ? `Apúntame ${F.n}` : esUn(d) ? 'Apúntamelo' : 'Apúntamela'}</button></div>
   ${d.propia ? '<button class="enlace" data-olvidar>Borrar esta bebida de la carta</button>' : ''}`;
   $$('#ficha .fila').forEach((x, i) => { x.scrollLeft = pos[i] || 0; });
 }
@@ -243,6 +251,7 @@ $('#ficha').addEventListener('click', e => {
     if (!(F.cl > 0)) { $('#medida')?.focus(); return; }
     let t = Date.now();
     if (F.cuando === 'ayer') { const y = new Date(diaDe(t)); y.setDate(y.getDate() - 1); y.setHours(22); t = y.getTime(); }
+    if (F.cuando === 'uvas') t = diaDe(t) + 36e5; // la una de la madrugada del día 1
     if (F.cuando === 'otro') t = Math.max(Math.min(F.t || t, t), new Date(2000, 0, 1).getTime());
     S.formato[F.d.id] = { f: F.f, cl: F.cl }; if (F.m) S.mezcla[F.d.id] = F.m;
     $('#ficha').close(); $('#carta').close(); ir('barra');
@@ -256,10 +265,11 @@ $('#ficha').addEventListener('click', e => {
 // hoja: '' es la portada de La cuenta; 'historial' y 'numeros', sus dos páginas. meses: los desplegados en el historial (null = el último)
 let anioVisto = anioDe(Date.now()), hoja = '', abiertos = null;
 function secos(a) {
-  // Días transcurridos del año (desde que se usa la app) y días con alcohol
+  // Días del año ya acabados (desde que se usa la app) y días con alcohol. Hoy solo cuenta si ya se ha bebido: seco no es hasta que acabe
   const hoy = diaDe(Date.now()), ini = Math.max(new Date(a, 0, 1).getTime(), Math.min(diaDe(S.desde), ...S.tragos.map(t => diaDe(t.t))));
-  const fin = Math.min(hoy, new Date(a, 11, 31).getTime());
   const mojados = [...new Set(delAnio(a).filter(moja).map(t => diaDe(t.t)))].sort((x, y) => x - y);
+  const ayer = new Date(hoy); ayer.setDate(ayer.getDate() - 1);
+  const fin = Math.min(mojados.includes(hoy) ? hoy : ayer.getTime(), new Date(a, 11, 31).getTime());
   if (fin < ini) return { total: 0, mojados, secos: 0, racha: 0, mejor: 0 };
   const total = difDias(ini, fin) + 1;
   const mejor = [ini - DIA, ...mojados].reduce((m, d, i, l) => Math.max(m, difDias(d, l[i + 1] ?? fin + DIA) - 1), 0);
@@ -278,9 +288,12 @@ function ranking(t) {
   const c = vacio(); for (const x of t) c[x.d] = (c[x.d] || 0) + 1;
   return Object.entries(c).sort((a, b) => b[1] - a[1]).map(([id, n]) => ({ d: bebida(id), n }));
 }
-const cabCuenta = titulo => {
+const flechas = () => {
   const a = anioVisto, act = anioDe(Date.now()), min = Math.min(act, ...S.tragos.map(x => anioDe(x.t)));
-  return `<div class="cab">${hoja ? '<button class="atras" data-hoja="" aria-label="Volver a La cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button>' : ''}<h2>${titulo}</h2><div class="anios"><button data-anio="-1" ${a <= min ? 'disabled' : ''} aria-label="Año anterior">‹</button>${a}<button data-anio="1" ${a >= act ? 'disabled' : ''} aria-label="Año siguiente">›</button></div></div>`;
+  return `<div class="anios"><button data-anio="-1" ${a <= min ? 'disabled' : ''} aria-label="Año anterior">‹</button>${a}<button data-anio="1" ${a >= act ? 'disabled' : ''} aria-label="Año siguiente">›</button></div>`;
+};
+const cabCuenta = titulo => {
+  return `<div class="cab">${hoja ? '<button class="atras" data-hoja="" aria-label="Volver a La cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button>' : ''}<h2>${titulo}</h2>${flechas()}</div>`;
 };
 const opcion = (dato, texto, valor = '') => `<button class="opcion" ${dato}><b>${texto}</b><span>${valor}</span></button>`;
 function pintarCuenta() {
@@ -373,16 +386,18 @@ function medallas(a) {
 }
 const chapa = m => `<svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="${puntas(21, 50, 50, 48, 43)}" fill="${m.c}"/><circle cx="50" cy="50" r="34" fill="none" stroke="#fff" stroke-width="2" opacity=".55"/>${emblema(m.e, 50, 50, 21, '#fff')}</svg>`;
 function pintarMedallas() {
-  const a = anioDe(Date.now()), m = medallas(a), si = m.filter(x => x.ok), no = m.filter(x => !x.ok);
+  const a = anioVisto, pasado = a < anioDe(Date.now()), m = medallas(a), si = m.filter(x => x.ok), no = m.filter(x => !x.ok);
   const h = l => `<div class="chapas">${l.map(x => `<div class="chapa ${x.ok ? '' : 'no'}">${chapa(x)}<b>${x.n}</b>${x.d}</div>`).join('')}</div>`;
-  $('#medallas').innerHTML = `<div class="cab"><h2>Medallas ${a}</h2><strong>${si.length} de ${m.length}</strong></div>` + (si.length ? h(si) : '<p>Ninguna todavía. La primera es fácil.</p>') + (no.length ? `<h3 style="margin-top:30px">Por conseguir</h3>${h(no)}` : '');
+  $('#medallas').innerHTML = `<div class="cab"><h2>Medallas</h2>${flechas()}</div>` + (si.length ? `<h3>Conseguidas, ${si.length} de ${m.length}</h3>${h(si)}` : pasado ? `<p>Ninguna en ${a}.</p>` : '<p>Ninguna todavía. La primera es fácil.</p>') + (no.length ? `<h3 style="margin-top:30px">${pasado ? 'Se quedaron sin conseguir' : 'Por conseguir'}</h3>${h(no)}` : '');
 }
+
+$('#medallas').addEventListener('click', e => { const x = e.target.closest('[data-anio]')?.dataset; if (x) { anioVisto += +x.anio; pintarMedallas(); } });
 
 /* ---------- Ajustes ---------- */
 let seguro = false, porRestaurar = null;
 function pintarAjustes() {
   $('#ajustes').innerHTML = `<div class="asa"><h2>Ajustes</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
-  <div class="ajuste"><div><b>Tope semanal</b><small>${S.tope ? 'Te aviso en la barra si te pasas.' : 'Sin tope. Ponlo si quieres vigilarte.'}</small></div><div class="paso"><button data-tope="-1" aria-label="Bajar tope">−</button><span>${S.tope || 'No'}</span><button data-tope="1" aria-label="Subir tope">+</button></div></div>
+  <div class="ajuste"><div><b>Tope semanal</b><small>${S.tope ? 'Te aviso en la barra si te pasas. Las 0,0 no cuentan.' : 'Sin tope. Ponlo si quieres vigilarte.'}</small></div><div class="paso"><button data-tope="-1" aria-label="Bajar tope">−</button><span>${S.tope || 'No'}</span><button data-tope="1" aria-label="Subir tope">+</button></div></div>
   <div class="ajuste"><div><b>Detectar dónde bebo</b><small>${S.donde ? 'Al apuntar algo en el momento se guarda el sitio solo.' : 'Apagado. Puedes poner el sitio a mano desde el historial.'}</small></div><button class="ficha-op" data-gps aria-pressed="${!!S.donde}">${S.donde ? 'Sí' : 'No'}</button></div>
   ${PREVIA ? '' : `<div class="ajuste"><div><b>Copia en la nube</b><small id="al-dia">${textoNube()}</small></div><button class="ficha-op" data-nube="${P?.nube ? 'apagar' : 'activar'}" aria-pressed="${!!P?.nube}">${P?.nube ? 'Sí' : 'No'}</button></div>${P?.nube ? opcion('data-versiones', 'Volver a un día anterior') + opcion('data-nube="cambiar"', 'Cambiar el PIN') : P?.jefe ? '' : opcion('data-nube="recuperar"', 'Recuperar mi copia')}`}
   <p style="margin:18px 0 10px">También puedes guardar la copia tú, en un archivo. Ese archivo y el Excel llevan tus sitios, y el archivo, los nombres de los juegos: cuidado a quién se los pasas.${S.copia ? ` Última copia: ${new Date(S.copia).toLocaleDateString('es-ES')}.` : ''}</p>
@@ -395,7 +410,7 @@ $('#ajustes').addEventListener('click', async e => {
   if ('gps' in x) { let m = ''; if (S.donde) { S.donde = false; guardar(); } else m = await activarSitios(); pintarAjustes(); nota(m); }
   if ('amigos' in x) {
     const url = location.origin + location.pathname;
-    try { if (navigator.share) await navigator.share({ title: 'Apúntamela', text: 'Apúntate las cañas del año. Ábrelo en Safari y añádelo a la pantalla de inicio. Pon tu nombre y te dejo pasar.', url }); else { await navigator.clipboard.writeText(url); nota('Enlace copiado.'); } }
+    try { if (navigator.share) await navigator.share({ title: 'Apúntamela', text: 'Apúntate las cañas del año. Ábrelo en Safari y añádelo a la pantalla de inicio. Pon tu nombre y ' + (mandoYo() ? 'te dejo pasar.' : 'espera a que te den paso.'), url }); else { await navigator.clipboard.writeText(url); nota('Enlace copiado.'); } }
     catch (er) { if (er.name !== 'AbortError') nota(url); }
   }
   if ('copia' in x) {
@@ -405,7 +420,7 @@ $('#ajustes').addEventListener('click', async e => {
   if (x.nube) abrirClave(x.nube);
   if ('versiones' in x) mirarVersiones();
   if (x.version) volverA(x.version);
-  if ('sustituir' in x && porRestaurar) restaurar(porRestaurar);
+  if ('sustituir' in x && porRestaurar) restaurar(...porRestaurar);
   if ('borrar' in x) { if (!seguro) { seguro = true; pintarAjustes(); if (P?.nube) nota('En tu copia quedarán versiones anteriores. Para borrarlas también, apaga la copia.'); return; } const v = S; S = { ...S, tragos: [], agua: [], desde: Date.now() }; seguro = false; if (!guardar()) return; try { rescates().forEach(k => localStorage.removeItem(k)); } catch {} pintar(); $('#ajustes').close(); avisar('Borrón y cuenta nueva.', () => { S = v; }); }
 });
 $('#ajustes').addEventListener('close', () => { seguro = false; porRestaurar = null; });
@@ -415,18 +430,28 @@ $('#ajustes').addEventListener('change', async e => {
   try { if (f.size < 2e7) o = JSON.parse(await f.text()); } catch { /* no es JSON */ }
   e.target.value = ''; // para poder elegir otra vez el mismo archivo
   if (!valido(o)) { nota('Ese archivo no es una copia de Apúntamela.'); return; }
-  proponer(normal(o));
+  proponer(normal(o), true);
 });
-function proponer(n) {
-  const ids = new Set(n.tragos.map(t => t.id)), faltan = S.tragos.filter(t => !ids.has(t.id)).length;
-  if (!faltan) { restaurar(n); return; }
+// Lo que hay aquí y no viene en la copia, en palabras. '' si no se pierde nada
+function sePierde(n) {
+  const suyos = new Map(n.tragos.map(t => [t.id, t])), aguas = new Set(n.agua), propias = new Set(n.propias.map(p => p.id));
+  const sinSitio = t => { const c = suyos.get(t.id); return c && (t.s && t.s !== c.s || t.p && !c.p); };
+  const l = [[S.tragos.filter(t => !suyos.has(t.id)).length, 'apunte', 'apuntes'], [S.tragos.filter(sinSitio).length, 'sitio', 'sitios'],
+    [S.agua.filter(x => !aguas.has(x)).length, 'vaso de agua', 'vasos de agua'], [S.propias.filter(p => !propias.has(p.id)).length, 'bebida tuya', 'bebidas tuyas']].filter(x => x[0]).map(x => pl(...x));
+  return l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l.at(-1)}` : l[0] || '';
+}
+// archivo: viene de un archivo guardado, y no de una versión de la nube
+function proponer(n, archivo = false) {
+  const falta = sePierde(n);
+  if (!falta) { restaurar(n, archivo); return; }
   // La copia sustituye a lo que hay: si se va a perder algo, se pregunta antes
-  porRestaurar = n;
-  $('#nota').innerHTML = `Ahí hay ${pl(n.tragos.length, 'apunte', 'apuntes')}. Aquí hay ${pl(faltan, 'más que se perdería', 'más que se perderían')}. <button class="enlace" data-sustituir>Sustituir de todas formas</button>`;
+  porRestaurar = [n, archivo];
+  $('#nota').innerHTML = `Ahí hay ${pl(n.tragos.length, 'apunte', 'apuntes')}. De aquí se perdería esto: ${falta}. <button class="enlace" data-sustituir>Sustituir de todas formas</button>`;
   $('#nota').scrollIntoView({ block: 'nearest' });
 }
-function restaurar(n) {
-  const v = S; S = { ...n, donde: v.donde, paso: 1, mesa: n.mesa.length ? n.mesa : v.mesa }; // el permiso de ubicación es de cada móvil: una copia no lo enciende
+function restaurar(n, archivo) {
+  // El permiso de ubicación es de cada móvil: una copia no lo enciende. Quien restaura un archivo tiene ya su copia, que es ese archivo
+  const v = S; S = { ...n, donde: v.donde, paso: 1, mesa: n.mesa.length ? n.mesa : v.mesa, copia: archivo ? Date.now() : v.copia };
   porRestaurar = null; if (!guardar()) return;
   pintar(); $('#ajustes').close(); avisar(`Recuperados ${pl(S.tragos.length, 'apunte', 'apuntes')}.`, () => { S = v; });
 }
@@ -483,7 +508,7 @@ function prepararTarjeta() { if (delAnio(anioVisto).length) { const p = tarjeta(
 let vista = 'barra';
 function ir(v) { vista = v; $$('.vista').forEach(m => { m.hidden = m.id !== v; }); $$('nav button').forEach(b => b.dataset.ir === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); $('#' + v).scrollTop = 0; pintar(); }
 function pintar() { pintarBarra(); if (vista === 'cuenta') { pintarCuenta(); if (!hoja) prepararTarjeta(); } if (vista === 'mapa') pintarMapa(); if (vista === 'medallas') pintarMedallas(); if (vista === 'juegos') pintarJuegos(); }
-$('nav').addEventListener('click', e => { const b = e.target.closest('[data-ir]'); if (b) { if (b.dataset.ir === 'cuenta' || b.dataset.ir === 'mapa') { anioVisto = anioDe(Date.now()); hoja = ''; abiertos = null; } ir(b.dataset.ir); } });
+$('nav').addEventListener('click', e => { const b = e.target.closest('[data-ir]'); if (b) { if (['cuenta', 'mapa', 'medallas'].includes(b.dataset.ir)) { anioVisto = anioDe(Date.now()); hoja = ''; abiertos = null; } ir(b.dataset.ir); } });
 $('#agua').addEventListener('click', () => { const t = Date.now(); S.agua.push(t); if (!guardar()) return; pintar(); avisar(azar(['Agüita. Qué madurez.', 'Tu hígado manda un beso.', 'Hidratación nivel camello.']), () => { S.agua = S.agua.filter(x => x !== t); }); });
 $('#siempre').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -514,7 +539,7 @@ function bienvenida() {
 }
 function preguntarSitio() {
   if (S.donde !== null || PREVIA) return;
-  $('#hola').innerHTML = `<div class="vacio"><svg viewBox="0 0 100 130" aria-hidden="true"><ellipse cx="50" cy="122" rx="20" ry="4" opacity=".15"/><path d="M50 120C30 88 12 70 12 46A38 38 0 0 1 88 46C88 70 70 88 50 120Z" fill="#C8102E"/><circle cx="50" cy="46" r="24" fill="#FFFAEC"/>${emblema('estrella', 50, 46, 16, '#C8102E')}</svg><h2>¿Detecto dónde bebes?</h2><p>Al apuntar una, guardo el sitio yo solo y luego lo ves en el mapa. El sitio se queda en este móvil, con tus apuntes. Al abrir un mapa, OpenStreetMap ve qué zona miras, pero no tus apuntes. Si dices que sí, el iPhone te pedirá permiso.</p></div><div class="acciones" style="margin:0"><button class="boton" data-si>Sí, detectar</button><button class="boton flojo" data-no>No, ya lo pongo a mano</button></div>`;
+  $('#hola').innerHTML = `<div class="vacio"><svg viewBox="0 0 100 130" aria-hidden="true"><ellipse cx="50" cy="122" rx="20" ry="4" opacity=".15"/><path d="M50 120C30 88 12 70 12 46A38 38 0 0 1 88 46C88 70 70 88 50 120Z" fill="#C8102E"/><circle cx="50" cy="46" r="24" fill="#FFFAEC"/>${emblema('estrella', 50, 46, 16, '#C8102E')}</svg><h2>¿Detecto dónde bebes?</h2><p>Al apuntar una, guardo el sitio yo solo y luego lo ves en el mapa. ${P?.nube ? 'El sitio se guarda con tus apuntes, también en tu copia en la nube.' : 'El sitio se queda en este móvil, con tus apuntes.'} Al abrir un mapa, OpenStreetMap ve qué zona miras, pero no tus apuntes. Si dices que sí, el iPhone te pedirá permiso.</p></div><div class="acciones" style="margin:0"><button class="boton" data-si>Sí, detectar</button><button class="boton flojo" data-no>No, ya lo pongo a mano</button></div>`;
   $('#hola').showModal();
 }
 $('#hola').addEventListener('click', e => {

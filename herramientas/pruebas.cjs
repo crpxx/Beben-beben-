@@ -181,6 +181,37 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
     let p = await abrir({ datos: base(muchos), ahora: J }); await p.waitForFunction(() => /solo está en este móvil/.test(document.querySelector('#aviso span').textContent)); await p.ir('cuenta'); igual('en La cuenta', await p.tx('[data-ajustes] span'), 'Sin copia');
     p = await abrir({ datos: base(muchos, { copia: new Date('2027-07-01').getTime() }), ahora: J }); await p.ir('cuenta'); igual('con un archivo reciente, nada', [await p.tx('[data-ajustes] span'), await p.aviso()], ['', '']);
   });
+  await caso('Año Nuevo: antes y después de las uvas', async () => {
+    let p = await abrir({ datos: base([T('a', 'mahou-verde', '2026-12-30T20:00')]), ahora: '2027-01-01T14:00' });
+    const pon = async cuando => { await p.click('[data-ficha=mahou-verde]'); await p.click(`[data-cuando=${cuando}]`); await p.click('[data-dentro]'); if (await p.isVisible('#donde[open]')) await p.click('#donde .cerrar'); return [await p.tx('#total'), await p.aviso()]; };
+    igual('antes: a 2026, y lo dice', await pon('ayer'), ['0', 'Va a la cuenta de 2026.']); const [n, m] = await pon('uvas'); igual('después: a 2027', [n, /2026/.test(m)], ['1', false]);
+    igual('a sus horas', (await p.est()).tragos.slice(1).map(t => t.t), ['2026-12-31T22:00', '2027-01-01T01:00'].map(x => new Date(x).getTime()));
+    await p.clock.runFor(5100); await p.ir('medallas'); ok('medallas de 2027', (await p.locator('.chapa:not(.no) b').allInnerTexts()).includes('Doce uvas y una caña')); await p.click('#medallas [data-anio="-1"]'); igual('y las de 2026, a la vista', [await p.locator('.chapa:not(.no) b').first().innerText(), /sin conseguir/.test(await p.tx('#medallas'))], ['La primera', true]); await p.ir('barra'); await p.ir('medallas'); ok('la pestaña vuelve a este año', /2027/.test(await p.tx('#medallas .cab')));
+    p = await abrir({ datos: base(), ahora: '2027-01-01T00:30' }); await p.click('[data-ficha=mahou-verde]'); igual('a las doce y media aún no hay después', [await p.tx('[data-cuando=ayer]'), await p.locator('[data-cuando=uvas]').count()], ['Antes de las uvas', 0]);
+    p = await abrir({ datos: base(), ahora: '2027-01-03T14:00' }); await p.click('[data-ficha=mahou-verde]'); igual('otro día cualquiera', [await p.tx('[data-cuando=ayer]'), await p.locator('[data-cuando=uvas]').count()], ['Anoche', 0]);
+  });
+  await caso('Tope, rachas y nombres', async () => {
+    let p = await abrir({ datos: base([13, 14, 15].map(h => T('s' + h, 'mahou-sin', `2027-07-14T${h}:00`)), { tope: 2, siempre: ['mahou-verde', 'mojito', 'clara-limon'] }), ahora: J }); igual('las 0,0 no gastan tope', await p.tx('#resumen'), 'Hoy 3, 0 de 2 con alcohol esta semana');
+    for (let i = 0; i < 3; i++) await p.click('[data-pon=mahou-verde]'); ok('con alcohol, sí', /3 de 2 con alcohol esta semana. Te has pasado/.test(await p.tx('#resumen')));
+    for (const [d, t, b] of [['mojito', 'Póngame un…', 'Apúntamelo'], ['clara-limon', 'Póngame una…', 'Apúntamela']]) { await p.click(`[data-ficha=${d}]`); igual(d, [await p.tx('#ficha h2'), await p.tx('[data-dentro]')], [t, b]); await p.click('#ficha .cerrar'); }
+    const retiro = async a => { p = await abrir({ datos: base([], { desde: new Date('2027-01-01T12:00').getTime() }), ahora: a }); await p.ir('medallas'); return (await p.locator('.chapa:not(.no) b').allInnerTexts()).includes('Semana de retiro'); };
+    igual('el séptimo día no cuenta hasta que acaba', [await retiro('2027-01-07T12:00'), await retiro('2027-01-08T12:00')], [false, true]); await p.ir('barra'); await p.click('[data-pon=mahou-verde]'); await p.ir('medallas'); ok('y ya no se pierde', (await p.locator('.chapa:not(.no) b').allInnerTexts()).includes('Semana de retiro'));
+  });
+  await caso('Restaurar avisa de todo lo que se pierde', async () => {
+    const t = [T('a', 'mahou-verde', '2027-07-01T20:00')], p = await abrir({ datos: base([{ ...t[0], s: 'Bar Uno', p: [40.4, -3.7] }], { agua: [1, 2], propias: [{ id: 'p-1', n: 'Mía', k: 'cerveza' }] }), ahora: J });
+    const sube = async (x, n = '') => { await p.ir('cuenta'); await p.click('[data-ajustes]'); await p.setInputFiles('#restaurar', { name: 'c.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(x)) }); await p.waitForTimeout(150); };
+    await sube(base(t)); ok('pregunta', /se perdería esto: 1 sitio, 2 vasos de agua y 1 bebida tuya\./.test(await p.tx('#nota'))); igual('sin tocar nada aún', (await p.est()).agua.length, 2);
+    await p.click('[data-sustituir]'); igual('si se acepta, sustituye', (await p.est()).agua.length, 0); ok('y cuenta como copia hecha', (await p.est()).copia > new Date('2027-07-14').getTime());
+    await p.deshacer(); igual('se puede deshacer', (await p.est()).agua.length, 2); await sube(await p.est()); ok('si no se pierde nada, no pregunta', !(await p.isVisible('#ajustes[open]')));
+  });
+  await caso('Privacidad y pasar la app', async () => {
+    const compartido = async p => { await p.evaluate(() => { Object.defineProperty(navigator, 'share', { value: async x => { window.C = x.text; }, configurable: true }); }); await alAjuste(p); await p.click('[data-amigos]'); return p.evaluate(() => window.C); };
+    usuario('Leo', { pin: '604812', nube: { rev: 1, viejas: [], datos: base(ANIO) } }); let p = await abrir({ pase: false }); await recupera(p, 'Leo'); await p.waitForSelector('#hola[open]'); ok('con copia, dice que el sitio sube', /también en tu copia en la nube/.test(await p.tx('#hola'))); await cierra(p);
+    ok('un amigo no promete dejar pasar', /espera a que te den paso/.test(await compartido(p))); await p.click('#ajustes .cerrar');
+    gente[0].estado = 'fuera'; await p.reload(); await p.waitForSelector('[data-borra-copia]'); await p.click('[data-borra-copia]'); ok('pide confirmar', !!gente[0].nube); await p.click('[data-borra-copia]'); await p.waitForFunction(() => /Copia borrada/.test(document.querySelector('#portero').textContent));
+    igual('quien está fuera borra su copia y conserva lo del móvil', [gente[0].nube, await p.locator('[data-borra-copia]').count(), (await p.est()).tragos.length], [null, 0, ANIO.length]);
+    gente = []; usuario('Jefa', { jefe: true }); p = await abrir({ pase: false, datos: base(), prep: { content: conLlave('b'.repeat(64), { jefe: true }) } }); ok('quien lleva la lista, sí', /te dejo pasar/.test(await compartido(p)));
+  });
   await caso('Apuntar y deshacer', async () => {
     const p = await abrir({ datos: base(), ahora: J });
     await p.click('[data-pon=mahou-verde]'); igual('total 1', await p.tx('#total'), '1');
@@ -235,7 +266,7 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
   });
   await caso('La cuenta', async () => {
     const p = await abrir({ datos: base(ANIO, { desde: new Date('2026-05-01').getTime() }), ahora: J }); await p.ir('cuenta');
-    igual('cifras', await p.locator('.cifras b').allInnerTexts(), ['3', '1', '1']); await p.click('[data-hoja=numeros]'); igual('estadísticas', await p.locator('.cifras b').allInnerTexts(), ['192', '161', '5']); await p.click('.atras');
+    igual('cifras', await p.locator('.cifras b').allInnerTexts(), ['3', '1', '1']); await p.click('[data-hoja=numeros]'); igual('estadísticas', await p.locator('.cifras b').allInnerTexts(), ['191', '161', '5']); await p.click('.atras');
     igual('litros', await p.tx('.litros strong'), '1,6');
     ok('año siguiente apagado', await p.isDisabled('[data-anio="1"]')); await p.click('[data-anio="-1"]'); igual('2026', await p.locator('.cifras b').first().innerText(), '1'); ok('tope de año', await p.isDisabled('[data-anio="-1"]')); await p.click('[data-anio="1"]');
     await p.click('[data-hoja=historial]'); await p.locator('details:not([open]) summary').evaluateAll(l => l.forEach(x => x.click())); await p.click('[data-quitar=c]'); igual('borra una', (await p.est()).tragos.map(t => t.id).join(''), 'abdeg'); await p.deshacer(); igual('vuelve en orden', (await p.est()).tragos.map(t => t.id).join(''), 'abcdeg'); await p.click('[data-anio="-1"]'); igual('historial de otro año', await p.locator('.linea').count(), 1); await p.click('[data-anio="1"]'); await p.click('.atras');

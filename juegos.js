@@ -182,7 +182,7 @@ const pintarJuegos = (() => {
     visto() { if (J.recuerda) { J.recuerda = false; hablar(); return; } J.i++; if (J.i < J.gente.length) turnoDe(); else hablar(); },
     votar, mirar: olvido, volver: () => hablar(), empate: () => hablar('Nadie sale. Otra vuelta.'),
     recordar(v) { J.i = +v; J.recuerda = true; papel(); },
-    echar: v => echar(+v), bala: v => final(!v, v ? 'Con un pie fuera y la ha clavado.' : 'Ni con pista.'),
+    echar: v => echar(+v), bala: v => final(!v, v ? 'Con un pie fuera y la ha clavado.' : J.pista ? 'Ni con pista.' : 'Ni se ha acercado.'),
     tema, mecha, equipo, crono,
     jugada(v) { if (Date.now() >= J.fin) return; J.puntos[J.turno % 2] = Math.max(0, J.puntos[J.turno % 2] + +v); carta(); },
     carta: v => siguiente(+v),
