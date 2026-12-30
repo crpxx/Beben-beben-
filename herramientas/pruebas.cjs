@@ -392,6 +392,23 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     for (let t = 0; t < 6; t++) { await toca(p, 'crono'); if (t === 0) { await toca(p, 'jugada', -1); await toca(p, 'jugada', 1); await toca(p, 'jugada', 1); await toca(p, 'jugada', 0); await toca(p, 'jugada', -1); } await p.clock.runFor(61000); if (t < 5) await toca(p, 'equipo'); }
     igual('marcador y ganador', [await p.locator('.ju-marcador strong').allInnerTexts(), await p.tx('.ju h2')], [['1', '0'], 'Ganan las rubias']);
   });
+  await caso('El draft', async () => {
+    const p = await abrir({ datos: base([], { mesa: ['Ana', '<i>Luis</i>', 'Eva'] }), ahora: J }); await juego(p, 'draft');
+    igual('propone a los de la mesa', await p.evaluate(() => [0, 1].map(i => document.querySelector('#dr-' + i).value)), ['Ana', '<i>Luis</i>']);
+    await p.fill('#dr-0', 'Marta'); await p.click('[data-a=temad][data-v="Coches"]'); igual('cambiar un ajuste no borra los nombres', await p.inputValue('#dr-0'), 'Marta'); await p.click('[data-a=huecos][data-v="-1"]'); await p.click('[data-a=huecos][data-v="-1"]');
+    const pulsa = async (i, n) => { await p.clock.runFor(300); await p.locator(`[data-puja="${i}"][data-n="${n}"]`).dispatchEvent('pointerdown'); }, paso = i => p.locator(`[data-pasa="${i}"]`).dispatchEvent('pointerdown');
+    const dinero = () => p.locator('.dr-mini small').allInnerTexts().then(l => l.map(x => parseInt(x)));
+    await toca(p, 'empezar'); ok('no adelanta ningún lote', !(await p.evaluate(() => LOTES.find(t => t.n === 'Coches').t.some(l => document.querySelector('#juego').textContent.includes(l.n))))); await toca(p, 'lote');
+    await pulsa(0, 1); await pulsa(0, 1); igual('no puja contra sí misma', await p.tx('.dr-centro strong'), '1\u00a0€'); await pulsa(1, 3); igual('sube', await p.tx('.dr-centro strong'), '4\u00a0€');
+    await p.locator('[data-puja="0"][data-n="1"]').dispatchEvent('pointerdown'); igual('un toque a la vez que el otro no cuenta', await p.tx('.dr-centro strong'), '4\u00a0€');
+    await p.clock.runFor(4600); ok('se adjudica al acabar el tiempo', /Para <i>Luis<\/i> por 4/.test(await p.tx('.ju'))); igual('y lo paga', await dinero(), [20, 16]); await p.clock.runFor(300);
+    await toca(p, 'lote'); for (let k = 0; k < 5; k++) await pulsa(k % 2, 3); ok('la reserva frena', await p.isDisabled('[data-puja="1"][data-n="1"]')); await p.clock.runFor(1000); ok('se cierra antes si el otro no puede subir', /Adjudicado/.test(await p.tx('.ju')));
+    let v = 0; while (v++ < 30 && !(await p.isVisible('[data-a=camarero]'))) { if (await p.isVisible('.dr-puja')) { await paso(0); await paso(1); await p.clock.runFor(100); } else if (await p.isVisible('[data-a=quedar]')) await toca(p, 'quedar'); else { await p.clock.runFor(300); await toca(p, 'lote'); } }
+    igual('aunque nadie puje, los dos completan', await p.locator('.dr-mix ul').evaluateAll(l => l.map(u => u.children.length)), [3, 3]);
+    await toca(p, 'camarero'); ok('decide el camarero', /Gana|Empate/.test(await p.tx('.ju h2')));
+    await toca(p, 'empezar'); await toca(p, 'lote'); await p.click('#juego .cerrar'); await p.clock.runFor(20000); ok('cerrado no sigue', !(await p.isVisible('#juego'))); igual('nada sale a internet', p.fuera, []);
+    const r = await p.evaluate(() => LOTES.filter(t => t.t.length < 20 || new Set(t.t.map(l => l.n)).size !== t.t.length || t.t.some(l => !(l.p >= 1 && l.p <= 10) || !l.n || !/\p{Extended_Pictographic}/u.test(l.e))).map(t => t.n)); igual('lotes bien escritos', r, []);
+  });
   await caso('Juegos de cartas', async () => {
     const p = await abrir({ datos: base(), ahora: J });
     for (const id of ['nunca', 'probable', 'prefieres']) {
