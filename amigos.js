@@ -39,7 +39,7 @@ function pintarAmigos() {
   if (!comparto()) {
     $('#cuenta').innerHTML = cab + `<div class="vacio">${dibuja(bebida('mahou-verde'), FORMATOS.jarra)}<h2>¿Y los demás, qué tal?</h2><p>Comparte tus números y verás los de quienes también los comparten.</p></div>
     <button class="boton" data-comparte="si">Compartir mis números</button><p id="nota-amigos" role="status">${notaAmigos}</p>
-    <p class="pista">Verán tu nombre y tus cifras de cada año: cervezas, cubatas y tintos, litros, bebidas distintas, días sin beber y medallas. Nunca las marcas, las horas ni los sitios. Si dejas de compartir, se borran.</p>`;
+    <p class="pista">Verán tu nombre y tus cifras de cada año: cervezas, cubatas y tintos, litros, bebidas distintas, días sin beber y medallas. Nunca las marcas, las horas, los sitios ni las fotos. Si dejas de compartir, se borran.</p>`;
     return;
   }
   const l = (amigos || []).map(q => ({ q, v: cifrasDe(q)(ordenAmigos) })).sort((a, b) => b.v - a.v || String(a.q.nombre).localeCompare(b.q.nombre, 'es'));

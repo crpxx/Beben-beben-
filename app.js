@@ -10,7 +10,7 @@ const pl = (n, uno, varios) => `${num(n)} ${n === 1 ? uno : varios}`;
 /* ---------- Estado ---------- */
 // Los objetos con claves que vienen de fuera no heredan nada: una bebida llamada «constructor» no debe encontrar nada raro
 const vacio = o => Object.assign(Object.create(null), o);
-const NUEVO = () => ({ v: 1, tragos: [], agua: [], siempre: [...DE_SIEMPRE], formato: vacio(), mezcla: vacio(), propias: [], tope: 0, desde: Date.now(), copia: 0, donde: null, paso: 0, vistas: {}, mesa: [] });
+const NUEVO = () => ({ v: 1, tragos: [], agua: [], siempre: [...DE_SIEMPRE], formato: vacio(), mezcla: vacio(), propias: [], tope: 0, desde: Date.now(), copia: 0, donde: null, paso: 0, vistas: {}, mesa: [], notas: vacio() });
 const MAX = 8, TIPOS = ['cerveza', 'cubata', 'otra'];
 // guardado: lo que hay escrito en el móvil. bueno: el último estado sano, para volver a él si no se puede escribir
 let guardado = null, bueno = '', danado = false;
@@ -49,6 +49,8 @@ function normal(o) {
   if (Array.isArray(o.siempre)) r.siempre = [...new Set(o.siempre.filter(x => typeof x === 'string'))].slice(0, MAX);
   for (const [k, g] of pares(o.formato)) if (g && Number.isFinite(g.cl) && (g.f === 'medida' || Object.hasOwn(FORMATOS, g.f))) r.formato[k] = { f: g.f, cl: entre(g.cl, 1, 500) };
   for (const [k, m] of pares(o.mezcla)) if (Object.hasOwn(REFRESCOS, m)) r.mezcla[k] = m;
+  // La nota de cada bebida, de 1 a 5
+  for (const [k, n] of pares(o.notas)) if (Number.isInteger(n) && n >= 1 && n <= 5 && k.length <= 60) r.notas[k] = n;
   const pr = new Set();
   for (const p of lista(o.propias)) if (p && typeof p.id === 'string' && typeof p.n === 'string' && TIPOS.includes(p.k) && !pr.has(p.id)) { pr.add(p.id); r.propias.push({ id: p.id, n: p.n.trim().slice(0, 40) || 'Sin nombre', k: p.k }); }
   r.tope = Math.round(entre(o.tope, 0, 50, 0)); r.desde = entre(o.desde, 0, Date.now(), r.desde); r.copia = entre(o.copia, 0, Date.now(), 0);
@@ -130,13 +132,15 @@ function apuntar(d, { f, cl, m, n = 1, t = Date.now() }) {
   else if (nueva) msg = `Medalla: ${nueva.n}`;
   pintar();
   const b = $('.birra'); b.classList.remove('brinda'); void b.offsetWidth; b.classList.add('brinda'); salpicar();
-  avisar(anioDe(t) === anioDe(Date.now()) ? `${azar(vestido().dice)} ${msg}` : msg, () => { S.tragos = S.tragos.filter(x => !ids.includes(x.id)); });
+  avisar(anioDe(t) === anioDe(Date.now()) ? `${azar(vestido().dice)} ${msg}` : msg, () => { S.tragos = S.tragos.filter(x => !ids.includes(x.id)); }, ahora && ids[0]);
   if (ahora) detectarSitio(ids); else abrirDonde(ids[0], ids);
 }
 let reloj;
-function avisar(msg, deshacer) {
+// foto: el apunte al que se le puede poner nota y foto desde el propio aviso
+function avisar(msg, deshacer, foto) {
   const a = $('#aviso'); a.hidden = true; void a.offsetWidth; a.hidden = false;
   a.firstElementChild.textContent = msg;
+  const c = $('#a-foto'); c.hidden = !foto; c.onclick = () => abrirMomento(foto);
   const b = a.lastElementChild; b.hidden = !deshacer;
   b.onclick = () => { deshacer(); if (!guardar()) return; pintar(); a.hidden = true; };
   clearTimeout(reloj); reloj = setTimeout(() => a.hidden = true, 5000);
@@ -200,7 +204,7 @@ function pintarCarta() {
   if (E && !q && filtro === 'todo') g['Para empezar'] = [...new Set([...S.siempre, ...ranking(S.tragos).slice(0, 6).map(x => x.d.id), ...DE_SIEMPRE, 'cruzcampo', 'estrella-damm', 'clara-limon', 'heineken', 'barcelo', 'beefeater', 'vermut-rojo'])].map(bebida);
   for (const d of r) (g[d.propia ? 'De tu cosecha' : d.k === 'cubata' ? d.o : d.k === 'otra' ? 'Tintos y más' : ESPANA.test(d.o) || /^otra-|Mercadona|Lidl/.test(d.id + d.o) ? 'Cervezas de aquí' : 'Cervezas de fuera'] ||= []).push(d);
   const invento = q => `<div class="nada"><p>${r.length ? '¿No está la tuya?' : 'Esa no la tenemos. Ni en el almacén.'}</p>${q ? `<p>Apunta «${esc(q)}» como:</p><div class="fila">${[['cerveza', 'Cerveza'], ['cubata', 'Cubata'], ['otra', 'Otra cosa']].map(([k, n]) => `<button class="ficha-op" data-crear="${k}">${n}</button>`).join('')}</div>` : '<p>Escribe su nombre arriba y la creas en un segundo.</p>'}</div>`;
-  $('#lista').innerHTML = Object.entries(g).map(([n, ds]) => `<h3>${esc(n)}</h3>` + ds.map(d => `<div class="trago ${E?.includes(d.id) ? 'si' : ''}"><button class="pon" ${E ? `data-elige="${esc(d.id)}" aria-pressed="${E.includes(d.id)}"` : `data-ficha="${esc(d.id)}"`}>${dibuja(d)}<b>${esc(d.n)}</b><small>${esc(d.o)}</small></button></div>`).join('')).join('') + invento($('#buscar').value.trim());
+  $('#lista').innerHTML = Object.entries(g).map(([n, ds]) => `<h3>${esc(n)}</h3>` + ds.map(d => `<div class="trago ${E?.includes(d.id) ? 'si' : ''}"><button class="pon" ${E ? `data-elige="${esc(d.id)}" aria-pressed="${E.includes(d.id)}"` : `data-ficha="${esc(d.id)}"`}>${dibuja(d)}<b>${esc(d.n)}</b><small>${esc(d.o)}</small>${conNota(d.id)}</button></div>`).join('')).join('') + invento($('#buscar').value.trim());
 }
 
 /* ---------- La ficha ---------- */
@@ -262,7 +266,7 @@ $('#ficha').addEventListener('click', e => {
 });
 
 /* ---------- La cuenta ---------- */
-// hoja: '' es la portada de La cuenta; 'historial', 'numeros', 'amigos' y 'perfil' (de un amigo), sus páginas. meses: los desplegados en el historial (null = el último)
+// hoja: '' es la portada de La cuenta; 'historial', 'fotos', 'numeros', 'amigos' y 'perfil' (de un amigo), sus páginas. meses: los desplegados en el historial (null = el último)
 let anioVisto = anioDe(Date.now()), hoja = '', abiertos = null;
 function secos(a) {
   // Días del año ya acabados (desde que se usa la app) y días con alcohol. Hoy solo cuenta si ya se ha bebido: seco no es hasta que acabe
@@ -298,6 +302,7 @@ const cabCuenta = titulo => {
 const opcion = (dato, texto, valor = '') => `<button class="opcion" ${dato}><b>${texto}</b><span>${valor}</span></button>`;
 function pintarCuenta() {
   if (hoja === 'historial') return pintarHistorial();
+  if (hoja === 'fotos') return pintarFotos();
   if (hoja === 'numeros') return pintarNumeros();
   if (hoja === 'amigos') return pintarAmigos();
   if (hoja === 'perfil') return pintarPerfil();
@@ -308,7 +313,7 @@ function pintarCuenta() {
   $('#cuenta').innerHTML = cabCuenta('La cuenta') + ios + (t.length ? `<div class="litros cifras"><div><strong>${num(litros, litros < 100 ? 1 : 0)}</strong><span>litros</span></div>${cifra(k('cerveza'), 'cerveza', 'cervezas')}${cifra(k('cubata'), 'cubata', 'cubatas')}${cifra(k('otra'), 'tintos y más', 'tintos y más')}</div>
   ${graficos(a, t)}
   <button class="cartel" data-penultima ${falta > 0 ? 'disabled' : ''}><b>La penúltima</b><span>${falta > 0 ? `Apunta ${falta} más` : `Tu ${a}`}</span></button>` : `<div class="vacio">${dibuja(bebida('mahou-roja'), FORMATOS.cana)}<h2>Aquí no debes nada</h2></div>`)
-  + `<div class="opciones">${t.length ? opcion('data-hoja="historial"', 'Historial', num(t.length)) + opcion('data-hoja="numeros"', 'Estadísticas') + opcion('data-compartir', 'Compartir imagen') + opcion('data-csv', 'Exportar a Excel') : ''}${PREVIA ? '' : opcion('data-hoja="amigos"', 'Amigos')}${mandoYo() ? opcion('data-gente', 'Quién entra', enPuerta()) : ''}${opcion('data-ajustes', 'Ajustes y copia de seguridad', avisoCopia())}</div>`;
+  + `<div class="opciones">${t.length ? opcion('data-hoja="historial"', 'Historial', num(t.length)) + (fotosDe(a).length ? opcion('data-hoja="fotos"', 'Fotos', num(fotosDe(a).length)) : '') + opcion('data-hoja="numeros"', 'Estadísticas') + opcion('data-compartir', 'Compartir imagen') + opcion('data-csv', 'Exportar a Excel') : ''}${PREVIA ? '' : opcion('data-hoja="amigos"', 'Amigos')}${mandoYo() ? opcion('data-gente', 'Quién entra', enPuerta()) : ''}${opcion('data-ajustes', 'Ajustes y copia de seguridad', avisoCopia())}</div>`;
 }
 const nada = () => `<p class="nada">Nada apuntado en ${anioVisto}.</p>`;
 function pintarHistorial() {
@@ -319,9 +324,10 @@ function pintarHistorial() {
     return `<details data-mes="${m}" ${abiertos.has(m) ? 'open' : ''}><summary><b>${MESES[m]}</b><span>${num(l.length)}</span></summary>${l.map(x => {
       const d = bebida(x.d), f = formatoDe(x), q = diaDe(x.t), n = difDias(q, hoy);
       const cabd = q !== dia ? `<p class="dia">${n === 0 ? 'Hoy' : n === 1 ? 'Ayer' : new Date(q).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', ...(new Date(q).getMonth() !== m && { month: 'long' }) })}</p>` : ''; dia = q;
-      return cabd + `<div class="linea">${dibuja(d, f, x.m)}<button class="que" data-donde="${esc(x.id)}"><b>${esc(d.n)}</b><small>${esc(f.n)} ${num(x.cl)} cl${REFRESCOS[x.m] ? ', ' + REFRESCOS[x.m].n.toLowerCase() : ''} · <u>${x.s ? esc(x.s) : x.p ? 'Poner nombre al sitio' : 'Poner sitio'}</u></small></button><time>${new Date(x.t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</time><button data-quitar="${esc(x.id)}" aria-label="Borrar ${esc(d.n)}">✕</button></div>`;
+      return cabd + `<div class="linea">${conFoto.has(x.id) ? huecoMini(x.id) : dibuja(d, f, x.m)}<button class="que" data-momento="${esc(x.id)}"><b>${esc(d.n)}</b><small>${esc(f.n)} ${num(x.cl)} cl${REFRESCOS[x.m] ? ', ' + REFRESCOS[x.m].n.toLowerCase() : ''}${x.s ? ' · ' + esc(x.s) : ''}</small>${conNota(d.id)}</button><time>${new Date(x.t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</time><button data-quitar="${esc(x.id)}" aria-label="Borrar ${esc(d.n)}">✕</button></div>`;
     }).join('')}</details>`;
   }).join('') || nada());
+  ponerMinis($('#cuenta'));
 }
 // A la vista en La cuenta: las barras de cada mes y un cuadradito por día del año
 function graficos(a, t) {
@@ -340,9 +346,9 @@ function pintarNumeros() {
   if (!t.length) { $('#cuenta').innerHTML = cabCuenta('Estadísticas') + nada(); return; }
   const r = ranking(t), dias = secos(a);
   $('#cuenta').innerHTML = cabCuenta('Estadísticas') + `<div class="cifras"><div><b>${num(dias.secos)}</b><span>días sin beber</span></div><div><b>${num(dias.mejor)}</b><span>mejor racha seca</span></div><div><b>${num(r.length)}</b><span>${r.length === 1 ? 'bebida distinta' : 'bebidas distintas'}</span></div></div>
-  <section class="bloque"><h3>Las más queridas</h3>${r.slice(0, 5).map(x => `<div class="top">${dibuja(x.d)}<div><b>${esc(x.d.n)}</b><i style="width:${100 * x.n / r[0].n}%"></i></div><strong>${num(x.n)}</strong></div>`).join('')}</section>`;
+  <section class="bloque"><h3>Las más queridas</h3>${r.slice(0, 5).map(x => `<div class="top">${dibuja(x.d)}<div><b>${esc(x.d.n)}</b><i style="width:${100 * x.n / r[0].n}%"></i></div><strong>${num(x.n)}</strong></div>`).join('')}</section>${mejores(t)}`;
 }
-$('#cuenta').addEventListener('toggle', e => { const m = e.target.dataset?.mes; if (m !== undefined && abiertos) e.target.open ? abiertos.add(+m) : abiertos.delete(+m); }, true);
+$('#cuenta').addEventListener('toggle', e => { const m = e.target.dataset?.mes; if (m === undefined) return; if (abiertos) e.target.open ? abiertos.add(+m) : abiertos.delete(+m); if (e.target.open) ponerMinis(e.target); }, true);
 $('#cuenta').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const x = b.dataset;
   if (x.anio) { anioVisto += +x.anio; abiertos = null; pintarCuenta(); if (!hoja) prepararTarjeta(); }
@@ -352,7 +358,7 @@ $('#cuenta').addEventListener('click', e => {
   if ('compartir' in x) compartir();
   if ('penultima' in x) abrirPenultima(anioVisto);
   if ('csv' in x) entregar(hojaCSV(anioVisto));
-  if (x.donde) abrirDonde(x.donde);
+  if (x.momento) abrirMomento(x.momento);
 });
 
 /* ---------- Medallas: premian variedad y descanso, nunca beber más en un día ---------- */
@@ -402,8 +408,8 @@ function pintarAjustes() {
   <div class="ajuste"><div><b>Tope semanal</b><small>${S.tope ? 'Te aviso en la barra si te pasas. Las 0,0 no cuentan.' : 'Sin tope. Ponlo si quieres vigilarte.'}</small></div><div class="paso"><button data-tope="-1" aria-label="Bajar tope">−</button><span>${S.tope || 'No'}</span><button data-tope="1" aria-label="Subir tope">+</button></div></div>
   <div class="ajuste"><div><b>Detectar dónde bebo</b><small>${S.donde ? 'Al apuntar algo en el momento se guarda el sitio solo.' : 'Apagado. Puedes poner el sitio a mano desde el historial.'}</small></div><button class="ficha-op" data-gps aria-pressed="${!!S.donde}">${S.donde ? 'Sí' : 'No'}</button></div>
   ${PREVIA ? '' : `<div class="ajuste"><div><b>Copia en la nube</b><small id="al-dia">${textoNube()}</small></div><button class="ficha-op" data-nube="${P?.nube ? 'apagar' : 'activar'}" aria-pressed="${!!P?.nube}">${P?.nube ? 'Sí' : 'No'}</button></div>${P?.nube ? opcion('data-versiones', 'Volver a un día anterior') + opcion('data-nube="cambiar"', 'Cambiar el PIN') : P?.jefe ? '' : opcion('data-nube="recuperar"', 'Recuperar mi copia')}`}
-  <p style="margin:18px 0 10px">También puedes guardar la copia tú, en un archivo. Ese archivo y el Excel llevan tus sitios, y el archivo, los nombres de los juegos: cuidado a quién se los pasas.${S.copia ? ` Última copia: ${new Date(S.copia).toLocaleDateString('es-ES')}.` : ''}</p>
-  <div class="acciones" style="margin-top:0"><button class="boton" data-copia>Guardar un archivo</button><label class="boton flojo" style="display:grid;place-items:center;cursor:pointer">Restaurar un archivo<input id="restaurar" type="file" accept=".json,application/json" hidden></label><button class="boton flojo" data-amigos>Pasar la app a alguien</button><button class="enlace" data-borrar>${seguro ? 'Pulsa otra vez para borrarlo TODO' : 'Borrar todos mis apuntes'}</button></div><p id="nota" role="status" style="margin-top:12px;font-weight:600"></p>`;
+  <p style="margin:18px 0 10px">También puedes guardar la copia tú, en un archivo.${conFoto.size ? ' Es la única que lleva tus fotos.' : ''} Ese archivo y el Excel llevan tus sitios, y el archivo, los nombres de los juegos${conFoto.size ? ' y las fotos' : ''}: cuidado a quién se los pasas.${S.copia ? ` Última copia: ${new Date(S.copia).toLocaleDateString('es-ES')}.` : ''}</p>
+  <div class="acciones" style="margin-top:0"><button class="boton" data-copia>Guardar un archivo</button><label class="boton flojo" style="display:grid;place-items:center;cursor:pointer">Restaurar un archivo<input id="restaurar" type="file" accept=".json,.zip,application/json,application/zip" hidden></label><button class="boton flojo" data-amigos>Pasar la app a alguien</button><button class="enlace" data-borrar>${seguro ? 'Pulsa otra vez para borrarlo TODO' : 'Borrar todos mis apuntes'}</button></div><p id="nota" role="status" style="margin-top:12px;font-weight:600"></p>`;
 }
 const nota = m => { const n = $('#nota'); if (n) n.textContent = m; };
 $('#ajustes').addEventListener('click', async e => {
@@ -416,54 +422,55 @@ $('#ajustes').addEventListener('click', async e => {
     catch (er) { if (er.name !== 'AbortError') nota(url); }
   }
   if ('copia' in x) {
-    const f = new File([JSON.stringify(S)], `apuntamela-${fechaLocal(Date.now()).slice(0, 10)}.json`, { type: 'application/json' });
-    if (await entregar(f)) { S.copia = Date.now(); guardar(); pintarAjustes(); }
+    if (b.disabled) return; b.disabled = true; const va = await llevarCopia(nota); b.disabled = false;
+    if (va) { S.copia = Date.now(); guardar(); const m = $('#nota')?.textContent || ''; pintarAjustes(); nota(m); }
   }
   if (x.nube) abrirClave(x.nube);
   if ('versiones' in x) mirarVersiones();
   if (x.version) volverA(x.version);
   if ('sustituir' in x && porRestaurar) restaurar(...porRestaurar);
-  if ('borrar' in x) { if (!seguro) { seguro = true; pintarAjustes(); if (P?.nube) nota('En tu copia quedarán versiones anteriores. Para borrarlas también, apaga la copia.'); return; } const v = S; S = { ...S, tragos: [], agua: [], desde: Date.now() }; seguro = false; if (!guardar()) return; try { rescates().forEach(k => localStorage.removeItem(k)); } catch {} pintar(); $('#ajustes').close(); avisar('Borrón y cuenta nueva.', () => { S = v; }); }
+  if ('borrar' in x) { if (!seguro) { seguro = true; pintarAjustes(); nota([conFoto.size ? 'Se borran también tus fotos.' : '', P?.nube ? 'En tu copia quedarán versiones anteriores. Para borrarlas también, apaga la copia.' : ''].filter(Boolean).join(' ')); return; } const v = S; S = { ...S, tragos: [], agua: [], notas: vacio(), desde: Date.now() }; seguro = false; if (!guardar()) return; try { rescates().forEach(k => localStorage.removeItem(k)); } catch {} pintar(); $('#ajustes').close(); soltarFotos(); avisar('Borrón y cuenta nueva.', () => { S = v; }); setTimeout(() => limpiarFotos().catch(e => console.error(e)), 6000); }
 });
 $('#ajustes').addEventListener('close', () => { seguro = false; porRestaurar = null; });
 $('#ajustes').addEventListener('change', async e => {
   if (e.target.id !== 'restaurar' || !e.target.files[0]) return;
-  const f = e.target.files[0]; let o = null;
-  try { if (f.size < 2e7) o = JSON.parse(await f.text()); } catch { /* no es JSON */ }
+  const c = await leerCopia(e.target.files[0]), o = c?.o;
   e.target.value = ''; // para poder elegir otra vez el mismo archivo
   if (!valido(o)) { nota('Ese archivo no es una copia de Apúntamela.'); return; }
-  proponer(normal(o), true);
+  proponer(normal(o), true, c.fotos);
 });
 // Lo que hay aquí y no viene en la copia, en palabras. '' si no se pierde nada
 function sePierde(n) {
   const suyos = new Map(n.tragos.map(t => [t.id, t])), aguas = new Set(n.agua), propias = new Set(n.propias.map(p => p.id));
   const sinSitio = t => { const c = suyos.get(t.id); return c && (t.s && t.s !== c.s || t.p && !c.p); };
   const l = [[S.tragos.filter(t => !suyos.has(t.id)).length, 'apunte', 'apuntes'], [S.tragos.filter(sinSitio).length, 'sitio', 'sitios'],
-    [S.agua.filter(x => !aguas.has(x)).length, 'vaso de agua', 'vasos de agua'], [S.propias.filter(p => !propias.has(p.id)).length, 'bebida tuya', 'bebidas tuyas']].filter(x => x[0]).map(x => pl(...x));
+    [S.agua.filter(x => !aguas.has(x)).length, 'vaso de agua', 'vasos de agua'], [S.propias.filter(p => !propias.has(p.id)).length, 'bebida tuya', 'bebidas tuyas'], [Object.keys(S.notas).filter(k => !n.notas[k]).length, 'nota', 'notas']].filter(x => x[0]).map(x => pl(...x));
   return l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l.at(-1)}` : l[0] || '';
 }
 // archivo: viene de un archivo guardado, y no de una versión de la nube
-function proponer(n, archivo = false) {
+function proponer(n, archivo = false, fotos = []) {
   const falta = sePierde(n);
-  if (!falta) { restaurar(n, archivo); return; }
+  if (!falta) { restaurar(n, archivo, fotos); return; }
   // La copia sustituye a lo que hay: si se va a perder algo, se pregunta antes
-  porRestaurar = [n, archivo];
+  porRestaurar = [n, archivo, fotos];
   $('#nota').innerHTML = `Ahí hay ${pl(n.tragos.length, 'apunte', 'apuntes')}. De aquí se perdería esto: ${falta}. <button class="enlace" data-sustituir>Sustituir de todas formas</button>`;
   $('#nota').scrollIntoView({ block: 'nearest' });
 }
-function restaurar(n, archivo) {
+async function restaurar(n, archivo, fotos = []) {
+  // Primero las fotos, que si no caben o se cierra la app a medias no se llevan nada por delante
+  porRestaurar = null; const f = fotos.length ? await traerFotos(fotos, n) : { van: 0, faltan: 0 };
   // El permiso de ubicación es de cada móvil: una copia no lo enciende. Quien restaura un archivo tiene ya su copia, que es ese archivo
   const v = S; S = { ...n, donde: v.donde, paso: 1, mesa: n.mesa.length ? n.mesa : v.mesa, copia: archivo ? Date.now() : v.copia };
-  porRestaurar = null; if (!guardar()) return;
-  pintar(); $('#ajustes').close(); avisar(`Recuperados ${pl(S.tragos.length, 'apunte', 'apuntes')}.`, () => { S = v; });
+  if (!guardar()) return;
+  pintar(); $('#ajustes').close(); avisar(`Recuperados ${pl(S.tragos.length, 'apunte', 'apuntes')}${f.van ? ' y ' + pl(f.van, 'foto', 'fotos') : ''}.${f.faltan ? ` No he podido con ${pl(f.faltan, 'foto', 'fotos')}.` : ''}`, () => { S = v; });
 }
 // CSV para Excel en español: punto y coma, coma decimal y marca UTF-8 para los acentos
 function hojaCSV(a) {
   // Un texto que empiece por = + - @ se ejecutaría como fórmula en Excel
   const c = v => { let s = typeof v === 'number' ? String(v).replace('.', ',') : String(v ?? ''); if (typeof v !== 'number' && /^\s*[=+\-@＝＋－＠]|^[\t\r\n]/.test(s)) s = "'" + s; return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const dos = n => String(n).padStart(2, '0'), tipo = { cerveza: 'Cerveza', cubata: 'Cubata', otra: 'Tintos y más' };
-  const filas = delAnio(a).map(t => { const d = bebida(t.d), f = new Date(t.t); return [`${dos(f.getDate())}/${dos(f.getMonth() + 1)}/${f.getFullYear()}`, `${dos(f.getHours())}:${dos(f.getMinutes())}`, tipo[d.k], d.n, d.o, formatoDe(t).n, t.cl, REFRESCOS[t.m]?.n || '', d.sin ? 'Sí' : 'No', t.s || '', t.p?.[0] ?? '', t.p?.[1] ?? '']; });
-  const cab = ['Fecha', 'Hora', 'Tipo', 'Bebida', 'Origen', 'Formato', 'Centilitros', 'Refresco', 'Sin alcohol', 'Sitio', 'Latitud', 'Longitud'];
+  const filas = delAnio(a).map(t => { const d = bebida(t.d), f = new Date(t.t); return [`${dos(f.getDate())}/${dos(f.getMonth() + 1)}/${f.getFullYear()}`, `${dos(f.getHours())}:${dos(f.getMinutes())}`, tipo[d.k], d.n, d.o, formatoDe(t).n, t.cl, REFRESCOS[t.m]?.n || '', d.sin ? 'Sí' : 'No', t.s || '', t.p?.[0] ?? '', t.p?.[1] ?? '', notaDe(t.d) || '']; });
+  const cab = ['Fecha', 'Hora', 'Tipo', 'Bebida', 'Origen', 'Formato', 'Centilitros', 'Refresco', 'Sin alcohol', 'Sitio', 'Latitud', 'Longitud', 'Nota'];
   return new File(['\ufeff' + [cab, ...filas].map(r => r.map(c).join(';')).join('\r\n') + '\r\n'], `apuntamela-${a}.csv`, { type: 'text/csv' });
 }
 // Hoja de compartir del iPhone; en ordenador, descarga
@@ -559,7 +566,7 @@ $('#carta').addEventListener('close', () => { const e = E; E = null; if (e) preg
 
 function arrancar() {
   ir('barra'); if (S.paso < 1) bienvenida(); else { preguntarSitio(); if (danado) avisar('Había apuntes dañados. Los he apartado sin borrarlos.'); }
-  navigator.storage?.persist?.().catch(() => {});
+  navigator.storage?.persist?.().catch(() => {}); cargarFotos();
   if (PREVIA || !('serviceWorker' in navigator) || !isSecureContext) return;
   // Al llegar una versión nueva se recarga sola, salvo que haya algo abierto. Los apuntes no se tocan.
   const habia = !!navigator.serviceWorker.controller; let pendiente = false;

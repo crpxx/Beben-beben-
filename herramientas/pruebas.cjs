@@ -66,7 +66,7 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
     await p.goto(url); abiertos.push(p);
     p.est = () => p.evaluate(k => JSON.parse(localStorage.getItem(k)), CLAVE);
     p.ir = v => p.click(`nav [data-ir=${v}]`); p.tx = s => p.locator(s).first().innerText();
-    p.aviso = () => p.locator('#aviso span').textContent(); p.deshacer = () => p.click('#aviso button');
+    p.aviso = () => p.locator('#aviso span').textContent(); p.deshacer = () => p.click('#aviso button:last-child');
     return p;
   }
   const base = (tragos = [], mas = {}) => ({ v: 1, tragos, agua: [], siempre: ['mahou-verde', 'mahou-roja', 'eg-especial'], formato: {}, mezcla: {}, propias: [], tope: 0, desde: Date.now() - 40 * DIA, copia: 0, donde: false, paso: 1, ...mas });
@@ -79,6 +79,7 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
   }
   const ANIO = [T('a', 'mahou-verde', '2026-05-01T20:00'), T('b', 'mahou-verde', '2027-01-01T01:30'), T('c', 'eg-especial', '2027-06-12T21:00', { p: [40.4155, -3.7074], s: 'Bar Uno' }), T('d', 'tinto-verano', '2027-06-13T03:00', { p: [40.4155, -3.7074], s: 'Bar Uno' }), T('e', 'mahou-sin', '2027-07-01T14:00', { p: [41.38, 2.17] }), T('g', 'garrafon', '2027-07-13T23:00', { cl: 30, f: 'tubo', m: 'cola' })];
   const J = '2027-07-14T20:00:00';
+  const sitioDe = async (p, i = 0) => { await p.locator('.linea [data-momento]').nth(i).click(); await p.click('#momento [data-donde]'); };
 
   await caso('Bienvenida', async () => {
     let p = await abrir({ permiso: true });
@@ -292,20 +293,20 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
   await caso('Sitios', async () => {
     const p = await abrir({ datos: base(ANIO), ahora: J, permiso: true });
     igual('sin abrir el mapa no sale nada', p.fuera, []); await p.click('[data-pon=mahou-verde]'); await p.waitForTimeout(200); ok('GPS apagado no guarda sitio', !(await p.est()).tragos.at(-1).p);
-    await p.ir('cuenta'); await p.click('[data-hoja=historial]'); await p.locator('[data-donde]').first().click(); await p.fill('#sitio-nombre', 'bar pepe'); await p.waitForTimeout(100); igual('no busca al teclear', p.fuera.filter(u => !u.includes('tile')), []);
+    await p.ir('cuenta'); await p.click('[data-hoja=historial]'); await sitioDe(p); await p.fill('#sitio-nombre', 'bar pepe'); await p.waitForTimeout(100); igual('no busca al teclear', p.fuera.filter(u => !u.includes('tile')), []);
     await p.clock.runFor(1200); await p.click('[data-seguir]'); await p.clock.runFor(1200); await p.waitForSelector('.hallado');
     igual('solo manda el texto', p.fuera.filter(u => !u.includes('tile')), ['https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=15&accept-language=es&q=bar%20pepe']);
     igual('HTML del buscador como texto', await p.locator('.hallado b b').count(), 0); await p.locator('.hallado').nth(1).click(); await p.click('[data-seguir]');
     let u = (await p.est()).tragos.at(-1); igual('guardado', [u.s, u.p], ['Bar Pepe', [37.38, -5.98]]); await p.deshacer(); u = (await p.est()).tragos.at(-1); igual('deshecho', [u.s, u.p], [undefined, undefined]);
     igual('los demás intactos', (await p.est()).tragos.filter(t => t.s).length, 2);
-    await p.locator('[data-donde]').first().click(); await p.locator('[data-conocido]').first().click(); await p.click('[data-seguir]'); igual('conocido', (await p.est()).tragos.at(-1).s, 'Bar Uno');
-    await p.locator('[data-donde]').first().click(); await p.click('[data-quitar-sitio]'); ok('quitar', !(await p.est()).tragos.at(-1).s && (await p.est()).tragos.filter(t => t.s).length === 2);
-    await p.locator('[data-donde]').first().click(); await p.click('#mini', { position: { x: 60, y: 60 } }); await p.fill('#sitio-nombre', 'Mi rincón'); await p.click('[data-seguir]'); u = (await p.est()).tragos.at(-1); ok('a dedo en el mapa', u.s === 'Mi rincón' && u.p.length === 2, u);
-    p.lugares = null; await p.locator('[data-donde]').nth(1).click(); await p.click('[data-quitar-sitio]').catch(() => p.click('#donde .cerrar')); await p.locator('[data-donde]').nth(1).click(); await p.fill('#sitio-nombre', 'Sin red'); await p.click('[data-seguir]'); await p.clock.runFor(1200); await p.waitForSelector('[data-sin-mapa]:visible'); await p.click('[data-sin-mapa]'); ok('sin buscador guarda el nombre', (await p.est()).tragos.some(t => t.s === 'Sin red' && !t.p));
+    await sitioDe(p); await p.locator('[data-conocido]').first().click(); await p.click('[data-seguir]'); igual('conocido', (await p.est()).tragos.at(-1).s, 'Bar Uno');
+    await sitioDe(p); await p.click('[data-quitar-sitio]'); ok('quitar', !(await p.est()).tragos.at(-1).s && (await p.est()).tragos.filter(t => t.s).length === 2);
+    await sitioDe(p); await p.click('#mini', { position: { x: 60, y: 60 } }); await p.fill('#sitio-nombre', 'Mi rincón'); await p.click('[data-seguir]'); u = (await p.est()).tragos.at(-1); ok('a dedo en el mapa', u.s === 'Mi rincón' && u.p.length === 2, u);
+    p.lugares = null; await sitioDe(p, 1); await p.click('[data-quitar-sitio]').catch(() => p.click('#donde .cerrar')); await sitioDe(p, 1); await p.fill('#sitio-nombre', 'Sin red'); await p.click('[data-seguir]'); await p.clock.runFor(1200); await p.waitForSelector('[data-sin-mapa]:visible'); await p.click('[data-sin-mapa]'); ok('sin buscador guarda el nombre', (await p.est()).tragos.some(t => t.s === 'Sin red' && !t.p));
   });
   await caso('Photon de reserva', async () => {
     const p = await abrir({ datos: base([T('a', 'mahou-verde', J)]), ahora: '2027-07-14T21:00' }); p.lugares = []; p.photon = { features: [{ properties: { name: 'Bar Foton', city: 'Cádiz' }, geometry: { coordinates: [-6.29, 36.53] } }] };
-    await p.ir('cuenta'); await p.click('[data-hoja=historial]'); await p.click('[data-donde]'); await p.fill('#sitio-nombre', 'foton'); await p.press('#sitio-nombre', 'Enter'); await p.clock.runFor(1200); await p.waitForSelector('.hallado'); await p.click('[data-seguir]'); igual('coordenadas en su orden', (await p.est()).tragos[0].p, [36.53, -6.29]);
+    await p.ir('cuenta'); await p.click('[data-hoja=historial]'); await sitioDe(p); await p.fill('#sitio-nombre', 'foton'); await p.press('#sitio-nombre', 'Enter'); await p.clock.runFor(1200); await p.waitForSelector('.hallado'); await p.click('[data-seguir]'); igual('coordenadas en su orden', (await p.est()).tragos[0].p, [36.53, -6.29]);
   });
   await caso('GPS y mapa', async () => {
     const p = await abrir({ datos: base(ANIO, { donde: true }), ahora: J, permiso: true });
@@ -454,7 +455,7 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     const p = await abrir({ datos: base(ANIO), ahora: J }), yo = () => gente.find(g => g.id === 'yo'), filas = () => p.locator('.puesto').allInnerTexts().then(l => l.map(x => x.replace(/\s*\n\s*/g, ' ')));
     await p.click('[data-pon=mahou-verde]'); await p.clock.runFor(6000); ok('sin encenderlo no sale nada', !p.lista.some(x => /marcas/.test(x)) && !yo().marcas);
     await p.deshacer().catch(() => {}); await p.evaluate(() => { S.tragos = S.tragos.slice(0, 6); guardar(); });
-    await p.ir('cuenta'); await p.click('[data-hoja=amigos]'); ok('explica qué se ve', /Nunca las marcas, las horas ni los sitios/.test(await p.tx('#cuenta')) && !/Ana/.test(await p.tx('#cuenta')));
+    await p.ir('cuenta'); await p.click('[data-hoja=amigos]'); ok('explica qué se ve', /Nunca las marcas, las horas, los sitios ni las fotos/.test(await p.tx('#cuenta')) && !/Ana/.test(await p.tx('#cuenta')));
     cortado = true; await p.click('[data-comparte=si]'); await p.waitForFunction(() => /No me contestan/.test(document.querySelector('#nota-amigos').textContent)); ok('sin red sigue apagado', !yo().comparte && !(await acceso(p)).comparte); cortado = false;
     await p.click('[data-comparte=si]'); await p.waitForSelector('.puesto'); igual('por total, sin quien no comparte ni quien está fuera', await filas(), ['1 <b>Ana</b> 40', '2 Prueba (tú) 5', '3 Luis 2']);
     igual('solo salen cifras', [...new Set(Object.values(yo().marcas).flatMap(Object.keys))].sort(), ['cerveza', 'cl', 'cubata', 'distintas', 'medallas', 'n', 'otra', 'racha', 'secos']); ok('y todas son números', Object.values(yo().marcas).flatMap(Object.values).every(Number.isInteger)); ok('ni bebidas ni sitios', !p.lista.some(x => /mahou|Bar Uno|garrafon/.test(x)));
@@ -470,6 +471,42 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     gente.push({ id: 'yo2', llave: 'f'.repeat(64), nombre: 'Marta', estado: 'dentro', pin: '604812', comparte: true, marcas: { 2027: { n: 5 } }, nube: { rev: 3, viejas: [], datos: base(ANIO) } });
     const p = await abrir({ pase: false, ahora: J }); await recupera(p, 'Marta'); await p.waitForFunction(() => document.querySelector('#total').textContent === '5'); await p.clock.runFor(6000); await p.waitForTimeout(200);
     const envios = p.lista.filter(x => /"marcas"/.test(x)).map(x => JSON.parse(x).marcas[2027].n); ok('un móvil recién recuperado no publica ceros', envios.length > 0 && envios.every(n => n === 5), envios);
+  });
+  await caso('Nota y foto', async () => {
+    const foto = { name: 'foto.png', mimeType: 'image/png', buffer: fs.readFileSync(path.join(raiz, 'docs/apuntar.png')) }, os = require('os');
+    const hay = q => q.evaluate(() => enCajon('readonly', (f, m) => m.getAllKeys())), pon = async (q, f = foto) => { await q.setInputFiles('#momento input[type=file]', f); await q.waitForSelector('#momento .grande'); };
+    const p = await abrir({ datos: base(ANIO), ahora: J }); await p.click('[data-pon=mahou-verde]'); const id = (await p.est()).tragos.at(-1).id; await p.click('#a-foto');
+    ok('se abre desde el aviso', /Mahou/.test(await p.tx('#momento h2'))); await p.click('[data-estrella="4"]'); igual('nota de la bebida', (await p.est()).notas, { 'mahou-verde': 4 }); await p.click('[data-estrella="4"]'); igual('la misma la quita', (await p.est()).notas, {}); await p.click('[data-estrella="5"]');
+    await pon(p); igual('foto guardada con su apunte', await hay(p), [id]); ok('los apuntes no engordan', JSON.stringify(await p.est()).length < 3000);
+    const t = await p.evaluate(async id => { const b = await createImageBitmap(comoFoto(await leerFoto(id))); return Math.max(b.width, b.height); }, id); ok('reducida', t <= 1280, t);
+    await p.setInputFiles('#momento input[type=file]', { name: 'x.png', mimeType: 'image/png', buffer: Buffer.from('no soy una foto') }); await p.waitForFunction(() => /no la entiendo/.test(document.querySelector('#nota-foto').textContent)); ok('lo que no es una foto no pisa la buena', await p.isVisible('#momento .grande'));
+    await p.click('#momento .cerrar'); await p.reload(); await p.ir('cuenta'); await p.click('[data-hoja=fotos]'); await p.waitForFunction(() => document.querySelector('.album img')?.naturalWidth > 0); igual('álbum tras recargar', await p.locator('.album img').count(), 1); await p.click('.atras');
+    await p.click('[data-hoja=numeros]'); ok('las mejores', /según tú/.test(await p.tx('#cuenta')) && /★ 5/.test(await p.tx('.top .nota'))); await p.click('.atras');
+    let [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-csv]')]); ok('nota en el Excel', /;Nota\r\n/.test(fs.readFileSync(await d.path(), 'utf8')) && /;5\r\n/.test(fs.readFileSync(await d.path(), 'utf8')));
+    // Copia de archivo con fotos
+    await p.click('[data-ajustes]'); [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-copia]')]); const f = path.join(os.tmpdir(), `copia-fotos-${process.pid}.zip`); await d.saveAs(f); ok('es un zip', /\.zip$/.test(d.suggestedFilename()));
+    const py = require('child_process').spawnSync('python3', ['-I', '-c', 'import zipfile,sys;z=zipfile.ZipFile(sys.argv[1]);print(z.testzip(),*z.namelist())', f], { encoding: 'utf8' }); if (!py.error) ok('lo abre cualquiera', /^None apuntes\.json fotos\/2027-07-14-mahou\S*-1\.jpg/.test(py.stdout), py.stdout + py.stderr); await p.click('#ajustes .cerrar');
+    const q = await abrir({ datos: base(), ahora: J }); await q.ir('cuenta'); await q.click('[data-ajustes]'); await q.setInputFiles('#restaurar', f); await q.waitForFunction(() => !document.querySelector('#ajustes').open); ok('lo dice', /7 apuntes y 1 foto/.test(await q.aviso()), await q.aviso());
+    igual('móvil nuevo: apuntes, nota y foto', [(await q.est()).tragos.length, (await q.est()).notas, await hay(q)], [7, { 'mahou-verde': 5 }, [id]]);
+    const roto = path.join(os.tmpdir(), `copia-rota-${process.pid}.zip`); fs.writeFileSync(roto, fs.readFileSync(f).subarray(0, 5000)); await q.click('[data-ajustes]'); await q.setInputFiles('#restaurar', roto); await q.waitForFunction(() => /no es una copia/.test(document.querySelector('#nota').textContent)); igual('un zip cortado no toca nada', (await q.est()).tragos.length, 7);
+    // Borrar y volver
+    await p.click('[data-hoja=historial]'); await p.click(`[data-quitar="${id}"]`); await p.reload(); await p.waitForFunction(() => conFoto.size); igual('borrado el apunte, la foto espera un mes', await hay(p), [id]);
+    await p.clock.setFixedTime(new Date('2027-08-20T20:00')); await p.evaluate(() => limpiarFotos()); igual('y al mes se va', await hay(p), []);
+    await q.click('#ajustes .cerrar'); await q.click('[data-hoja=fotos]'); await q.click('.album button'); await q.waitForSelector('#momento .grande'); await q.click('[data-sin-foto]'); igual('quitar pide otro toque', await hay(q), [id]); await q.click('[data-sin-foto]'); await q.waitForSelector('#momento label.marco'); igual('quitada', await hay(q), []);
+    await pon(q); await q.click('#momento .cerrar'); await q.click('.atras'); await q.click('[data-ajustes]'); await q.click('[data-borrar]'); ok('avisa de las fotos', /también tus fotos/.test(await q.tx('#nota'))); await q.click('[data-borrar]'); await q.clock.runFor(6500); await q.waitForFunction(() => !conFoto.size); igual('borrar todo borra las fotos', await hay(q), []);
+  });
+  await caso('Fotos que fallan', async () => {
+    const foto = { name: 'f.png', mimeType: 'image/png', buffer: PNG }, p = await abrir({ datos: base(ANIO), ahora: J, prep: () => { IDBFactory.prototype.open = () => { throw new Error('sin cajón'); }; } });
+    await p.click('[data-pon=mahou-verde]'); await p.click('#a-foto'); await p.setInputFiles('#momento input[type=file]', foto); await p.waitForFunction(() => /No he podido guardar la foto/.test(document.querySelector('#nota-foto').textContent)); await p.click('#momento .cerrar'); igual('los apuntes siguen', (await p.est()).tragos.length, 7);
+    await p.ir('cuenta'); await p.click('[data-ajustes]'); const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-copia]')]); igual('y la copia sale', JSON.parse(fs.readFileSync(await d.path(), 'utf8')).tragos.length, 7);
+  });
+  await caso('Notas en la nube', async () => {
+    usuario('Leo', { pin: '604812' }); const p = await abrir({ pase: false, datos: base(ANIO, { notas: { 'mahou-verde': 4, malo: 9, 'eg-especial': 'x' } }), prep: { content: conLlave('b'.repeat(64), { nube: true }) } });
+    await hasta(() => nubeDe('Leo')?.datos?.notas, 'suben'); igual('solo las buenas', nubeDe('Leo').datos.notas, { 'mahou-verde': 4 }); await p.waitForTimeout(300);
+    const { notas, ...viejo } = nubeDe('Leo').datos; Object.assign(nubeDe('Leo'), { datos: { ...viejo, agua: [1] }, rev: nubeDe('Leo').rev + 1 }); await p.evaluate(() => sincronizar());
+    igual('un móvil sin actualizar no las borra', [(await p.est()).notas, (await p.est()).agua, nubeDe('Leo').datos.notas], [{ 'mahou-verde': 4 }, [1], { 'mahou-verde': 4 }]);
+    Object.assign(nubeDe('Leo'), { datos: { ...nubeDe('Leo').datos, notas: { 'mahou-verde': 4, 'eg-especial': 3 } }, rev: nubeDe('Leo').rev + 1 }); await p.evaluate(() => { S.notas['mahou-roja'] = 5; guardar(); return sincronizar(); });
+    igual('las de los dos móviles se juntan', (await p.est()).notas, { 'mahou-verde': 4, 'eg-especial': 3, 'mahou-roja': 5 }); ok('ninguna foto sube', !p.lista.some(x => /fotos/.test(x)));
   });
   await caso('Sin cobertura y actualización', async () => {
     swViejo = 'apuntamela-1'; const p = await abrir({ datos: base(ANIO), sw: true }); await p.waitForFunction(() => navigator.serviceWorker.controller); await p.waitForTimeout(300);

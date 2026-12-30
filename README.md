@@ -50,6 +50,7 @@ Apunta aquí con la cámara del móvil y sigue los pasos de arriba.
 | **Elegir mis favoritas** | Toca **Cambiar**, al lado de «Las de siempre». Caben hasta ocho. |
 | **Apuntar la de anoche** | Toca su medida y elige **Anoche** u **Otro día**. El 1 de enero, «Anoche» se parte en **Antes de las uvas** y **Después de las uvas**. |
 | **Corregir un error** | Toca **Deshacer** nada más apuntar, o bórrala después en **La cuenta → Historial**. |
+| **Ponerle nota y foto** | Nada más apuntar, toca la **cámara** del aviso. Si es de antes, tócala en **La cuenta → Historial**. |
 | **Guardar el sitio** | Si das permiso, se guarda solo al apuntar en el momento. Si no, o si es de otro día, lo pones a mano. |
 
 ### Y luego, a mirar los números
@@ -58,8 +59,11 @@ Apunta aquí con la cámara del móvil y sigue los pasos de arriba.
 
 - **La cuenta:** los litros del año, mes a mes y día a día. Dentro están el historial, para corregir lo apuntado, y las estadísticas. También puedes llevártelo a Excel.
 - **Amigos**, dentro de La cuenta: si compartes tus números, ves los de quienes también los comparten, con una clasificación por total, variedad, días sin beber o medallas. Al tocar a alguien, os comparas.
+- **Nota y foto:** la nota, de una a cinco estrellas, es de la bebida y sale también en la carta. La foto es de ese momento. Las del año están juntas en **La cuenta → Fotos**.
 - **El mapa:** tus bares, y cuántas han caído en cada uno.
 - **Medallas:** por probar cosas distintas, por ser fiel a la tuya y también por descansar. Con las flechas ves las de otros años.
+
+<img src="docs/fotos.png" alt="Tres pantallas: la cámara en el aviso al apuntar, una cerveza con su foto y sus estrellas, y las fotos del año" width="100%">
 
 **La app se viste sola según la estación.** Cambian los colores, los dibujos y las animaciones el 20 de marzo, el 21 de junio, el 23 de septiembre y el 21 de diciembre. Tus apuntes y los botones siguen donde estaban, aunque en las demás capturas de esta guía veas los colores de antes.
 
@@ -111,10 +115,12 @@ La tienes todo el año en **La cuenta**, a partir de tres bebidas. Del 15 de dic
 Solo salen estas cosas:
 
 - **Tu nombre y si tienes acceso**, que se guardan en Supabase, en la lista de quién puede entrar. Solo la ve quien la lleva. Si quieres que te borren, pídeselo.
-- **La copia en la nube, solo si la activas.** Se guardan también en Supabase tus bebidas y sitios. La app no se los enseña a nadie, pero quien lleva la lista podría llegar a verlos.
-- **Tus números, solo si los compartes en Amigos.** Se guardan en Supabase las cifras de cada año: cervezas, cubatas y tintos, litros, bebidas distintas, días sin beber, mejor racha y medallas. Las ven, con tu nombre, quienes también comparten. Nunca salen las marcas, las horas ni los sitios. Si dejas de compartir, se borran.
+- **La copia en la nube, solo si la activas.** Se guardan también en Supabase tus bebidas, notas y sitios. La app no se los enseña a nadie, pero quien lleva la lista podría llegar a verlos.
+- **Tus números, solo si los compartes en Amigos.** Se guardan en Supabase las cifras de cada año: cervezas, cubatas y tintos, litros, bebidas distintas, días sin beber, mejor racha y medallas. Las ven, con tu nombre, quienes también comparten. Nunca salen las marcas, las horas, los sitios ni las fotos. Si dejas de compartir, se borran.
 - **La zona del mapa que miras**, que se pide a OpenStreetMap para poder dibujarla.
 - **Lo que escribes al buscar un sitio**, que va a OpenStreetMap y, si falla o no encuentra nada, a Photon.
+
+**Las fotos nunca salen del móvil por su cuenta**, ni con la copia en la nube activada. Se guardan reducidas y sin los datos ocultos de la cámara, como el lugar. Si borras un apunte, su foto se conserva escondida un mes, por si lo recuperas, y después se borra.
 
 La ubicación que detecta el móvil no se envía a ningún buscador. Puedes apagarla cuando quieras en Ajustes.
 
@@ -123,7 +129,7 @@ La ubicación que detecta el móvil no se envía a ningún buscador. Puedes apag
 Si borras la app o pierdes el móvil, se pierden tus apuntes. Para que no pase, en **La cuenta → Ajustes y copia de seguridad** tienes dos opciones:
 
 - **Copia en la nube:** la activas con un PIN de 6 cifras y se guarda sola. En un móvil nuevo, toca **Recuperar mi copia** y pon tu nombre y el PIN. Si la apagas, se borra entera de internet, con todas sus versiones.
-- **Guardar un archivo:** lo guardas tú donde quieras, por ejemplo en iCloud. El archivo y el Excel incluyen tus sitios, así que cuidado a quién se los pasas.
+- **Guardar un archivo:** lo guardas tú donde quieras, por ejemplo en iCloud. Es la única que lleva las fotos: si tienes alguna, sale un .zip que también se puede abrir sin la app. El archivo y el Excel incluyen tus sitios, así que cuidado a quién se los pasas.
 
 ## Dudas de barra
 
@@ -154,7 +160,7 @@ No. Tus apuntes siguen en el móvil y puedes guardar una copia desde esa misma p
 
 No, si tienes una copia. Abre el enlace en el móvil nuevo y ponla en la pantalla de inicio.
 
-- **Con la copia en la nube:** toca **Recuperar mi copia** y pon tu nombre y tu PIN. Entras directamente y vuelve todo. Si has olvidado el PIN, quien lleva la lista puede darte uno nuevo.
+- **Con la copia en la nube:** toca **Recuperar mi copia** y pon tu nombre y tu PIN. Entras directamente y vuelve todo menos las fotos, que van en el archivo. Si has olvidado el PIN, quien lleva la lista puede darte uno nuevo.
 - **Con un archivo:** pide entrar y después elige **Restaurar un archivo** en **La cuenta → Ajustes y copia de seguridad**.
 </details>
 
@@ -209,6 +215,8 @@ Web estática, sin compilación ni servidor.
 **Lista de acceso:** `puerta.js` habla con un proyecto de Supabase creado con `herramientas/supabase.sql` y después, en orden, `supabase-2-apuntes.sql`, `supabase-3-copia-opcional.sql` y `supabase-4-amigos.sql`. Las tablas están cerradas y solo se llega a ellas por funciones que comprueban quién pregunta. La clave que aparece en `puerta.js` es la pública, pensada para estar a la vista: la secreta (`sb_secret_…`) no debe escribirse nunca en el repositorio. Si Supabase no contesta, quien ya estaba dentro sigue dentro. Protege la lista, pero no el programa: con el código a la vista, alguien con conocimientos puede abrir una copia vacía.
 
 **Copia en la nube:** es opcional. Sin PIN, el servidor no acepta apuntes de nadie. `nube.js` junta lo del móvil con lo guardado comparándolos con la última versión que vieron los dos. Un móvil vacío o con los datos rotos nunca borra nada. El servidor rechaza lo que venga de una versión atrasada, bloquea los intentos de adivinar un PIN y guarda las 30 últimas versiones de cada persona.
+
+**Nota y foto:** están en `momento.js`. La nota va con los apuntes. Las fotos van aparte, en IndexedDB, con el id de su apunte: así no les quitan sitio ni pueden estropearlos.
 
 **Amigos:** `amigos.js` envía las cifras de `marca()` y recibe las de los demás. El servidor solo se las da a quien también comparte. Un dato que se añada ahí lo ven todos.
 

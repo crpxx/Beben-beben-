@@ -117,7 +117,7 @@ function puerta(entrar) {
     if ('vuelve' in x) pintarPuerta(P?.estado === 'espera' ? 'espera' : 'pedir', !!d.dataset.veterano);
     if ('borraCopia' in x) borrarCopia(e.target.closest('button'));
     if ('mira' in x) { portero('Preguntando…'); await revisar(); portero(P.estado === 'espera' ? 'Todavía no.' : 'Sigue igual.'); }
-    if ('llevar' in x) entregar(new File([JSON.stringify(S)], `apuntamela-${fechaLocal(Date.now()).slice(0, 10)}.json`, { type: 'application/json' }));
+    if ('llevar' in x) llevarCopia(portero);
   });
   d.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); $('#puerta [data-recupera]') ? recuperar() : llamar(); } });
   d.addEventListener('cancel', e => e.preventDefault()); // ni Escape ni el gesto de atrás la quitan
