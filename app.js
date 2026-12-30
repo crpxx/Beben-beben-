@@ -267,7 +267,7 @@ $('#ficha').addEventListener('click', e => {
 });
 
 /* ---------- La cuenta ---------- */
-// hoja: '' es la portada de La cuenta; 'historial', 'fotos', 'numeros', 'amigos' y 'perfil' (de un amigo), sus páginas. meses: los desplegados en el historial (null = el último)
+// hoja: '' es la portada de La cuenta; 'historial', 'fotos' y 'numeros', sus páginas. meses: los desplegados en el historial (null = el último)
 let anioVisto = anioDe(Date.now()), hoja = '', abiertos = null;
 function secos(a) {
   // Días del año ya acabados (desde que se usa la app) y días con alcohol. Hoy solo cuenta si ya se ha bebido: seco no es hasta que acabe
@@ -298,15 +298,13 @@ const flechas = () => {
   return `<div class="anios"><button data-anio="-1" ${a <= min ? 'disabled' : ''} aria-label="Año anterior">‹</button>${a}<button data-anio="1" ${a >= act ? 'disabled' : ''} aria-label="Año siguiente">›</button></div>`;
 };
 const cabCuenta = titulo => {
-  return `<div class="cab">${hoja ? `<button class="atras" data-hoja="${hoja === 'perfil' ? 'amigos' : ''}" aria-label="Volver a ${hoja === 'perfil' ? 'Amigos' : 'La cuenta'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button>` : ''}<h2>${titulo}</h2>${flechas()}</div>`;
+  return `<div class="cab">${hoja ? `<button class="atras" data-hoja="" aria-label="Volver a La cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button>` : ''}<h2>${titulo}</h2>${flechas()}</div>`;
 };
 const opcion = (dato, texto, valor = '') => `<button class="opcion" ${dato}><b>${texto}</b><span>${valor}</span></button>`;
 function pintarCuenta() {
   if (hoja === 'historial') return pintarHistorial();
   if (hoja === 'fotos') return pintarFotos();
   if (hoja === 'numeros') return pintarNumeros();
-  if (hoja === 'amigos') return pintarAmigos();
-  if (hoja === 'perfil') return pintarPerfil();
   const a = anioVisto, t = delAnio(a), litros = t.reduce((s, x) => s + x.cl, 0) / 100, k = q => t.filter(x => bebida(x.d).k === q).length;
   const ios = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone && !PREVIA ? '<div class="instala"><b>Ponla en la pantalla de inicio</b>En Safari, Compartir y «Añadir a pantalla de inicio». El icono lleva su propia cuenta.</div>' : '';
   const cifra = (n, uno, varios) => `<div><b>${num(n)}</b><span>${n === 1 ? uno : varios}</span></div>`;
@@ -314,7 +312,7 @@ function pintarCuenta() {
   $('#cuenta').innerHTML = cabCuenta('La cuenta') + ios + (t.length ? `<div class="litros cifras"><div><strong>${num(litros, litros < 100 ? 1 : 0)}</strong><span>litros</span></div>${cifra(k('cerveza'), 'cerveza', 'cervezas')}${cifra(k('cubata'), 'cubata', 'cubatas')}${cifra(k('otra'), 'tintos y más', 'tintos y más')}</div>
   ${graficos(a, t)}
   <button class="cartel" data-penultima ${falta > 0 ? 'disabled' : ''}><b>La penúltima</b><span>${falta > 0 ? `Apunta ${falta} más` : `Tu ${a}`}</span></button>` : `<div class="vacio">${dibuja(bebida('mahou-roja'), FORMATOS.cana)}<h2>Aquí no debes nada</h2></div>`)
-  + `<div class="opciones">${t.length ? opcion('data-hoja="historial"', 'Historial', num(t.length)) + (fotosDe(a).length ? opcion('data-hoja="fotos"', 'Fotos', num(fotosDe(a).length)) : '') + opcion('data-hoja="numeros"', 'Estadísticas') + opcion('data-compartir', 'Compartir imagen') + opcion('data-csv', 'Exportar a Excel') : ''}${PREVIA ? '' : opcion('data-hoja="amigos"', 'Amigos')}${mandoYo() ? opcion('data-gente', 'Quién entra', enPuerta()) : ''}${opcion('data-ajustes', 'Ajustes y copia de seguridad', avisoCopia())}</div>`;
+  + `<div class="opciones">${t.length ? opcion('data-hoja="historial"', 'Historial', num(t.length)) + (fotosDe(a).length ? opcion('data-hoja="fotos"', 'Fotos', num(fotosDe(a).length)) : '') + opcion('data-hoja="numeros"', 'Estadísticas') + opcion('data-compartir', 'Compartir imagen') + opcion('data-csv', 'Exportar a Excel') : ''}${mandoYo() ? opcion('data-gente', 'Quién entra', enPuerta()) : ''}${opcion('data-ajustes', 'Ajustes y copia de seguridad', avisoCopia())}</div>`;
 }
 const nada = () => `<p class="nada">Nada apuntado en ${anioVisto}.</p>`;
 function pintarHistorial() {
@@ -414,15 +412,17 @@ function pintarAjustes() {
   <div class="acciones" style="margin-top:0"><button class="boton" data-copia>Guardar un archivo</button><label class="boton flojo" style="display:grid;place-items:center;cursor:pointer">Restaurar un archivo<input id="restaurar" type="file" accept=".json,.zip,application/json,application/zip" hidden></label><button class="boton flojo" data-amigos>Pasar la app a alguien</button><button class="enlace" data-borrar>${seguro ? 'Pulsa otra vez para borrarlo TODO' : 'Borrar todos mis apuntes'}</button></div><p id="nota" role="status" style="margin-top:12px;font-weight:600"></p>`;
 }
 const nota = m => { const n = $('#nota'); if (n) n.textContent = m; };
+// dice: dónde se cuenta lo que ha pasado si no hay hoja de compartir
+async function pasarApp(dice) {
+  const url = location.origin + location.pathname;
+  try { if (navigator.share) await navigator.share({ title: 'Apúntamela', text: 'Apúntate las cañas del año. Ábrelo en Safari y añádelo a la pantalla de inicio. Pon tu nombre y ' + (mandoYo() ? 'te dejo pasar.' : 'espera a que te den paso.'), url }); else { await navigator.clipboard.writeText(url); dice('Enlace copiado.'); } }
+  catch (er) { if (er.name !== 'AbortError') dice(url); }
+}
 $('#ajustes').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const x = b.dataset;
   if (x.tope) { S.tope = Math.min(50, Math.max(0, S.tope + +x.tope)); guardar(); pintar(); pintarAjustes(); }
   if ('gps' in x) { let m = ''; if (S.donde) { S.donde = false; guardar(); } else m = await activarSitios(); pintarAjustes(); nota(m); }
-  if ('amigos' in x) {
-    const url = location.origin + location.pathname;
-    try { if (navigator.share) await navigator.share({ title: 'Apúntamela', text: 'Apúntate las cañas del año. Ábrelo en Safari y añádelo a la pantalla de inicio. Pon tu nombre y ' + (mandoYo() ? 'te dejo pasar.' : 'espera a que te den paso.'), url }); else { await navigator.clipboard.writeText(url); nota('Enlace copiado.'); } }
-    catch (er) { if (er.name !== 'AbortError') nota(url); }
-  }
+  if ('amigos' in x) pasarApp(nota);
   if ('copia' in x) {
     if (b.disabled) return; b.disabled = true; const va = await llevarCopia(nota); b.disabled = false;
     if (va) { S.copia = Date.now(); guardar(); const m = $('#nota')?.textContent || ''; pintarAjustes(); nota(m); }
@@ -518,8 +518,8 @@ function prepararTarjeta() { if (delAnio(anioVisto).length) { const p = tarjeta(
 /* ---------- Navegación ---------- */
 let vista = 'barra';
 function ir(v) { vista = v; $$('.vista').forEach(m => { m.hidden = m.id !== v; }); $$('nav button').forEach(b => b.dataset.ir === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); $('#' + v).scrollTop = 0; pintar(); }
-function pintar() { vestir(); pintarBarra(); if (vista === 'cuenta') { pintarCuenta(); if (!hoja) prepararTarjeta(); } if (vista === 'mapa') pintarMapa(); if (vista === 'medallas') pintarMedallas(); if (vista === 'juegos') pintarJuegos(); }
-$('nav').addEventListener('click', e => { const b = e.target.closest('[data-ir]'); if (b) { if (['cuenta', 'mapa', 'medallas'].includes(b.dataset.ir)) { anioVisto = anioDe(Date.now()); hoja = ''; abiertos = null; } ir(b.dataset.ir); } });
+function pintar() { vestir(); pintarBarra(); if (vista === 'cuenta') { pintarCuenta(); if (!hoja) prepararTarjeta(); } if (vista === 'amigos') pintarAmigos(); if (vista === 'mapa') pintarMapa(); if (vista === 'medallas') pintarMedallas(); if (vista === 'juegos') pintarJuegos(); }
+$('nav').addEventListener('click', e => { const b = e.target.closest('[data-ir]'); if (b) { if (['amigos', 'cuenta', 'mapa', 'medallas'].includes(b.dataset.ir)) { anioVisto = anioDe(Date.now()); hoja = ''; abiertos = null; } ir(b.dataset.ir); } });
 $('#agua').addEventListener('click', () => { const t = Date.now(); S.agua.push(t); if (!guardar()) return; pintar(); avisar(azar(['Agüita. Qué madurez.', 'Tu hígado manda un beso.', 'Hidratación nivel camello.']), () => { S.agua = S.agua.filter(x => x !== t); }); });
 $('#siempre').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;

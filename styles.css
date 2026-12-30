@@ -122,7 +122,7 @@ input:focus-visible{outline-offset:-3px}
 #hallados{margin-top:8px}
 
 /* La cuenta */
-#cuenta,#medallas{padding:calc(env(safe-area-inset-top) + 14px) 18px 30px}
+#amigos,#cuenta,#medallas{padding:calc(env(safe-area-inset-top) + 14px) 18px 30px}
 .cab{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 .cab h2{font-size:34px}
 .anios{display:flex;align-items:center;font:800 20px/1 Sofia,sans-serif}.anios button{width:44px;height:44px;font-size:24px}.anios button:disabled{opacity:.25}
@@ -312,8 +312,14 @@ summary{display:flex;align-items:center;gap:10px;min-height:56px;list-style:none
 .clavepin{font-variant-numeric:tabular-nums;letter-spacing:.12em}.clavepin::placeholder{letter-spacing:0}#nota-pin{min-height:1.4em;margin-top:12px;text-align:center;font-weight:600}
 #nota .opcion{font-weight:400}#nota-gente strong{font:800 22px/1 Sofia,sans-serif;letter-spacing:.06em}
 .otro{display:block;margin:8px auto 0}#nota-gente:not(:empty){margin-bottom:14px}
-.puesto i{width:34px;height:34px;border-radius:50%;background:var(--plato);display:grid;place-items:center;font:800 18px/1 Sofia,sans-serif}.puesto span{font:800 24px/1 Sofia,sans-serif;color:inherit}.puesto b{overflow-wrap:anywhere}.puesto.yo b{color:var(--rojo)}
-.cara{width:100%;border-collapse:collapse;margin-top:14px}.cara tr{border-bottom:1.500px solid var(--raya)}.cara tbody tr:last-child{border:0}.cara th{text-align:left;font-weight:600;padding:14px 0}.cara td,.cara thead th{text-align:right;padding-left:14px;min-width:64px}.cara thead th{font-size:14px;color:var(--suave);overflow-wrap:anywhere}.cara td{font:800 24px/1 Sofia,sans-serif}
+.cara{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font:800 20px/1 Sofia,sans-serif}
+.puesto em{width:20px;font:800 18px/1 Sofia,sans-serif;color:var(--suave)}.puesto span{font:800 24px/1 Sofia,sans-serif;color:inherit}.puesto b,.podio b,.quien h2{overflow-wrap:anywhere}.puesto.yo b{color:var(--rojo)}.puesto{min-height:64px}
+.podio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:end;margin-top:14px}.podio button{display:flex;flex-direction:column;align-items:center;min-width:0}.podio b{font:700 17px/1.1 Sofia,sans-serif;margin:8px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.podio .p1{order:2}.podio .p2{order:1}.podio .p3{order:3}.podio .cara{width:56px;height:56px;font-size:28px}.podio .p1 .cara{width:76px;height:76px;font-size:38px}
+.podio span{width:100%;border-radius:18px 18px 0 0;background:var(--plato);display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:14px;height:84px}.podio .p2 span{height:112px}.podio .p1 span{height:150px;background:var(--rojo);color:var(--sobre,#fff)}.podio strong{font:900 34px/1 Sofia,sans-serif}.podio .p1 strong{font-size:46px}.podio em{font:700 16px/1 Sofia,sans-serif;opacity:.85}
+.voy{background:var(--plato);border-radius:0 0 18px 18px;padding:14px;text-align:center;font:800 22px/1 Sofia,sans-serif;margin-bottom:8px;border-top:3px solid var(--papel)}
+.quien{text-align:center;margin:-8px 0 18px}.quien .cara{width:88px;height:88px;font-size:44px;margin:0 auto 10px}.quien h2{font-size:32px;line-height:1.1}
+.duelo{width:100%;border-collapse:collapse;margin-top:14px}.duelo tr{border-bottom:1.500px solid var(--raya)}.duelo tbody tr:last-child{border:0}.duelo th{text-align:left;font-weight:600;padding:14px 0}.duelo td,.duelo thead th{text-align:right;padding-left:14px;min-width:64px}.duelo thead th{font-size:14px;color:var(--suave);overflow-wrap:anywhere}.duelo td{font:800 24px/1 Sofia,sans-serif}
 #nota-amigos{margin-top:12px;font-weight:600}
 
 /* El pasaporte */

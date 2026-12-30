@@ -1,7 +1,7 @@
 'use strict';
 /* ---------- Vestidos: la app cambia de colores, dibujos, emojis y animaciones según la fecha. Los colores están en estaciones.css ---------- */
 const caen = n => Array.from({ length: n }, (_, i) => `<i class="cae" style="left:${(i * 37 + 4) % 97}%;--x:${(i * 53 % 80) - 40}px;--s:${(.6 + i * 3 % 5 * .14).toFixed(2)};animation-duration:${7 + i * 3 % 6}s;animation-delay:-${(i * 2.3 % 11).toFixed(1)}s"></i>`).join('');
-// tema: color de la barra del móvil, de día y de noche. nav: un emoji por pestaña. bum: lo que salta al apuntar. dice: con lo que empieza el aviso
+// tema: color de la barra del móvil, de día y de noche. nav: un emoji por pestaña, menos Amigos, que siempre brinda. bum: lo que salta al apuntar. dice: con lo que empieza el aviso
 const VESTIDOS = {
   primavera: { tema: ['#FFE3EC', '#F7CBD9'], nav: '🌷🧾🎲🗺️🦋', bum: '🌸🌼🌸🐝', dice: ['🌸', '🐝', '🌼', '🌷'], decor: caen(9) + '<span class="abeja">🐝</span>' },
   verano: { tema: ['#FFF3C4', '#F5DC93'], nav: '😎🧾🏐🗺️🍉', bum: '🍉🍦💦🍋', dice: ['☀️', '🍉', '🍦', '😎'],
@@ -24,7 +24,7 @@ function vestir(cual = vestidoDe(new Date())) {
   document.documentElement.toggleAttribute('data-dia', cual in FIESTAS);
   document.querySelector('#decor')?.remove();
   document.querySelector('.birra').insertAdjacentHTML('afterbegin', `<div id="decor" aria-hidden="true">${v.decor}</div>`);
-  const e = trozos(v.nav); document.querySelectorAll('nav button').forEach((b, i) => { b.dataset.e = e[i]; });
+  const e = trozos(v.nav); document.querySelectorAll('nav button').forEach(b => { b.dataset.e = b.dataset.ir === 'amigos' ? '🍻' : e.shift(); });
   document.querySelectorAll('meta[name=theme-color]').forEach((m, i) => { m.content = v.tema[i]; });
 }
 function salpicar() {
