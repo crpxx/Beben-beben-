@@ -6,7 +6,7 @@ const raiz = path.resolve(process.argv[2] || path.join(__dirname, '..')), CLAVE 
 const TIPO = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webmanifest: 'application/manifest+json', png: 'image/png', woff2: 'font/woff2' };
 const [parte, partes] = (process.argv[3] || '1/1').split('/').map(Number); let turno = 0;
 // La lista de quién entra, de mentira: hace lo mismo que herramientas/supabase*.sql sin tocar la de verdad
-let gente = [], cortado = false, charla = [], ultimo = 0, frena = false, seCorta = false; const LLAVE = 'a'.repeat(64);
+let gente = [], pandillas = [], cortado = false, charla = [], ultimo = 0, frena = false, seCorta = false; const LLAVE = 'a'.repeat(64);
 function lista(que, q) {
   const yo = gente.find(p => p.llave === q.secreto || p.mas?.includes(q.secreto)), mal = message => ({ status: 400, json: { code: 'P0001', message } }), nueva = mas => gente.push({ id: 'id-' + gente.length + '-' + Date.now(), llave: q.secreto, nombre: q.nombre, estado: 'espera', jefe: false, pedido: '2027-07-01T10:00:00Z', ...mas });
   if (que === 'recuperar') {
@@ -20,6 +20,14 @@ function lista(que, q) {
   if (que === 'competir') { if (!yo?.ratos) return mal('apagado'); Object.assign(yo, { marcas: q.marcas, periodos: q.periodos }); return { json: gente.filter(x => x.comparte && x.estado === 'dentro').map(x => ({ id: x.id, nombre: x.nombre, yo: x === yo, anios: x.marcas || {}, ratos: x.periodos || {} })) }; }
   if (que === 'personajes') { if (!yo?.ratos) return mal('apagado'); if (q.cara != null) { if (!/^[0-9a-z]{6}([0-9a-f]{6}[0-9a-z])?$/.test(q.cara)) return mal('datos'); yo.cara = q.cara; } return { json: Object.fromEntries(gente.filter(x => x.comparte && x.estado === 'dentro' && x.cara).map(x => [x.id, x.cara])) }; }
   if (que === 'amigos') { if (yo?.estado !== 'dentro') return mal('permiso'); if (!yo.comparte) return mal('apagado'); yo.marcas = q.marcas; return { json: gente.filter(x => x.comparte && x.estado === 'dentro').map(x => ({ id: x.id, nombre: x.nombre, yo: x === yo, anios: x.marcas || {} })) }; }
+  if (que === 'grupos') { if (!yo?.ratos) return mal('apagado'); return { json: pandillas.filter(g => g.gente.includes(yo.id)).map(g => ({ ...g, gente: g.gente.filter(i => gente.some(x => x.id === i && x.comparte && x.estado === 'dentro')) })) }; }
+  if (que === 'grupos_mando') {
+    if (!yo?.jefe) return mal('permiso'); const g = pandillas.find(x => x.id === q.grupo); let nuevo = null;
+    if ((q.que === 'crear' || q.que === 'nombrar') && !(q.nombre?.length > 1)) return mal('nombre');
+    if (q.que === 'crear') pandillas.push({ id: nuevo = 'g' + pandillas.length, nombre: q.nombre, gente: [yo.id] }); if (q.que === 'nombrar') g.nombre = q.nombre; if (q.que === 'borrar') pandillas = pandillas.filter(x => x !== g);
+    if (q.que === 'meter') g.gente.push(q.quien); if (q.que === 'sacar') g.gente = g.gente.filter(i => i !== q.quien);
+    return { json: { nuevo, grupos: pandillas, personas: gente.filter(x => x.estado === 'dentro').map(x => ({ id: x.id, nombre: x.nombre, yo: x === yo, ranking: !!x.comparte })) } };
+  }
   if (que === 'chat') {
     if (yo?.estado !== 'dentro') return mal('permiso');
     if (q.que === 'decir') { if (frena) return mal('despacio'); if (!q.texto || q.texto.length > 500 || !/^[0-9a-f]{64}$/.test(q.ficha)) return mal('datos'); if (!charla.some(m => m.ficha === q.ficha)) charla.push({ id: ++ultimo, de: yo.id, ficha: q.ficha, texto: q.texto, cuando: q.ahora || Date.parse('2027-07-14T18:00:00Z') }); if (seCorta) { seCorta = false; return null; } }
@@ -538,6 +546,23 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     // Quien compartía solo los años no pasa a compartir semanas sin decirlo
     yo().comparte = true; await p.reload(); await p.waitForTimeout(400); ok('quien ya compartía sigue igual', yo().marcas && !yo().periodos); await p.ir('amigos'); ok('y se le explica lo nuevo', /Hasta ahora compartías/.test(await p.tx('#amigos'))); await p.click('[data-comparte=si]'); await p.waitForSelector('.podio'); ok('entra cuando quiere', !!yo().periodos);
     Object.assign(yo(), { comparte: false, ratos: false }); await p.ir('barra'); await p.ir('amigos'); await p.waitForSelector('[data-comparte=si]'); ok('apagado desde otro móvil', !(await acceso(p)).comparte);
+  });
+  await caso('Grupos de amigos', async () => {
+    const S1 = 's2027-07-12', de = (id, nombre, n, mas = {}) => ({ id, llave: id.repeat(64).slice(0, 64), nombre, estado: 'dentro', comparte: true, ratos: true, periodos: { [S1]: { n } }, ...mas });
+    pandillas = []; gente.push(de('b', 'Ana', 7), de('c', 'Luis', 3), de('d', 'Eva', 5), { ...de('e', 'Nuevo', 0), comparte: false, ratos: false });
+    const p = await abrir({ datos: base(ANIO), ahora: J }), yo = () => gente.find(g => g.id === 'yo'), nombres = () => p.$$eval('#amigos [data-amigo] b', l => l.map(b => b.textContent)), nota = re => p.waitForFunction(x => new RegExp(x).test(document.querySelector('#nota-grupos').textContent), re);
+    await p.ir('amigos'); await p.click('[data-comparte=si]'); await p.waitForSelector('.podio'); igual('sin grupos todo sigue igual', await p.locator('.grupos').count(), 0);
+    yo().jefe = true; await p.evaluate(() => revisar()); await p.ir('barra'); await p.ir('amigos'); await p.click('[data-grupos]'); await p.click('[data-hace=crear]'); await nota('no me vale');
+    cortado = true; await p.fill('#nombre-grupo', 'Los <i>del</i> curro'); await p.click('[data-hace=crear]'); await nota('No me contestan'); igual('sin red no pierde lo escrito', await p.inputValue('#nombre-grupo'), 'Los <i>del</i> curro'); cortado = false;
+    await p.press('#nombre-grupo', 'Enter'); await nota('ya estás'); igual('quien manda ya está dentro', pandillas[0].gente, ['yo']);
+    await p.click('#grupos [data-id=c]'); await p.waitForSelector('#grupos [data-hace=sacar][data-id=c]'); await p.click('#grupos [data-id=e]'); await p.waitForSelector('#grupos [data-hace=sacar][data-id=e]'); await p.click('#grupos [data-id=b]'); await p.waitForSelector('#grupos [data-hace=sacar][data-id=b]'); await p.click('#grupos [data-id=b]'); await p.waitForSelector('#grupos [data-hace=meter][data-id=b]');
+    igual('mete y saca', pandillas[0].gente, ['yo', 'c', 'e']); await p.click('#grupos .cerrar'); await p.waitForSelector('[data-grupo=g0]');
+    const todos = (await nombres()).sort(); igual('en Todos salen todos con su nombre', todos, ['Ana', 'Eva', 'Luis', 'Tú']); await p.click('[data-grupo=g0]'); igual('en el grupo, solo los suyos que están en el ranking', (await nombres()).sort(), ['Luis', 'Tú']); ok('con su puesto', /de 2/.test(await p.tx('.voy')), await p.tx('.voy')); igual('el nombre no se ejecuta', await p.locator('.grupos i').count(), 0);
+    igual('recuerda el grupo', (await acceso(p)).grupo, 'g0');
+    await p.ir('cuenta'); await p.click('[data-gente]'); await p.click('[data-pandillas]'); await p.click('[data-hace=abrir]'); await p.fill('#nombre-grupo', 'Curro'); await p.click('[data-hace=nombrar]'); await nota('cambiado'); igual('cambia el nombre', pandillas[0].nombre, 'Curro');
+    await p.click('[data-hace=borrar]'); igual('pide confirmar', pandillas.length, 1); await p.click('[data-hace=borrar]'); await nota('borrado'); igual('lo borra', pandillas.length, 0); await p.click('#grupos .cerrar'); await p.click('#gente .cerrar');
+    await p.ir('amigos'); await p.waitForFunction(() => document.querySelectorAll('#amigos [data-amigo]').length === 4); ok('si el grupo ya no existe, vuelve a Todos', true);
+    pandillas = [{ id: 'x1', nombre: 'Pueblo', gente: ['yo', 'd'] }, { id: 'x2', nombre: 'Ajeno', gente: ['b'] }]; yo().jefe = false; await p.evaluate(() => revisar()); await p.ir('barra'); await p.ir('amigos'); await p.waitForSelector('[data-grupo=x1]'); igual('los demás ven solo los suyos y no los editan', [await p.locator('[data-grupo]').count(), await p.locator('[data-grupos]').count()], [2, 0]); igual('sin errores', p.err, []); pandillas = [];
   });
   await caso('Tu personaje', async () => {
     const R = n => ({ n, cerveza: n, cubata: 0, otra: 0, chupito: 0 }), S1 = 's2027-07-12', otro = (id, mas) => gente.push({ id, llave: id.repeat(64).slice(0, 64), nombre: id, estado: 'dentro', comparte: true, ratos: true, marcas: {}, periodos: { [S1]: R(9) }, ...mas });

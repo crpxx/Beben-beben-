@@ -4,7 +4,7 @@
 // Cada uno con el dibujo que lleva hoy en el menú
 const APARTADOS = [
   ['barra', 'La barra', 'Toca una bebida y queda apuntada. Debajo cambias el tamaño y el día, y la cámara del aviso le pone nota y foto. La racha suma cada día que apuntas algo o dices que nada.'],
-  ['amigos', 'Amigos', 'Los podios de la semana, del mes y del año: el total, cervezas, tintos, cubatas y chupitos. Tócalos, que hablan. Arriba está el chat general, que lee todo el que está dentro.'],
+  ['amigos', 'Amigos', 'Los podios de la semana, del mes y del año: el total, cervezas, tintos, cubatas y chupitos. Tócalos, que hablan. Si estás en algún grupo, eliges entre Todos y el tuyo. Arriba está el chat general, que lee todo el que está dentro.'],
   ['cuenta', 'La cuenta', 'Tu año en números, el historial para corregir y La penúltima, tu resumen para compartir.'],
   ['juegos', 'Juegos', 'Para la mesa, con un solo móvil. Vienen sin filtros (+18) y se puede cambiar.'],
   ['mapa', 'El mapa', 'Tus bares y cuántas han caído en cada uno.'],

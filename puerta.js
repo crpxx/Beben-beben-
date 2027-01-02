@@ -148,7 +148,7 @@ function pintarGente(m = '') {
   const b = (p, que, t, c = '') => `<button class="ficha-op" data-que="${que}" data-id="${esc(p.id)}" ${c}>${t}</button>`;
   const fila = (p, bs) => `<div class="ajuste"><div><b>${esc(p.nombre)}</b><small>${p.yo ? 'Mandas tú' : p.jefe ? 'También manda' : 'Lo pidió el ' + new Date(p.pedido).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}</small></div><div class="botones">${bs}</div></div>`;
   const grupo = (t, l, f) => l.length ? `<h3>${t}</h3>${l.map(f).join('')}` : '';
-  g.innerHTML = `<div class="asa"><h2>Quién entra</h2><button class="cerrar" aria-label="Cerrar">✕</button></div><p id="nota-gente" role="status">${m}</p>` + filaAvisos() + (!gente ? '' :
+  g.innerHTML = `<div class="asa"><h2>Quién entra</h2><button class="cerrar" aria-label="Cerrar">✕</button></div><p id="nota-gente" role="status">${m}</p>` + filaAvisos() + `<div class="ajuste"><div><b>Grupos de amigos</b><small>Cada uno con su propio ranking</small></div><button class="ficha-op" data-pandillas>Abrir</button></div>` + (!gente ? '' :
     (de('espera').length ? grupo('En la puerta', de('espera'), p => fila(p, b(p, 'dentro', 'Que pase', 'aria-pressed="true"') + b(p, 'fuera', 'No'))) : '<p>No hay nadie esperando.</p>')
     + grupo('Dentro', de('dentro'), p => fila(p, p.yo ? '' : (p.copia ? b(p, 'pin', seguroDe === 'pin' + p.id ? '¿Seguro?' : 'PIN nuevo') : '') + b(p, 'fuera', seguroDe === p.id ? '¿Seguro?' : 'Quitar')))
     + grupo('Fuera', de('fuera'), p => fila(p, b(p, 'dentro', 'Que pase') + b(p, 'olvidar', seguroDe === 'olvidar' + p.id ? '¿Seguro?' : 'Olvidar')))
@@ -168,6 +168,7 @@ function abrirGente() { if (!mandoYo()) return; seguroDe = ''; pintarGente(gente
 $('#timbre').addEventListener('click', abrirGente);
 $('#cuenta').addEventListener('click', e => { if (e.target.closest('[data-gente]')) abrirGente(); });
 $('#gente').addEventListener('click', e => {
+  if (e.target.closest('[data-pandillas]')) { abrirGrupos(); return; }
   const x = e.target.closest('[data-que]')?.dataset; if (!x) return;
   const p = gente.find(q => q.id === x.id);
   const clave = { fuera: p.estado === 'dentro' ? x.id : '', pin: 'pin' + x.id, olvidar: 'olvidar' + x.id }[x.que];
