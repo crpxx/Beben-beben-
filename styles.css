@@ -156,10 +156,15 @@ summary{display:flex;align-items:center;gap:10px;min-height:56px;list-style:none
 .instala b{display:block}
 /* Medallas */
 .chapas{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 10px}
-.chapa{text-align:center;font-size:13px;line-height:1.25;color:var(--suave)}
+.chapa{display:block;width:100%;align-self:start;text-align:center;font-size:13px;line-height:1.25;color:var(--suave)}
 .chapa svg{width:84px;height:84px;display:block;margin:0 auto 6px}
 .chapa b{display:block;color:var(--tinta);font:700 17px/1.1 Sofia,sans-serif;margin-bottom:3px}
 .chapa.no svg{opacity:.32;filter:grayscale(1)}
+.chapa em{display:block;font-style:normal;font-weight:700;color:var(--tinta);margin-top:3px}#medallas h3.luego{margin-top:30px}
+.secciones{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 26px}.secciones button{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;text-align:left;background:var(--plato);border-radius:18px;padding:12px 14px}.secciones button:last-child:nth-child(odd){grid-column:1/-1}
+.secciones button>i{font-style:normal;font-size:28px;grid-row:1/3}.secciones b{font:800 18px/1.1 Sofia,sans-serif}.secciones span{font-size:14px;color:var(--suave)}.secciones u{grid-column:1/-1;height:7px;border-radius:4px;background:var(--raya);overflow:hidden;margin-top:9px}.secciones u i{display:block;height:100%;border-radius:4px;background:var(--rojo)}
+.armario{justify-content:flex-start;padding:8px 20px 8px 14px}.armario .muneco-a{height:74px;flex:none}.armario span{margin-left:auto}
+#sello .luna{margin-bottom:14px}#sello .luna .chapa svg{width:120px;height:120px;margin:0 auto}#sello .boton{margin-top:14px}
 .ajuste{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 0;border-bottom:1.500px solid var(--raya)}
 .ajuste small{display:block;color:var(--suave);font-size:14px;line-height:1.3}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}.burbujas{display:none}}
@@ -341,10 +346,33 @@ summary{display:flex;align-items:center;gap:10px;min-height:56px;list-style:none
 .podio .soy span{box-shadow:inset 0 0 0 4px var(--rojo)}.podio .soy strong,.podio .soy em{color:var(--rojo);opacity:1}.podio .soy.h1 strong,.podio .soy.h1 em{color:inherit}
 .banqueta.soy{border-color:var(--rojo)}.banqueta.soy.soy small{margin-top:auto;padding-top:4px;color:var(--rojo);font-weight:800}.soy .duerme{opacity:1}
 /* El espejo: cambiar tu personaje */
-#espejo{padding-bottom:0}#espejo>.boton{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 12px);margin-bottom:calc(env(safe-area-inset-bottom) + 12px);box-shadow:0 0 0 12px var(--papel)}
+#espejo{padding-bottom:0}#espejo .pie{position:sticky;bottom:0;background:var(--papel);padding:10px 0 calc(env(safe-area-inset-bottom) + 12px)}#espejo .pie p{font-weight:700;text-align:center;margin-bottom:8px;text-wrap:balance}
+.piezas .cerrada .muneco-a{opacity:.38;filter:grayscale(1)}.piezas .cerrada small::before{content:'🔒 '}
 .luna{position:relative;display:grid;place-items:center;background:var(--plato);border-radius:22px;padding:14px 0 10px}.luna .muneco-a{height:150px}.luna .ficha-op{position:absolute;right:10px;bottom:10px;background:var(--papel)}
-.partes{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:12px 0}.partes button{min-width:0;min-height:44px;border-radius:14px;font:700 15px/1 Sofia,sans-serif}.partes [aria-pressed=true]{background:var(--rojo);color:var(--sobre,#fff)}
-.piezas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;min-height:236px;align-content:start}.piezas button{min-width:0;border-radius:16px;border:3px solid var(--plato);padding:6px 2px 7px;display:flex;flex-direction:column;align-items:center;gap:4px}.piezas [aria-pressed=true]{border-color:var(--rojo);background:var(--plato)}.piezas .muneco-a{height:76px;animation:none}.piezas i{width:38px;height:38px;border-radius:50%}.piezas small{font-size:13px;line-height:1.1}
+.partes{display:grid;grid-template-columns:repeat(7,auto);gap:2px;margin:12px 0}.partes button{min-width:0;min-height:44px;border-radius:14px;font:700 15px/1 Sofia,sans-serif}.partes [aria-pressed=true]{background:var(--rojo);color:var(--sobre,#fff)}
+.piezas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;min-height:236px;align-content:start}.piezas button{min-width:0;border-radius:16px;border:3px solid var(--plato);padding:6px 2px 7px;display:flex;flex-direction:column;align-items:center;gap:4px}.piezas [aria-pressed=true]{border-color:var(--rojo);background:var(--plato)}.piezas .muneco-a{height:76px;animation:none}.tintes{grid-template-columns:repeat(5,1fr);gap:6px}.piezas i{width:38px;height:38px;border-radius:50%}.piezas small{font-size:13px;line-height:1.1}
+.tintes label{position:relative;min-width:0;border-radius:16px;border:3px solid var(--plato);padding:6px 2px 7px;display:flex;flex-direction:column;align-items:center;gap:4px}.tintes label.si{border-color:var(--rojo);background:var(--plato)}.tintes label i{background:conic-gradient(#f33,#fd3,#3c4,#3cf,#44f,#e3e,#f33)}.tintes input{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0;border:0}.tintes label:focus-within{outline:3px solid var(--rojo);outline-offset:2px}
+/* Bailes. El cero de cada giro es el hombro o la cadera; en positivo, el brazo izquierdo sube */
+.muneco-a.baila,.piezas .muneco-a.baila,.podio .muneco-a.baila{animation:none}.muneco-a :is(.todo,.bi,.bd,.pi,.pd,.trasto){transform-box:fill-box}.muneco-a .todo{transform-origin:50% 100%}.muneco-a :is(.bi,.pi){transform-origin:100% 0}.muneco-a :is(.bd,.pd){transform-origin:0 0}.muneco-a .trasto{transform-origin:50% 50%}
+/* Con «Reducir movimiento» se quedan quietos, con los brazos en alto */
+.baila .bi{transform:rotate(120deg)}.baila .bd{transform:rotate(-120deg)}
+.baila :is(.todo,.bi,.bd,.pi,.pd,.trasto){animation:1s ease-in-out infinite}
+.b0 .todo{animation-name:ba-bota}.b0 .bi{animation-name:ba-bi-alto}.b0 .bd{animation-name:ba-bd-alto}
+@keyframes ba-bota{0%,to{transform:scale(1.060,.94)}50%{transform:translateY(-14px) scale(.96,1.050)}}@keyframes ba-bi-alto{0%,to{transform:rotate(20deg)}50%{transform:rotate(125deg)}}@keyframes ba-bd-alto{0%,to{transform:rotate(-20deg)}50%{transform:rotate(-125deg)}}
+.b1 :is(.bi,.bd){animation:ba-gira .7s linear infinite}.b1 .bd{animation-direction:reverse}.b1 .todo{animation:ba-mece .7s ease-in-out infinite}
+@keyframes ba-gira{to{transform:rotate(360deg)}}@keyframes ba-mece{0%,to{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+.b2 .bi{animation-name:ba-bi-alto}.b2 .bd{animation-name:ba-bd-alto;animation-delay:-.5s}.b2 .todo{animation-name:ba-ola}@keyframes ba-ola{0%,to{transform:skewX(-9deg)}50%{transform:skewX(9deg)}}
+.b3 .todo{animation:ba-vuelta 2.400s ease-in-out infinite}.b3 .bi{animation:ba-bi-arte 1.200s ease-in-out infinite}.b3 .bd{animation:ba-bd-arte 1.200s ease-in-out infinite}.b3 .pd{animation:ba-tacon .4s infinite}
+@keyframes ba-vuelta{0%,50%{transform:rotate(-6deg)}25%{transform:rotate(6deg)}62%{transform:scaleX(.05)}75%{transform:scaleX(-1)}88%{transform:scaleX(.05)}to{transform:rotate(-6deg)}}@keyframes ba-bi-arte{0%,to{transform:rotate(150deg)}50%{transform:rotate(100deg)}}@keyframes ba-bd-arte{0%,to{transform:rotate(-100deg)}50%{transform:rotate(-150deg)}}@keyframes ba-tacon{50%{transform:translateY(-6px)}}
+.b4 :is(.todo,.bi,.bd){animation-duration:1.600s;animation-timing-function:steps(1)}.b4 .todo{animation-name:ba-robot}.b4 .bi{animation-name:ba-bi-robot}.b4 .bd{animation-name:ba-bd-robot}
+@keyframes ba-robot{0%{transform:none}25%{transform:rotate(-8deg)}50%{transform:translateY(-4px)}75%{transform:rotate(8deg)}}@keyframes ba-bi-robot{0%{transform:rotate(70deg)}25%{transform:rotate(160deg)}50%{transform:rotate(70deg)}75%{transform:rotate(0)}}@keyframes ba-bd-robot{0%{transform:rotate(-70deg)}25%{transform:rotate(0)}50%{transform:rotate(-70deg)}75%{transform:rotate(-160deg)}}
+.b5 .todo{animation:ba-peonza .8s linear infinite}.b5 .bi{animation:none;transform:rotate(75deg)}.b5 .bd{animation:none;transform:rotate(-75deg)}@keyframes ba-peonza{0%,to{transform:none}25%,75%{transform:translateY(-3px) scaleX(.05)}50%{transform:scaleX(-1)}}
+.b6 .todo{animation:ba-flan .9s ease-in-out infinite}.b6 .bi{animation:ba-bi-alto .9s infinite}.b6 .bd{animation:ba-bd-alto .9s infinite}@keyframes ba-flan{0%,to{transform:scale(1.180,.82)}25%{transform:scale(.9,1.120) skewX(7deg)}50%{transform:scale(1.140,.86)}75%{transform:scale(.9,1.120) skewX(-7deg)}}
+.b7 .todo{animation:ba-mece 1.400s ease-in-out infinite}.b7 .bd{animation:none;transform:rotate(-125deg)}.b7 .bi{animation:none;transform:rotate(35deg)}.b7 .trasto{animation:ba-chinchin .7s ease-in-out infinite}@keyframes ba-chinchin{0%,to{transform:rotate(-14deg)}50%{transform:translateY(-7px) rotate(16deg)}}
+.b8 .todo{animation:ba-voltea 1.500s cubic-bezier(.4,0,.4,1) infinite;transform-origin:50% 55%}.b8 .bi{animation:none;transform:rotate(120deg)}.b8 .bd{animation:none;transform:rotate(-120deg)}@keyframes ba-voltea{0%,12%{transform:translateY(4px) scale(1.080,.9)}45%{transform:translateY(-20px) rotate(-190deg)}78%,to{transform:rotate(-360deg)}90%{transform:translateY(4px) rotate(-360deg) scale(1.080,.9)}}
+.b9 .todo{animation:ba-pica .8s ease-in-out infinite}.b9 .bi{animation:ba-bi-ala .2s infinite alternate}.b9 .bd{animation:ba-bd-ala .2s infinite alternate}@keyframes ba-pica{0%,50%,to{transform:none}25%{transform:rotate(16deg)}75%{transform:rotate(-16deg)}}@keyframes ba-bi-ala{0%{transform:rotate(35deg)}to{transform:rotate(85deg)}}@keyframes ba-bd-ala{0%{transform:rotate(-35deg)}to{transform:rotate(-85deg)}}
+.b10 .todo{animation-name:ba-conga}.b10 .pi{animation-name:ba-pi-patada}.b10 .pd{animation-name:ba-pd-patada}.b10 .bi{animation-name:ba-bi-alto}.b10 .bd{animation-name:ba-bd-alto}@keyframes ba-conga{0%,50%,to{transform:none}25%{transform:translateX(-9px) rotate(-7deg)}75%{transform:translateX(9px) rotate(7deg)}}@keyframes ba-pi-patada{0%,50%,to{transform:none}25%{transform:rotate(60deg)}}@keyframes ba-pd-patada{0%,50%,to{transform:none}75%{transform:rotate(-60deg)}}
+.b11 .todo{animation:ba-rock .5s ease-in-out infinite alternate}.b11 .bi{animation:none;transform:rotate(-25deg)}.b11 .bd{animation:ba-rasca .18s infinite alternate}.b11 .trasto{animation:ba-chinchin .5s infinite}@keyframes ba-rock{0%{transform:rotate(-9deg)}to{transform:rotate(5deg) translateY(-3px)}}@keyframes ba-rasca{0%{transform:rotate(15deg)}to{transform:rotate(50deg)}}
 #nota-amigos{margin-top:12px;font-weight:600}
 
 /* El pasaporte */
@@ -379,3 +407,19 @@ img.grande{display:block;margin:auto;max-width:100%;max-height:46dvh;border-radi
 #guia h3{font:800 22px/1 Sofia,sans-serif;margin:28px 0 4px}
 #guia summary b{font:700 19px/1.1 Sofia,sans-serif}#guia details p{font-size:15px;line-height:1.4;padding:12px 0;text-wrap:pretty}#guia details .ficha-op{margin-bottom:14px}
 #guia #nota-guia{font-weight:600;padding:0 0 14px}#guia [data-vale]{margin-top:22px}
+
+/* La terraza */
+.llama i{transition:transform .2s}.llama.prende i{transform:scale(1.7) rotate(-6deg);transition:transform 1.1s ease-in}.llama{-webkit-touch-callout:none}
+#terraza .asa h2{flex:1}#terraza .asa .anios{margin-right:6px}
+.tz-noche{position:relative;overflow:hidden;border-radius:24px;background:linear-gradient(#1C2350,#5B3566 70%,#A4506A);color:#FFF3DC;text-align:center;padding:54px 18px 12px}
+.tz-luces{position:absolute;top:0;left:0;width:100%;height:46px}
+.tz-noche strong{display:block;font:900 clamp(84px,27vw,120px)/.85 Sofia,sans-serif;font-variant-numeric:tabular-nums}.tz-noche p{font-weight:600;font-size:17px;line-height:1.25;margin:10px auto 0;max-width:19em;text-wrap:balance}
+.tz-hoy{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:34px;margin-top:10px;font-size:14px;font-weight:600}.tz-hoy div{display:flex;flex-wrap:wrap;gap:8px}.tz-hoy svg{height:24px;display:block}.tz-hoy span{margin-left:auto;text-align:right}
+.tz-dice{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 4px;font-weight:600;line-height:1.25}.tz-dice small{margin:auto;font:400 16px/1.25 Oleo,cursive;color:var(--rojo);transform:rotate(-1deg);text-align:center;text-wrap:balance}.tz-dice button{color:var(--rojo);font-weight:800;min-height:44px;flex:none}
+.tz-tipos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.tz-tipos .trago b{min-height:0}.tz-tipos .trago svg{height:70px}.tz-tipos .trago small{font:800 22px/1 Sofia,sans-serif;color:var(--tinta);padding:5px 0 10px}
+.tz-cifras{grid-template-columns:repeat(4,1fr);text-align:center;margin-top:18px}
+#terraza .linea b{font-size:16px}
+#tz-rank{margin-top:14px}#tz-rank:empty{display:none}#tz-rank h3{font:800 22px/1 Sofia,sans-serif;margin-bottom:12px}#tz-rank>h3+p{color:var(--suave);font-size:15px;margin-bottom:14px;text-wrap:pretty}#tz-rank .cuales{margin-top:8px}#tz-rank .cuales svg{height:26px;width:26px}
+.tz-nota{text-align:center;font-weight:600;margin-top:10px}.tz-nota:empty{display:none}
+.tz-humo i{position:absolute;bottom:-30px;width:44px;height:44px;border-radius:50%;background:#fff;filter:blur(9px);animation:tz-sube 2.2s ease-out both}
+@keyframes tz-sube{from{opacity:.6;transform:scale(.4)}to{opacity:0;transform:translate(var(--x),-230px) scale(2.4)}}
