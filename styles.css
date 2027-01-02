@@ -163,7 +163,7 @@ summary{display:flex;align-items:center;gap:10px;min-height:56px;list-style:none
 .chapa em{display:block;font-style:normal;font-weight:700;color:var(--tinta);margin-top:3px}#medallas h3.luego{margin-top:30px}
 .secciones{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 26px}.secciones button{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;text-align:left;background:var(--plato);border-radius:18px;padding:12px 14px}.secciones button:last-child:nth-child(odd){grid-column:1/-1}
 .secciones button>i{font-style:normal;font-size:28px;grid-row:1/3}.secciones b{font:800 18px/1.1 Sofia,sans-serif}.secciones span{font-size:14px;color:var(--suave)}.secciones u{grid-column:1/-1;height:7px;border-radius:4px;background:var(--raya);overflow:hidden;margin-top:9px}.secciones u i{display:block;height:100%;border-radius:4px;background:var(--rojo)}
-.armario{justify-content:flex-start;padding:8px 20px 8px 14px}.armario .muneco-a{height:74px;flex:none}.armario span{margin-left:auto}
+.armario{justify-content:flex-start;padding:8px 20px 8px 14px}.armario .muneco-a{height:74px;flex:none}.cartel.armario b{flex:none;font-size:min(30px,7.2vw)}.armario span{margin-left:auto}
 #sello .luna{margin-bottom:14px}#sello .luna .chapa svg{width:120px;height:120px;margin:0 auto}#sello .boton{margin-top:14px}
 .ajuste{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 0;border-bottom:1.500px solid var(--raya)}
 .ajuste small{display:block;color:var(--suave);font-size:14px;line-height:1.3}

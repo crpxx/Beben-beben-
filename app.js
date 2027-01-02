@@ -132,7 +132,8 @@ function apuntar(d, { f, cl, m, n = 1, t = Date.now() }) {
   S.tragos.sort((a, b) => a.t - b.t);
   if (!guardar()) return;
   const nuevas = medallas(anioDe(t)).filter(x => x.ok && !antes.has(x.id)), da = nuevas.find(x => PREMIOS[x.id] && !tenia.has(x.id)), nueva = da || nuevas[0];
-  const hoy = S.tragos.filter(x => diaDe(x.t) === diaDe(Date.now()) && moja(x)).length;
+  // Los avisos de cuidarse son para lo de hoy: lo de otro día no los saca
+  const hoy = diaDe(t) === diaDe(Date.now()) ? S.tragos.filter(x => diaDe(x.t) === diaDe(Date.now()) && moja(x)).length : 0;
   let msg = azar(UNICAS[d.id] && Math.random() < .5 ? UNICAS[d.id] : GRACIAS[tipoDe({ d: d.id, f, cl })]);
   if (d.sin) msg = azar(['Cero coma cero remordimientos.', 'Tu yo de mañana te lo agradece.']);
   if (hoy === 3 && !d.sin) msg = 'Hoy el coche duerme en la calle.';

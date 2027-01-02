@@ -255,6 +255,9 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
     await p.click('#agua'); await p.click('#agua'); igual('agua 2', await p.tx('#aguas'), '2'); await p.deshacer(); igual('agua 1', (await p.est()).agua.length, 1);
     await p.reload(); igual('sigue al recargar', await p.tx('#total'), '2');
     await p.click('[data-pon=mahou-verde]'); await p.clock.runFor(5100); ok('el aviso se va', !(await p.isVisible('#aviso')));
+    const dice = t => p.evaluate(t => { apuntar(bebida('mahou-verde'), { f: 'tercio', cl: 33, ...(t && { t: Date.now() - t }) }); $('#donde').close(); return $('#aviso span').textContent; }, t);
+    igual('tres de hoy', await p.evaluate(() => S.tragos.length), 3); ok('lo de hace dos días no regaña por lo de hoy', !/coche|agua|cenado/.test(await dice(2 * DIA)));
+    ok('la cuarta de hoy sí', /agua|cenado/.test(await dice(0)));
   });
   await caso('La botella escondida', async () => {
     const p = await abrir({ datos: base(ANIO) }), h = p.locator('.espuma h1');
