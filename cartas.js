@@ -245,7 +245,6 @@ he vuelto con un ex. Más de una vez.
 he escrito a un ex de madrugada.
 me ha gustado la pareja de un amigo.
 he fingido que no me gustaba alguien de este grupo.
-he mandado una foto subida de tono.
 he mandado una foto subida de tono a quien no era.
 he salido con dos personas a la vez.
 me he ido de una casa antes de que se despertara la otra persona.
@@ -491,10 +490,8 @@ Motel|habitación|carretera|hotel|horas
 Afrodisíaco|comida|ostras|sexo|ganas
 `);
 NUNCA.extremo.push(...renglones(`
-he hecho un trío.
 he fantaseado con hacer un trío con gente de esta mesa.
 he fingido un orgasmo.
-he fingido un orgasmo y me han pillado.
 he pensado en otra persona durante el sexo.
 he dicho otro nombre en la cama.
 me he quedado dormido en pleno polvo.
@@ -541,7 +538,6 @@ he acabado en urgencias por una tontería sexual.
 PROBABLE.extremo = renglones(`
 que haya hecho un trío y no lo cuente?
 que monte una orgía y se le olvide comprar hielo?
-que abra un OnlyFans y se forre?
 que abra un OnlyFans y tenga un solo suscriptor: su primo?
 que grite más en la cama?
 que se quede dormido a mitad de un polvo?
@@ -576,7 +572,6 @@ que se acueste con alguien por su piscina?
 que stalkee al ex de su pareja hasta 2014?
 que escriba a su ex antes de que acabe la noche?
 que haga un striptease por veinte euros?
-que haga un striptease gratis y sin que se lo pidan?
 que se excite con una voz de GPS?
 que use el sexo para no fregar?
 que ponga música épica para acostarse con alguien?

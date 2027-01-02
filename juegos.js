@@ -3,12 +3,24 @@
 const pintarJuegos = (() => {
   const d = $('#juego'), MINIMO_MESA = 3, MAXIMO_MESA = 12, TURNO = 60, TURNOS = 3;
   const mezclar = l => { const r = [...l]; for (let i = r.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [r[i], r[k]] = [r[k], r[i]]; } return r; };
-  // Cada mazo se reparte entero antes de repetir carta, aunque se cierre el juego y se vuelva a abrir
-  const mazos = {};
+  // Cada mazo se reparte entero antes de repetir carta, y lo ya visto se recuerda aunque se cierre la app (solo en este móvil)
+  const VISTO = 'apuntamela-cartas', SEGUIDAS = 8, OPCIONES = 12;
+  const visto = (() => { try { const o = JSON.parse(localStorage.getItem(VISTO)); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { return {}; } })();
+  const texto = c => typeof c === 'string' ? c : Array.isArray(c) ? c.join(' ') : c.n || c.p; // los lotes y los temas de El draft van por nombre; las prohibidas, por palabra
+  const marca = c => { let h = 5381; for (const x of texto(c)) h = (h * 33 ^ x.codePointAt(0)) >>> 0; return h.toString(36); };
+  // Para no juntar cartas parecidas: las raíces de las palabras con miga
+  const SOSAS = new Set(['para', 'pero', 'como', 'cada', 'esta', 'este', 'algo', 'alguien', 'sido', 'solo', 'todo', 'todos', 'nunca', 'siempre', 'tener', 'hasta', 'desde', 'cuando', 'donde']);
+  const raices = c => new Set(llano(texto(c)).split(/[^a-zñ]+/).filter(x => x.length > 3 && !SOSAS.has(x)).map(x => x.slice(0, 5)));
   function saca(clave, cartas) {
-    const m = mazos[clave] ||= { quedan: [], ultima: null };
-    if (!m.quedan.length) { m.quedan = mezclar(cartas); if (m.quedan.length > 1 && m.quedan.at(-1) === m.ultima) m.quedan.reverse(); }
-    return m.ultima = m.quedan.pop();
+    const ids = new Map(cartas.map(c => [marca(c), c]));
+    let v = (Array.isArray(visto[clave]) ? visto[clave] : []).filter(x => ids.has(x));
+    // Mazo acabado: vuelve a empezar, pero el último cuarto sigue descansando
+    if (v.length >= ids.size) v = v.slice(v.length - Math.floor(ids.size / 4));
+    const ya = new Set(v), cerca = v.slice(-SEGUIDAS).map(x => raices(ids.get(x)));
+    const parecido = id => { const r = [...raices(ids.get(id))]; return cerca.reduce((s, q) => s + r.filter(x => q.has(x)).length, 0); };
+    const toca = mezclar([...ids.keys()].filter(x => !ya.has(x))).slice(0, OPCIONES).map(id => [parecido(id), id]).reduce((a, b) => b[0] < a[0] ? b : a)[1];
+    visto[clave] = [...v, toca]; try { localStorage.setItem(VISTO, JSON.stringify(visto)); } catch { /* sin sitio, se recuerda hasta cerrar */ }
+    return ids.get(toca);
   }
 
   /* ---------- Dibujos ---------- */

@@ -127,6 +127,8 @@ Siete juegos para cuando os juntáis, todos con un solo móvil que se va pasando
 
 Vienen en modo **Sin filtros (+18)**, con humor adulto. Antes de empezar se puede cambiar a **Para todos**; en El impostor, eligiendo otras categorías.
 
+Hay más de 2.000 cartas y palabras, y el móvil recuerda las que ya han salido: no se repite ninguna hasta acabar su mazo, aunque cierres la app.
+
 ## La penúltima
 
 <img src="docs/penultima.png" alt="Cuatro pantallas de La penúltima: tu amor del año, el podio, el mapa de España y la imagen para compartir" width="100%">
@@ -234,7 +236,7 @@ Web estática, sin compilación ni servidor.
 
 **Añadir una cerveza al catálogo:** una línea más en `CERVEZAS`, dentro de `catalogo.js`. El dibujo se genera solo a partir de los colores.
 
-**Añadir palabras o cartas a los juegos:** una línea más en la lista que toque, dentro de `cartas.js`, o de `lotes.js` si es para El draft. Las reglas y las pantallas están en `juegos.js`.
+**Añadir palabras o cartas a los juegos:** una línea más en la lista que toque, dentro de `cartas.js` o `cartas-mas.js`, o de `lotes.js` si es para El draft. Las reglas y las pantallas están en `juegos.js`.
 
 **Publicar:** GitHub Pages desde la rama `main`, carpeta raíz. En cada cambio de la app hay que subir el número de `CACHE` en `sw.js`: así los móviles que ya la tienen se actualizan solos sin perder sus apuntes. Si solo cambian esta página o `docs/`, no hace falta.
 
