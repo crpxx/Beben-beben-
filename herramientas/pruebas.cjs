@@ -474,6 +474,13 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     }
     await juego(p, 'nunca'); ok('recuerda el tono', await p.getAttribute('[data-v=suave]', 'aria-pressed') === 'true'); await toca(p, 'empezar'); const n = await p.evaluate(() => NUNCA.suave.length), v = new Set();
     for (let i = 0; i < n - 2; i++) { v.add(await p.tx('.ju')); await toca(p, 'carta', 1); } igual('no repite hasta acabar el mazo', v.size, n - 2);
+    { // Al cerrar la app y volver, sigue por donde iba; acabado el mazo, lo último visto descansa
+      const visto = () => p.evaluate(() => JSON.parse(localStorage.getItem('apuntamela-cartas'))['nunca-suave']), entrar = async () => { await p.reload(); await juego(p, 'nunca'); await p.click('[data-v=suave]'); await toca(p, 'empezar'); };
+      await p.evaluate(() => localStorage.removeItem('apuntamela-cartas')); await entrar(); for (let i = 0; i < 4; i++) await toca(p, 'carta', 1); const antes = await visto();
+      await entrar(); const luego = await visto(); ok('recuerda lo ya visto', antes.length === 5 && luego.length === 6 && new Set(luego).size === 6 && antes.every((x, i) => x === luego[i]));
+      while ((await visto()).length < n) await toca(p, 'carta', 1); const cola = (await visto()).slice(-Math.floor(n / 4)); await toca(p, 'carta', 1); const nuevo = await visto(); ok('acabado el mazo, no vuelve lo último', nuevo.length === cola.length + 1 && !cola.includes(nuevo.at(-1)));
+      await p.evaluate(() => localStorage.setItem('apuntamela-cartas', '{"nunca-suave":7}')); await entrar(); igual('un recuerdo roto no estorba', (await visto()).length, 1);
+    }
     igual('cartas bien escritas', await p.evaluate(() => { const rep = l => l.filter((x, i) => l.indexOf(x) !== i); const los = m => [...m.suave, ...m.extremo], q = los(PROHIBIDAS); return [...Object.values(PALABRAS).flatMap(x => rep(x.split('|'))), ...[TEMAS, PRENDAS, NUNCA, PROBABLE].flatMap(m => rep(los(m))), ...rep(q.map(c => c.p)), ...q.filter(c => new Set(c.no).size !== 4 || c.no.some(x => llano(x) === llano(c.p))).map(c => c.p), ...los(PROBABLE).filter(x => !/^que .*\?$/.test(x)), ...los(PREFIERES).filter(x => x.length !== 2)]; }), []);
   });
   await caso('Vestido según la estación', async () => {
