@@ -22,7 +22,7 @@ function hablarChat(datos = {}) {
     pintarPendientes(); return '';
   });
 }
-const mirarChat = (cada = 0) => { if (Date.now() - miradaChat >= cada) hablarChat().then(m => { if ($('#chat').open && !tocado && (!m || m === 'red')) notaChat(m ? SIN_RED : ''); }); };
+const mirarChat = (cada = 0) => { if (Date.now() - miradaChat >= cada) hablarChat().then(m => { if (!$('#chat').open || tocado) return; if (m === 'red') notaChat(SIN_RED); else if (!m && $('#nota-chat').textContent === SIN_RED) notaChat(''); }); };
 
 /* ---------- Lo que falta por leer ---------- */
 function pintarPendientes() {
@@ -64,8 +64,8 @@ function pintarSala(abajo = false) {
 }
 function abrirChat() {
   if (!enChat()) return;
-  tocado = 0; seguroMensaje = false; notaChat(P.chatAviso ? '' : 'Lo lee todo el que está dentro. Se guardan los 300 últimos mensajes en Supabase, y quien lleva la lista puede borrar cualquiera.');
-  sellar({ chatAviso: true }); $('#chat').showModal(); subirHoja(); pintarSala(true); pintarPendientes(); mirarChat();
+  tocado = 0; seguroMensaje = false; notaChat(P.chatAvisado ? '' : 'Lo lee todo el que está dentro. Se guardan los 300 últimos mensajes en Supabase, y quien lleva la lista puede borrar cualquiera.');
+  sellar({ chatAvisado: true }); $('#chat').showModal(); subirHoja(); pintarSala(true); pintarPendientes(); mirarChat();
 }
 async function decirChat() {
   const texto = escribo.value.trim(), b = $('#chat form button'); if (!texto || b.disabled) return;
