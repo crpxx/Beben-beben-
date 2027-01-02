@@ -103,7 +103,9 @@ Tú sales siempre con la etiqueta roja «TÚ», para encontrarte de un vistazo. 
 
 Cada amigo es un personaje. Tócalo y te dice algo; después puedes ponerte con él en un **Cara a cara**. Os compara en total y por tipo de bebida, y en el del año salen además los días sin beber. Es para reírse un rato, no para beber más por subir puestos.
 
-Está apagado hasta que entras, y puedes dejarlo cuando quieras. Qué se ve y qué no, en [Qué pasa con tus datos](#qué-pasa-con-tus-datos).
+Arriba está el **Chat general**, una sola sala para todos los que están dentro, compitan o no. Si hay mensajes nuevos, sale el número en la pestaña. Para borrar uno tuyo, tócalo. Quien lleva la lista puede borrar cualquiera. No manda avisos al móvil.
+
+El ranking está apagado hasta que entras, y puedes dejarlo cuando quieras. Qué se ve y qué no, en [Qué pasa con tus datos](#qué-pasa-con-tus-datos).
 
 ## Juegos para la mesa
 
@@ -141,6 +143,7 @@ Solo salen estas cosas:
 - **La copia en la nube, solo si la activas.** Se guardan también en Supabase tus bebidas, notas y sitios. La app no se los enseña a nadie, pero quien lleva la lista podría llegar a verlos.
 - **Tus totales, solo si entras en un ranking.** En cada uno se te dice qué se comparte antes de entrar, y solo lo ven quienes también están. En el de Amigos, se guarda en Supabase cuántas cervezas, cubatas, tintos y chupitos apuntas esta semana y la pasada, este mes y el pasado, y cada año. De cada año, también litros, bebidas distintas, días sin beber, mejor racha y medallas. Si cambias tu personaje, también se guarda cómo es. Lo ven, con tu nombre, quienes también están en el ranking. Si compartías de antes y no has entrado, solo se comparte lo de cada año. Nunca salen las marcas, las horas, los sitios ni las fotos. Si lo dejas, se borra.
 - **Tu racha, solo si activas el recordatorio.** Se guarda en Supabase la dirección de avisos de tu móvil, cuántos días seguidos llevas y cuál fue el último. Nunca qué apuntaste, ni si ese día bebiste. No se lo enseña a nadie y, si lo apagas, se borra.
+- **Lo que escribes en el chat general.** Se guarda en Supabase con tu nombre y la hora, y lo lee todo el que está dentro. Solo quedan los 300 últimos mensajes. Lo que borras desaparece para todos, y si te borran de la lista, se borran los tuyos.
 - **La zona del mapa que miras**, que se pide a OpenStreetMap para poder dibujarla.
 - **Lo que escribes al buscar un sitio**, que va a OpenStreetMap y, si falla o no encuentra nada, a Photon.
 
@@ -236,11 +239,13 @@ Web estática, sin compilación ni servidor.
 
 **Seguridad:** `index.html` lleva una política que solo deja ejecutar los archivos de la app y conectar con el mapa, los dos buscadores y la lista de acceso. Si se añade otro servicio, hay que añadirlo ahí. Todo lo que se lee del móvil o de una copia pasa por `normal()`, en `app.js`, que lo rehace campo a campo: un dato nuevo que no se añada allí se pierde al recargar.
 
-**Lista de acceso:** `puerta.js` habla con un proyecto de Supabase creado con `herramientas/supabase.sql` y después, en orden, `supabase-2-apuntes.sql`, `supabase-3-copia-opcional.sql`, `supabase-4-amigos.sql`, `supabase-5-competicion.sql`, `supabase-6-tipos.sql`, `supabase-7-avisos.sql`, `supabase-8-chupitos.sql`, `supabase-9-rachas.sql`, `supabase-10-personajes.sql` y `supabase-12-bailes.sql`. Las tablas están cerradas y solo se llega a ellas por funciones que comprueban quién pregunta. La clave que aparece en `puerta.js` es la pública, pensada para estar a la vista: la secreta (`sb_secret_…`) no debe escribirse nunca en el repositorio. Si Supabase no contesta, quien ya estaba dentro sigue dentro. Protege la lista, pero no el programa: con el código a la vista, alguien con conocimientos puede abrir una copia vacía.
+**Lista de acceso:** `puerta.js` habla con un proyecto de Supabase creado con `herramientas/supabase.sql` y después, en orden, `supabase-2-apuntes.sql`, `supabase-3-copia-opcional.sql`, `supabase-4-amigos.sql`, `supabase-5-competicion.sql`, `supabase-6-tipos.sql`, `supabase-7-avisos.sql`, `supabase-8-chupitos.sql`, `supabase-9-rachas.sql`, `supabase-10-personajes.sql`, `supabase-11-chat.sql` y `supabase-12-bailes.sql`. Las tablas están cerradas y solo se llega a ellas por funciones que comprueban quién pregunta. La clave que aparece en `puerta.js` es la pública, pensada para estar a la vista: la secreta (`sb_secret_…`) no debe escribirse nunca en el repositorio. Si Supabase no contesta, quien ya estaba dentro sigue dentro. Protege la lista, pero no el programa: con el código a la vista, alguien con conocimientos puede abrir una copia vacía.
 
 **Copia en la nube:** es opcional. Sin PIN, el servidor no acepta apuntes de nadie. `nube.js` junta lo del móvil con lo guardado comparándolos con la última versión que vieron los dos. Un móvil vacío o con los datos rotos nunca borra nada. El servidor rechaza lo que venga de una versión atrasada, bloquea los intentos de adivinar un PIN y guarda las 30 últimas versiones de cada persona.
 
 **Nota y foto:** están en `momento.js`. La nota va con los apuntes. Las fotos van aparte, en IndexedDB, con el id de su apunte: así no les quitan sitio ni pueden estropearlos.
+
+**Chat general:** `chat.js` pregunta cada cuatro segundos con el chat abierto, y cada minuto con él cerrado. El servidor solo contesta con los mensajes si ha cambiado algo, y no deja pasar de 15 por minuto y persona.
 
 **Amigos:** `amigos.js` envía los totales de `marca()` y `rato()` y recibe los de los demás. El servidor solo se los da a quien también está en el ranking. Un dato que se añada ahí lo ven todos. Los personajes están en `munecos.js`: las piezas y los bailes nuevos se añaden al final de su lista, nunca en medio.
 

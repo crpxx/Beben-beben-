@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<!-- Solo se ejecuta código de la propia app, y solo se puede hablar con el mapa, los dos buscadores de sitios y Supabase, con la lista de quién entra, la copia de quien la activa y los totales de quien compite con sus amigos y la racha de quien pide que se la recuerden -->
+<!-- Solo se ejecuta código de la propia app, y solo se puede hablar con el mapa, los dos buscadores de sitios y Supabase, con la lista de quién entra, la copia de quien la activa y los totales de quien compite con sus amigos, los mensajes del chat y la racha de quien pide que se la recuerden -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; font-src 'self'; connect-src 'self' https://nominatim.openstreetmap.org https://photon.komoot.io https://ztzxjxhannuwkkginyqv.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
@@ -45,7 +45,7 @@
 <main id="medallas" class="vista" hidden></main>
 <nav>
   <button data-ir="barra">La barra</button>
-  <button data-ir="amigos">Amigos</button>
+  <button data-ir="amigos">Amigos<i id="sin-leer" role="img" hidden></i></button>
   <button data-ir="cuenta">La cuenta</button>
   <button data-ir="juegos">Juegos</button>
   <button data-ir="mapa">El mapa</button>
@@ -72,6 +72,7 @@
 <dialog id="creador" aria-label="La botella escondida"></dialog>
 <dialog id="terraza" class="alta" aria-label="La terraza"></dialog>
 <dialog id="clave" aria-label="Tu PIN"></dialog>
+<dialog id="chat" class="alta" aria-label="Chat general"></dialog>
 <dialog id="espejo" class="alta" aria-label="Tu personaje"></dialog>
 <dialog id="guia" class="alta" aria-label="Cómo funciona"></dialog>
 <dialog id="ajustes" class="alta" aria-label="Ajustes"></dialog>
@@ -96,6 +97,7 @@
 <script src="premios.js"></script>
 <script src="medallas.js"></script>
 <script src="amigos.js"></script>
+<script src="chat.js"></script>
 <script src="avisos.js"></script>
 <script src="racha.js"></script>
 <script src="terraza.js"></script>
