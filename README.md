@@ -59,7 +59,7 @@ La primera vez, la app te enseña una guía corta con lo esencial y lo que puede
 | **Ponerle nota y foto** | Nada más apuntar, toca la **cámara** del aviso. Si es de antes, tócala en **La cuenta → Historial**. |
 | **Guardar el sitio** | Si das permiso, se guarda solo al apuntar en el momento. Si no, o si es de otro día, lo pones a mano. |
 
-**La racha** 🔥, encima de «Las de siempre», cuenta los días seguidos con la cuenta al día. Suma cada día que apuntas algo, aunque sea agua, y también si tocas **Hoy, nada**: no hace falta beber para mantenerla. Si ayer se te olvidó, puedes salvarla con **Ayer, nada** o apuntando lo de anoche.
+**La racha** 🔥, encima de «Las de siempre», cuenta los días seguidos con la cuenta al día. Suma cada día que apuntas algo, aunque sea agua, y también si tocas **Hoy, nada**: no hace falta beber para mantenerla. Si ayer se te olvidó, puedes salvarla con **Ayer, nada** o apuntando lo de anoche. En **La cuenta → Ajustes** puedes pedir que te la recuerde a las nueve de la noche, solo si te falta el día.
 
 ### Y luego, a mirar los números
 
@@ -68,7 +68,8 @@ La primera vez, la app te enseña una guía corta con lo esencial y lo que puede
 - **La cuenta:** los litros del año, mes a mes y día a día. Dentro están el historial, para corregir lo apuntado, y las estadísticas. También puedes llevártelo a Excel.
 - **Nota y foto:** la nota, de una a cinco estrellas, es de la bebida y sale también en la carta. La foto es de ese momento. Las del año están juntas en **La cuenta → Fotos**.
 - **El mapa:** tus bares, y cuántas han caído en cada uno.
-- **Medallas:** por probar cosas distintas, por ser fiel a la tuya y también por descansar. Con las flechas ves las de otros años.
+- **Medallas:** más de cien, en siete secciones: cervezas, vinos y tintos, cubatas, cócteles, chupitos, con cabeza (agua, 0,0 y días sin beber) y momentos. Con las flechas ves las de otros años.
+- **Accesorios:** muchas medallas dan uno para tu personaje. Con la Guinness, por ejemplo, te llevas un trébol. Toca una medalla para ver qué da y cómo te queda. Lo que consigues un año no se pierde al siguiente.
 - **El pasaporte:** arriba, en Medallas. Un sello por cada marca de cerveza, por cada ciudad donde bebes y por cada país, tanto si bebes allí como si pruebas una cerveza de allí. Toca un sello para ver cuándo lo conseguiste. Las ciudades salen de los sitios que tienes en el mapa.
 
 <img src="docs/pasaporte.png" alt="Tres páginas del pasaporte: sellos de marcas, de ciudades y de países" width="100%">
@@ -98,7 +99,7 @@ Todo tiene versión de día y de noche: sigue el modo claro u oscuro de tu móvi
 
 El ranking de tu gente: quién lleva más consumiciones apuntadas esta semana, este mes y este año. Hay cinco podios: el total, cervezas, tintos y más, cubatas y chupitos. Un chupito cuenta como chupito aunque sea de ron o de ginebra. Las 0,0 también cuentan. Tiene su propia pestaña, al lado de La barra.
 
-Tú sales siempre con la etiqueta roja «TÚ», para encontrarte de un vistazo. Con «Mi personaje» eliges el vaso, el color, los ojos, la boca, lo que llevas en la cabeza y lo del cuello, y los demás te ven así. Si no lo tocas, te toca uno según tu nombre.
+Tú sales siempre con la etiqueta roja «TÚ», para encontrarte de un vistazo. Con «Mi personaje» eliges el vaso, el color que quieras, los ojos, la boca, lo que llevas en la cabeza y lo del cuello, y también tu baile. Las piezas con candado se abren con las medallas. Los demás te ven así. Quien va en cabeza baila todo el rato, y los demás, al tocarlos. Si no lo cambias, te toca uno según tu nombre.
 
 Cada amigo es un personaje. Tócalo y te dice algo; después puedes ponerte con él en un **Cara a cara**. Os compara en total y por tipo de bebida, y en el del año salen además los días sin beber. Es para reírse un rato, no para beber más por subir puestos.
 
@@ -134,13 +135,14 @@ La tienes todo el año en **La cuenta**, a partir de tres bebidas. Del 15 de dic
 
 ## Qué pasa con tus datos
 
-**Lo que apuntas se queda en tu móvil.** No hay publicidad, y quien lleva la lista no puede ver lo que bebes, salvo que entres en el ranking de Amigos o actives la copia en la nube.
+**Lo que apuntas se queda en tu móvil.** No hay publicidad, y quien lleva la lista no puede ver lo que bebes, salvo que entres en un ranking o actives la copia en la nube.
 
 Solo salen estas cosas:
 
 - **Tu nombre y si tienes acceso**, que se guardan en Supabase, en la lista de quién puede entrar. Solo la ve quien la lleva. Cuando pides entrar o te unes al ranking, le puede llegar un aviso al móvil con tu nombre, cifrado y solo para esa persona. Si quieres que te borren, pídeselo.
 - **La copia en la nube, solo si la activas.** Se guardan también en Supabase tus bebidas, notas y sitios. La app no se los enseña a nadie, pero quien lleva la lista podría llegar a verlos.
-- **Tus totales, solo si entras en el ranking de Amigos.** Se guarda en Supabase cuántas cervezas, cubatas, tintos y chupitos apuntas esta semana y la pasada, este mes y el pasado, y cada año. De cada año, también litros, bebidas distintas, días sin beber, mejor racha y medallas. Si cambias tu personaje, también se guarda cómo es. Lo ven, con tu nombre, quienes también están en el ranking. Si compartías de antes y no has entrado, solo se comparte lo de cada año. Nunca salen las marcas, las horas, los sitios ni las fotos. Si lo dejas, se borra.
+- **Tus totales, solo si entras en un ranking.** En cada uno se te dice qué se comparte antes de entrar, y solo lo ven quienes también están. En el de Amigos, se guarda en Supabase cuántas cervezas, cubatas, tintos y chupitos apuntas esta semana y la pasada, este mes y el pasado, y cada año. De cada año, también litros, bebidas distintas, días sin beber, mejor racha y medallas. Si cambias tu personaje, también se guarda cómo es. Lo ven, con tu nombre, quienes también están en el ranking. Si compartías de antes y no has entrado, solo se comparte lo de cada año. Nunca salen las marcas, las horas, los sitios ni las fotos. Si lo dejas, se borra.
+- **Tu racha, solo si activas el recordatorio.** Se guarda en Supabase la dirección de avisos de tu móvil, cuántos días seguidos llevas y cuál fue el último. Nunca qué apuntaste, ni si ese día bebiste. No se lo enseña a nadie y, si lo apagas, se borra.
 - **Lo que escribes en el chat general.** Se guarda en Supabase con tu nombre y la hora, y lo lee todo el que está dentro. Solo quedan los 300 últimos mensajes. Lo que borras desaparece para todos, y si te borran de la lista, se borran los tuyos.
 - **La zona del mapa que miras**, que se pide a OpenStreetMap para poder dibujarla.
 - **Lo que escribes al buscar un sitio**, que va a OpenStreetMap y, si falla o no encuentra nada, a Photon.
@@ -237,7 +239,7 @@ Web estática, sin compilación ni servidor.
 
 **Seguridad:** `index.html` lleva una política que solo deja ejecutar los archivos de la app y conectar con el mapa, los dos buscadores y la lista de acceso. Si se añade otro servicio, hay que añadirlo ahí. Todo lo que se lee del móvil o de una copia pasa por `normal()`, en `app.js`, que lo rehace campo a campo: un dato nuevo que no se añada allí se pierde al recargar.
 
-**Lista de acceso:** `puerta.js` habla con un proyecto de Supabase creado con `herramientas/supabase.sql` y después, en orden, `supabase-2-apuntes.sql`, `supabase-3-copia-opcional.sql`, `supabase-4-amigos.sql`, `supabase-5-competicion.sql`, `supabase-6-tipos.sql`, `supabase-7-avisos.sql`, `supabase-8-chupitos.sql`, `supabase-9-rachas.sql`, `supabase-10-personajes.sql` y `supabase-11-chat.sql`. Las tablas están cerradas y solo se llega a ellas por funciones que comprueban quién pregunta. La clave que aparece en `puerta.js` es la pública, pensada para estar a la vista: la secreta (`sb_secret_…`) no debe escribirse nunca en el repositorio. Si Supabase no contesta, quien ya estaba dentro sigue dentro. Protege la lista, pero no el programa: con el código a la vista, alguien con conocimientos puede abrir una copia vacía.
+**Lista de acceso:** `puerta.js` habla con un proyecto de Supabase creado con `herramientas/supabase.sql` y después, en orden, `supabase-2-apuntes.sql`, `supabase-3-copia-opcional.sql`, `supabase-4-amigos.sql`, `supabase-5-competicion.sql`, `supabase-6-tipos.sql`, `supabase-7-avisos.sql`, `supabase-8-chupitos.sql`, `supabase-9-rachas.sql`, `supabase-10-personajes.sql`, `supabase-11-chat.sql` y `supabase-12-bailes.sql`. Las tablas están cerradas y solo se llega a ellas por funciones que comprueban quién pregunta. La clave que aparece en `puerta.js` es la pública, pensada para estar a la vista: la secreta (`sb_secret_…`) no debe escribirse nunca en el repositorio. Si Supabase no contesta, quien ya estaba dentro sigue dentro. Protege la lista, pero no el programa: con el código a la vista, alguien con conocimientos puede abrir una copia vacía.
 
 **Copia en la nube:** es opcional. Sin PIN, el servidor no acepta apuntes de nadie. `nube.js` junta lo del móvil con lo guardado comparándolos con la última versión que vieron los dos. Un móvil vacío o con los datos rotos nunca borra nada. El servidor rechaza lo que venga de una versión atrasada, bloquea los intentos de adivinar un PIN y guarda las 30 últimas versiones de cada persona.
 
@@ -245,13 +247,15 @@ Web estática, sin compilación ni servidor.
 
 **Chat general:** `chat.js` pregunta cada cuatro segundos con el chat abierto, y cada minuto con él cerrado. El servidor solo contesta con los mensajes si ha cambiado algo, y no deja pasar de 15 por minuto y persona.
 
-**Amigos:** `amigos.js` envía los totales de `marca()` y `rato()` y recibe los de los demás. El servidor solo se los da a quien también está en el ranking. Un dato que se añada ahí lo ven todos. Los personajes están en `munecos.js`: las piezas nuevas se añaden al final de su lista, nunca en medio.
+**Amigos:** `amigos.js` envía los totales de `marca()` y `rato()` y recibe los de los demás. El servidor solo se los da a quien también está en el ranking. Un dato que se añada ahí lo ven todos. Los personajes están en `munecos.js`: las piezas y los bailes nuevos se añaden al final de su lista, nunca en medio.
 
 **La guía:** está en `guia.js`. Si cambia un apartado, o qué se guarda y dónde, hay que cambiarla también.
 
 **Buscadores de sitios:** al pulsar Buscar, el texto (y nada más) va a [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) y, si falla o no encuentra nada, a [Photon](https://photon.komoot.io). Ambos son gratuitos y para uso ocasional: Nominatim prohíbe buscar en cada tecla y limita a una consulta por segundo entre todos los usuarios de la app.
 
 **La penúltima:** está en `resumen.js`. El dinero se estima con los precios medios de `precios.js`: para ajustarlos, cambia los números. Los contornos de los países de `mundo.json` se generan con `herramientas/mundo.cjs`.
+
+**Las medallas:** están en `medallas.js`, una línea cada una. No cuentan cantidades de alcohol: premian probar cosas distintas y descansar. Lo que da cada una está en `premios.js`; los accesorios nuevos van siempre al final, con un máximo de 36 piezas por apartado contando las de `munecos.js`.
 
 **El pasaporte:** está en `pasaporte.js` y no guarda nada, lo deduce de los apuntes. Si añades una cerveza de una marca que ya existe, comprueba que su sello es el mismo en `FAMILIAS` y `PARIENTES`; si es de un país nuevo, añádelo a `ORIGEN`. La lista de `ciudades.json` se genera con `herramientas/ciudades.cjs`.
 </details>

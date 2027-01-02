@@ -2,7 +2,7 @@
 // El ranking de amigos (herramientas/supabase-4-amigos.sql, supabase-5-competicion.sql, supabase-6-tipos.sql, supabase-8-chupitos.sql y supabase-10-personajes.sql). Apagada hasta que cada uno entra.
 // Del móvil solo salen los totales de marca() y rato(): ni marcas, ni horas, ni sitios. Un dato nuevo aquí es un dato que ven los demás. Aparte va el personaje de cada uno (munecos.js).
 // Solo por consumiciones apuntadas, 0,0 incluidas: en total y por cervezas, tintos y más, cubatas y chupitos (decisión de pepe). Las frases no deben animar a beber más para subir.
-let amigos = null, rival = '', hablando = null, relojAmigos = 0, notaAmigos = '', dicho = null;
+let amigos = null, rival = '', hablando = null, relojAmigos = 0, notaAmigos = '', dicho = null, bailan = '', relojBaile = 0;
 const comparto = () => !PREVIA && !!P?.comparte && P.estado === 'dentro', compito = () => comparto() && P.ratos === true;
 // Lo que ve la app anterior: las cifras de un año
 function marca(a) {
@@ -51,7 +51,7 @@ function mandarNumeros(siempre = false) {
     if (!siempre && j === P.enviado && !(m.periodos && P.caraSinMandar)) return;
     // Los personajes van por su lado: si fallan, cada uno sale con el de su nombre y el ranking sigue
     const mia = P.caraSinMandar ? P.cara : null;
-    const [{ r, mal }, caras] = await Promise.all([pedirle(m.periodos ? 'competir' : 'amigos', { secreto, ...m }), m.periodos ? pedirle('caras', { secreto, cara: mia }) : {}]);
+    const [{ r, mal }, caras] = await Promise.all([pedirle(m.periodos ? 'competir' : 'amigos', { secreto, ...m }), m.periodos ? pedirle('personajes', { secreto, cara: mia }) : {}]);
     if (P.secreto !== secreto || !comparto()) return;
     if (Array.isArray(r)) {
       const c = caras.r && typeof caras.r === 'object' ? caras.r : null, yo = r.find(q => q.yo);
@@ -115,7 +115,7 @@ function pintarAmigos() {
   rival = '';
   const l = tablaDe(), yo = l.find(y => y.q.yo), tu = y => y.q.yo ? 'Tú' : nombreDe(y.q);
   const arriba = l.filter(y => y.v > 0).slice(0, 3), resto = l.filter(y => !arriba.includes(y)), vivos = l.filter(y => y.v !== null).length;
-  const boton = (y, clase, dentro, gesto) => `<button class="${clase}${y.q.yo ? ' soy' : ''}" data-amigo="${esc(idDe(y.q))}" aria-label="${y.v === null ? `${tu(y)}, ${datosDe(y.q) ? 'sin datos' : 'sin estrenar'}` : `${y.puesto}.º, ${tu(y)}, ${pl(y.v, ...PODIOS.find(x => x[0] === cual).slice(4))}`}">${personaje(y.q, gesto)}<b>${tu(y)}</b>${dentro}</button>`;
+  const boton = (y, clase, dentro, gesto) => `<button class="${clase}${y.q.yo ? ' soy' : ''}" data-amigo="${esc(idDe(y.q))}" data-gesto="${gesto}" aria-label="${y.v === null ? `${tu(y)}, ${datosDe(y.q) ? 'sin datos' : 'sin estrenar'}` : `${y.puesto}.º, ${tu(y)}, ${pl(y.v, ...PODIOS.find(x => x[0] === cual).slice(4))}`}">${personaje(y.q, gesto, gesto === 'gana' || idDe(y.q) === bailan)}<b>${tu(y)}</b>${dentro}</button>`;
   const antes = !atras && tipo !== 'a' ? tablaDe(periodo(tipo, 1)).filter(y => y.v > 0 && y.puesto === 1) : [];
   const voy = !amigos ? '' : !arriba.length ? 'Todos a cero. Qué paz.' : !yo?.v ? 'Tú, a cero. Tan a gusto.'
     : `${atras ? 'Quedaste' : 'Vas'} ${yo.puesto}.º de ${vivos}${yo.puesto === 1 && vivos > 1 && !atras ? '. Un agüita entre medias.' : ''}`;
@@ -136,11 +136,16 @@ function pintarCara(q) {
   const fin = !b ? `${nombreDe(q)} aún no ha pasado por aquí. Dale un toque.` : m === s ? `Empate a ${num(m)}. A compartir tapa.` : m > s ? `Llevas ${num(m - s)} más que ${nombreDe(q)}. Te toca pedir agua.` : `${nombreDe(q)} lleva ${num(s - m)} más que tú. Que pida agua.`;
   const litros = (cifra(b, 'cl') || 0) / 100;
   $('#amigos').innerHTML = `<div class="cab"><button class="atras" data-lista aria-label="Volver a Amigos">${FLECHA}</button><h2>Cara a cara</h2></div>${mandos()}
-  <div class="ring"><div class="soy">${personaje(yo, b && m > s ? 'gana' : 'bien')}<b>Tú</b></div><em>VS</em><div>${personaje(q, !b ? 'duerme' : s > m ? 'gana' : 'bien')}<b>${nombreDe(q)}</b></div></div>
+  <div class="ring"><div class="soy">${personaje(yo, b && m > s ? 'gana' : 'bien', true)}<b>Tú</b></div><em>VS</em><div>${personaje(q, !b ? 'duerme' : s > m ? 'gana' : 'bien', true)}<b>${nombreDe(q)}</b></div></div>
   <div class="voy" role="status"><p>${fin}</p></div>`
   + (b ? tira('n', '🍻', 'Consumiciones') + (cifra(b, 'cerveza') !== null ? PODIOS.slice(1).filter(([k]) => cifra(b, k) !== null).map(([k, e, n]) => tira(k, e, n)).join('') : '')
     + (cifra(b, 'cl') !== null ? tira('secos', '🌵', 'Días sin beber')
     + `<p class="que-es">${nombreDe(q)} lleva ${pl(litros, 'litro', 'litros')}, ${pl(cifra(b, 'distintas') || 0, 'bebida distinta', 'bebidas distintas')} y ${pl(cifra(b, 'medallas') || 0, 'medalla', 'medallas')}.</p>` : '') : '');
+}
+// Al tocar a alguien baila un rato. Se cambia solo su dibujo, para no quitarle el foco a nadie
+function pararBaile() {
+  const id = bailan, n = $$('#amigos [data-amigo]').find(z => z.dataset.amigo === id), q = amigos?.find(z => idDe(z) === id); bailan = '';
+  if (n && q && n.dataset.gesto !== 'gana') n.querySelector('svg').outerHTML = personaje(q, n.dataset.gesto);
 }
 async function compartirNumeros(si, b) {
   b.disabled = true; $('#nota-amigos').textContent = 'Un momento…';
@@ -159,6 +164,7 @@ $('#amigos').addEventListener('click', e => {
   if (x.amigo) {
     const l = tablaDe(), y = l.find(z => idDe(z.q) === x.amigo);
     dicho = y.q.yo ? { quien: 'Tú', frase: azar(['Qué buena cara llevas.', 'El espejo no miente.', 'Bébete un vaso de agua, anda.']) } : { quien: nombreDe(y.q), frase: queDice(y, l), id: x.amigo };
+    bailan = x.amigo; clearTimeout(relojBaile); relojBaile = setTimeout(pararBaile, 6000);
     repintarAmigos(); const n = $$('#amigos [data-amigo]').find(z => z.dataset.amigo === x.amigo); n.classList.add('salta'); n.focus({ preventScroll: true }); $('#amigos .voy').scrollIntoView({ block: 'nearest' });
   }
   if (x.reto) { rival = x.reto; pintarAmigos(); $('#amigos').scrollTop = 0; $('#amigos .atras').focus({ preventScroll: true }); }
