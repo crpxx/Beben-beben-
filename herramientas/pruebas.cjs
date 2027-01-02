@@ -28,11 +28,11 @@ function lista(que, q) {
     if (q.que === 'meter') g.gente.push(q.quien); if (q.que === 'sacar') g.gente = g.gente.filter(i => i !== q.quien);
     return { json: { nuevo, grupos: pandillas, personas: gente.filter(x => x.estado === 'dentro').map(x => ({ id: x.id, nombre: x.nombre, yo: x === yo, ranking: !!x.comparte })) } };
   }
-  if (que === 'chat') {
-    if (yo?.estado !== 'dentro') return mal('permiso');
-    if (q.que === 'decir') { if (frena) return mal('despacio'); if (!q.texto || q.texto.length > 500 || !/^[0-9a-f]{64}$/.test(q.ficha)) return mal('datos'); if (!charla.some(m => m.ficha === q.ficha)) charla.push({ id: ++ultimo, de: yo.id, ficha: q.ficha, texto: q.texto, cuando: q.ahora || Date.parse('2027-07-14T18:00:00Z') }); if (seCorta) { seCorta = false; return null; } }
-    if (q.que === 'borrar') charla = charla.filter(m => m.id !== q.cual || m.de !== yo.id && !yo.jefe);
-    const v = `${charla.at(-1)?.id || 0}-${charla.length}`; return { json: v === q.v ? { v } : { v, mensajes: charla.map(({ ficha, ...m }) => ({ ...m, nombre: gente.find(g => g.id === m.de).nombre, yo: m.de === yo.id })) } };
+  if (que === 'salas') {
+    if (yo?.estado !== 'dentro') return mal('permiso'); const mias = [{ id: null, nombre: null }, ...pandillas.filter(g => g.gente.includes(yo.id))], esta = m => mias.some(s => s.id === (m.sala || null));
+    if (q.que === 'decir') { if (!esta(q)) return mal('sala'); if (frena) return mal('despacio'); if (!q.texto || q.texto.length > 500 || !/^[0-9a-f]{64}$/.test(q.ficha)) return mal('datos'); if (!charla.some(m => m.ficha === q.ficha)) charla.push({ id: ++ultimo, de: yo.id, ficha: q.ficha, sala: q.sala, texto: q.texto, cuando: Date.parse('2027-07-14T18:00:00Z') }); if (seCorta) { seCorta = false; return null; } }
+    if (q.que === 'borrar') charla = charla.filter(m => m.id !== q.cual || !esta(m) || m.de !== yo.id && !yo.jefe);
+    return { json: mias.map(({ id, nombre }) => { const l = charla.filter(m => (m.sala || null) === id), v = `${l.at(-1)?.id || 0}-${l.length}`; return { id, nombre, v, mensajes: v === q.v?.[id || 'general'] ? null : l.map(({ ficha, sala, ...m }) => ({ ...m, nombre: gente.find(g => g.id === m.de).nombre, yo: m.de === yo.id })) }; }) };
   }
   if (que === 'avisos') {
     if (q.que === 'quitar') { if (yo) yo.movil = null; return { json: { si: false } }; } if (!yo?.jefe) return mal('permiso');
@@ -622,7 +622,21 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     await p.click('.mio [data-toca]'); await p.click('[data-borra]'); igual('pregunta antes', charla.length, 5); await p.click('[data-borra]'); await p.waitForFunction(() => /borrado/.test(document.querySelector('#nota-chat').textContent)); igual('borra lo mío', charla.some(m => m.texto === 'Yo bajo'), false);
     await p.click('#chat .cerrar'); di('a1', 'Eo', '2027-07-14T18:02:00Z'); await p.clock.runFor(70000); await p.waitForSelector('#sin-leer:not([hidden])'); igual('cerrado, cuenta lo nuevo', await num(p), '1'); igual('y lo leído se guarda', await p.evaluate(() => JSON.parse(localStorage.getItem('apuntamela-acceso')).chatVisto), 5);
     gente.find(g => g.id === 'yo').jefe = true; await p.reload(); await p.waitForFunction(() => P.jefe); await p.ir('amigos'); await p.click('[data-chat]'); await p.waitForSelector('.dice:not(.mio) [data-toca]'); ok('quien manda borra cualquiera', true);
-    gente.find(g => g.id === 'yo').estado = 'fuera'; await p.clock.runFor(9000); await p.waitForSelector('#chat:not([open])', { state: 'attached' }); igual('a quien se echa se le cierra', await p.evaluate(() => mensajes), null);
+    gente.find(g => g.id === 'yo').estado = 'fuera'; await p.clock.runFor(9000); await p.waitForSelector('#chat:not([open])', { state: 'attached' }); igual('a quien se echa se le cierra', await p.evaluate(() => salas), null);
+  });
+  await caso('El chat de cada grupo', async () => {
+    for (const n of ['a1', 'b2']) gente.push({ id: n, llave: (n === 'a1' ? 'b' : 'c').repeat(64), nombre: n === 'a1' ? 'Ana' : 'Beto', estado: 'dentro' });
+    const di = (de, texto, sala) => charla.push({ id: ++ultimo, de, texto, sala, cuando: Date.parse('2027-07-14T10:00:00Z') }), dice = () => p.$$eval('.bocadillo', l => l.map(x => x.firstChild.textContent)), marcada = () => p.tx('#chat .salas [aria-pressed=true]');
+    pandillas = [{ id: 'g1', nombre: '<i>Pueblo</i>', gente: ['yo', 'a1'] }, { id: 'g2', nombre: 'Curro', gente: ['yo', 'b2'] }, { id: 'g3', nombre: 'Ajeno', gente: ['b2'] }];
+    di('a1', 'para todos'); di('b2', 'del curro', 'g2'); di('a1', 'del pueblo', 'g1'); di('b2', 'secreto', 'g3');
+    const p = await abrir({ datos: base(ANIO), ahora: J }); await p.waitForSelector('#sin-leer:not([hidden])'); igual('suma lo de todas mis salas', await p.locator('#sin-leer').textContent(), '3'); await p.ir('amigos'); ok('enseña lo último y dónde', /Chats/.test(await p.tx('.a-chat')) && /Pueblo<\/i>. Ana: del pueblo/.test(await p.tx('.a-chat')), await p.tx('.a-chat'));
+    await p.click('[data-chat]'); igual('abre la de lo último', [await dice(), await p.locator('#chat [data-sala]').count(), await p.locator('#chat .salas i').count()], [['del pueblo'], 3, 0]); ok('avisa de quién lo lee', /quien está en este grupo/.test(await p.tx('#nota-chat'))); ok('lo ajeno no llega', !(await p.evaluate(() => JSON.stringify(salas))).includes('secreto'));
+    await p.fill('#chat textarea', 'a medias'); await p.click('[data-sala=g2]'); igual('cada sala con lo suyo y su borrador', [await dice(), await p.inputValue('#chat textarea')], [['del curro'], '']); await p.fill('#chat textarea', 'Hola curro'); await p.press('#chat textarea', 'Enter'); await p.waitForSelector('.mio'); igual('va a su sala', [charla.at(-1).texto, charla.at(-1).sala], ['Hola curro', 'g2']);
+    await p.click('[data-sala=""]'); igual('la general, sin lo de los grupos', await dice(), ['para todos']); ok('todo leído', await p.locator('#sin-leer').isHidden()); await p.click('[data-sala=g1]'); igual('el borrador sigue', await p.inputValue('#chat textarea'), 'a medias'); ok('el aviso sale una vez', !/este grupo/.test(await p.locator('#nota-chat').textContent()));
+    di('b2', 'otra', 'g2'); await p.clock.runFor(9000); await p.waitForSelector('[data-sala=g2] em'); igual('dice en cuál hay algo nuevo, y no cambia sola', [await p.tx('[data-sala=g2] em'), await marcada()], ['1', '<i>Pueblo</i>']);
+    pandillas[0].gente = ['a1']; await p.click('#chat form button'); await p.waitForFunction(() => /Ya no estás/.test(document.querySelector('#nota-chat').textContent)); igual('si te sacan, no se manda y pasa a la general', [charla.some(m => m.texto === 'a medias'), await marcada(), await p.inputValue('#chat textarea'), await p.locator('[data-sala=g1]').count()], [false, 'General', '', 0]);
+    pandillas = []; await p.clock.runFor(9000); await p.waitForFunction(() => document.querySelector('#chat .salas').hidden); igual('sin grupos queda como antes', await p.tx('#chat h2'), 'Chat general');
+    await p.click('#chat .cerrar'); igual('sin errores', p.err, []);
   });
   await caso('Amigos con la copia en la nube', async () => {
     gente.push({ id: 'yo2', llave: 'f'.repeat(64), nombre: 'Marta', estado: 'dentro', pin: '604812', comparte: true, ratos: true, marcas: { 2027: { n: 5 } }, nube: { rev: 3, viejas: [], datos: base(ANIO) } });

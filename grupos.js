@@ -24,11 +24,11 @@ function pintarGrupos(m = '') {
     grupoAbierto = '';
     d.innerHTML = asa('Grupos') + (!mando ? '' : (mando.grupos.length ? `<div class="opciones">${mando.grupos.map(x => `<button class="opcion" data-hace="abrir" data-id="${esc(x.id)}"><b>${esc(x.nombre)}</b><span>${pl(x.gente.length, 'persona', 'personas')}</span></button>`).join('')}</div>` : '')
       + `<h3>Grupo nuevo</h3>${campoGrupo('')}<button class="boton" data-hace="crear">Crear grupo</button>
-      <p class="pista">Solo tú creas grupos y metes gente. En Amigos, cada uno ve los grupos en los que está, con su propio ranking. En «Todos» sigue saliendo todo el mundo.</p>`);
+      <p class="pista">Solo tú creas grupos y metes gente. En Amigos, cada uno ve los grupos en los que está, con su propio ranking. En «Todos» sigue saliendo todo el mundo. Cada grupo tiene también su chat.</p>`);
   } else {
     d.innerHTML = asa(esc(g.nombre), true) + mando.personas.map(p => { const si = g.gente.includes(p.id);
       return `<div class="ajuste"><div><b>${esc(p.nombre)}</b><small>${p.yo ? 'Tú' : ''}${p.ranking ? '' : `${p.yo ? ', aún sin' : 'Aún sin'} entrar en el ranking`}</small></div><button class="ficha-op" data-hace="${si ? 'sacar' : 'meter'}" data-id="${esc(p.id)}" aria-pressed="${si}" aria-label="${esc(p.nombre)}, en el grupo">${si ? 'Dentro' : 'Añadir'}</button></div>`; }).join('')
-      + `<p class="pista">Quien aún no ha entrado en el ranking saldrá en el grupo cuando entre.</p><h3>Nombre</h3>${campoGrupo(g.nombre)}<button class="boton flojo" data-hace="nombrar">Guardar nombre</button><button class="enlace otro" data-hace="borrar">${seguroGrupo ? '¿Seguro? Pulsa otra vez' : 'Borrar grupo'}</button>`;
+      + `<p class="pista">Quien aún no ha entrado en el ranking saldrá en el del grupo cuando entre, pero ya puede usar su chat. Quien añadas verá también lo escrito antes. Si borras el grupo, se borra su chat.</p><h3>Nombre</h3>${campoGrupo(g.nombre)}<button class="boton flojo" data-hace="nombrar">Guardar nombre</button><button class="enlace otro" data-hace="borrar">${seguroGrupo ? '¿Seguro? Pulsa otra vez' : 'Borrar grupo'}</button>`;
   }
   d.scrollTop = y;
 }

@@ -103,9 +103,9 @@ Tú sales siempre con la etiqueta roja «TÚ», para encontrarte de un vistazo. 
 
 Cada amigo es un personaje. Tócalo y te dice algo; después puedes ponerte con él en un **Cara a cara**. Os compara en total y por tipo de bebida, y en el del año salen además los días sin beber. Es para reírse un rato, no para beber más por subir puestos.
 
-Arriba está el **Chat general**, una sola sala para todos los que están dentro, compitan o no. Si hay mensajes nuevos, sale el número en la pestaña. Para borrar uno tuyo, tócalo. Quien lleva la lista puede borrar cualquiera. No manda avisos al móvil.
+Arriba está el **Chat general**, una sola sala para todos los que están dentro, compitan o no. Si hay mensajes nuevos, sale el número en la pestaña. Si estás en algún grupo, ahí mismo eliges entre el general y el de tu grupo. Para borrar uno tuyo, tócalo. Quien lleva la lista puede borrar cualquiera. No manda avisos al móvil.
 
-**Grupos.** Quien lleva la lista puede hacer grupos (los del trabajo, los del pueblo…) y meter a cada uno en los suyos, desde **Amigos** o desde **Quién entra**. Si estás en alguno, arriba eliges entre **Todos**, el ranking general con todo el mundo, y el de tu grupo. Solo ves los grupos en los que estás. El chat general no va por grupos.
+**Grupos.** Quien lleva la lista puede hacer grupos (los del trabajo, los del pueblo…) y meter a cada uno en los suyos, desde **Amigos** o desde **Quién entra**. Si estás en alguno, arriba eliges entre **Todos**, el ranking general con todo el mundo, y el de tu grupo. Solo ves los grupos en los que estás. Cada grupo tiene además su propio chat, aunque no hayas entrado en el ranking.
 
 El ranking está apagado hasta que entras, y puedes dejarlo cuando quieras. Qué se ve y qué no, en [Qué pasa con tus datos](#qué-pasa-con-tus-datos).
 
@@ -149,6 +149,7 @@ Solo salen estas cosas:
 - **En qué grupos estás**, si quien lleva la lista te mete en alguno. Se guarda en Supabase y lo ven quienes están en ese mismo grupo, cuando estás en el ranking.
 - **Tu racha, solo si activas el recordatorio.** Se guarda en Supabase la dirección de avisos de tu móvil, cuántos días seguidos llevas y cuál fue el último. Nunca qué apuntaste, ni si ese día bebiste. No se lo enseña a nadie y, si lo apagas, se borra.
 - **Lo que escribes en el chat general.** Se guarda en Supabase con tu nombre y la hora, y lo lee todo el que está dentro. Solo quedan los 300 últimos mensajes. Lo que borras desaparece para todos, y si te borran de la lista, se borran los tuyos.
+- **Lo que escribes en el chat de un grupo.** Se guarda igual, con 300 mensajes por grupo, y solo lo lee quien está en él, también quien entre más tarde. Quien lleva la lista podría llegar a verlo aunque no esté en el grupo. Si se borra el grupo, se borra su chat.
 - **La zona del mapa que miras**, que se pide a OpenStreetMap para poder dibujarla.
 - **Lo que escribes al buscar un sitio**, que va a OpenStreetMap y, si falla o no encuentra nada, a Photon.
 
@@ -244,13 +245,13 @@ Web estática, sin compilación ni servidor.
 
 **Seguridad:** `index.html` lleva una política que solo deja ejecutar los archivos de la app y conectar con el mapa, los dos buscadores y la lista de acceso. Si se añade otro servicio, hay que añadirlo ahí. Todo lo que se lee del móvil o de una copia pasa por `normal()`, en `app.js`, que lo rehace campo a campo: un dato nuevo que no se añada allí se pierde al recargar.
 
-**Lista de acceso:** `puerta.js` habla con un proyecto de Supabase creado con `herramientas/supabase.sql` y después, en orden, `supabase-2-apuntes.sql`, `supabase-3-copia-opcional.sql`, `supabase-4-amigos.sql`, `supabase-5-competicion.sql`, `supabase-6-tipos.sql`, `supabase-7-avisos.sql`, `supabase-8-chupitos.sql`, `supabase-9-rachas.sql`, `supabase-10-personajes.sql`, `supabase-11-chat.sql`, `supabase-12-bailes.sql`, `supabase-13-terraza.sql` y `supabase-14-grupos.sql`. Las tablas están cerradas y solo se llega a ellas por funciones que comprueban quién pregunta. La clave que aparece en `puerta.js` es la pública, pensada para estar a la vista: la secreta (`sb_secret_…`) no debe escribirse nunca en el repositorio. Si Supabase no contesta, quien ya estaba dentro sigue dentro. Protege la lista, pero no el programa: con el código a la vista, alguien con conocimientos puede abrir una copia vacía.
+**Lista de acceso:** `puerta.js` habla con un proyecto de Supabase creado con `herramientas/supabase.sql` y después, en orden, `supabase-2-apuntes.sql`, `supabase-3-copia-opcional.sql`, `supabase-4-amigos.sql`, `supabase-5-competicion.sql`, `supabase-6-tipos.sql`, `supabase-7-avisos.sql`, `supabase-8-chupitos.sql`, `supabase-9-rachas.sql`, `supabase-10-personajes.sql`, `supabase-11-chat.sql`, `supabase-12-bailes.sql`, `supabase-13-terraza.sql`, `supabase-14-grupos.sql` y `supabase-15-chat-grupos.sql`. Las tablas están cerradas y solo se llega a ellas por funciones que comprueban quién pregunta. La clave que aparece en `puerta.js` es la pública, pensada para estar a la vista: la secreta (`sb_secret_…`) no debe escribirse nunca en el repositorio. Si Supabase no contesta, quien ya estaba dentro sigue dentro. Protege la lista, pero no el programa: con el código a la vista, alguien con conocimientos puede abrir una copia vacía.
 
 **Copia en la nube:** es opcional. Sin PIN, el servidor no acepta apuntes de nadie. `nube.js` junta lo del móvil con lo guardado comparándolos con la última versión que vieron los dos. Un móvil vacío o con los datos rotos nunca borra nada. El servidor rechaza lo que venga de una versión atrasada, bloquea los intentos de adivinar un PIN y guarda las 30 últimas versiones de cada persona.
 
 **Nota y foto:** están en `momento.js`. La nota va con los apuntes. Las fotos van aparte, en IndexedDB, con el id de su apunte: así no les quitan sitio ni pueden estropearlos.
 
-**Chat general:** `chat.js` pregunta cada cuatro segundos con el chat abierto, y cada minuto con él cerrado. El servidor solo contesta con los mensajes si ha cambiado algo, y no deja pasar de 15 por minuto y persona.
+**Chat:** las salas son la general y una por grupo, y el servidor solo da las de quien pregunta. `chat.js` pregunta cada cuatro segundos con el chat abierto, y cada minuto con él cerrado. El servidor solo contesta con los mensajes si ha cambiado algo, y no deja pasar de 15 por minuto y persona.
 
 **Amigos:** `amigos.js` envía los totales de `marca()` y `rato()` y recibe los de los demás. El servidor solo se los da a quien también está en el ranking. Un dato que se añada ahí lo ven todos. Los personajes están en `munecos.js`: las piezas y los bailes nuevos se añaden al final de su lista, nunca en medio. Los grupos están en `grupos.js` y `supabase-14-grupos.sql`: son el mismo ranking con menos gente, y solo los cambia quien manda.
 
