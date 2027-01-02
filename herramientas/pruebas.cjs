@@ -102,6 +102,7 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
   }
   const ANIO = [T('a', 'mahou-verde', '2026-05-01T20:00'), T('b', 'mahou-verde', '2027-01-01T01:30'), T('c', 'eg-especial', '2027-06-12T21:00', { p: [40.4155, -3.7074], s: 'Bar Uno' }), T('d', 'tinto-verano', '2027-06-13T03:00', { p: [40.4155, -3.7074], s: 'Bar Uno' }), T('e', 'mahou-sin', '2027-07-01T14:00', { p: [41.38, 2.17] }), T('g', 'garrafon', '2027-07-13T23:00', { cl: 30, f: 'tubo', m: 'cola' })];
   const J = '2027-07-14T20:00:00';
+  const deHoy = ANIO.filter(t => new Date(t.t).getFullYear() === new Date().getFullYear()); // para las pruebas que van con la fecha de verdad
   const sitioDe = async (p, i = 0) => { await p.locator('.linea [data-momento]').nth(i).click(); await p.click('#momento [data-donde]'); };
 
   await caso('Bienvenida', async () => {
@@ -145,7 +146,7 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
   });
   await caso('Quien ya la usaba', async () => {
     let p = await abrir({ pase: false, datos: base(ANIO) }); ok('se le pregunta el nombre', /Ahora hay lista/.test(await p.tx('#puerta')));
-    await pedirA(p, 'Luis'); await p.waitForFunction(() => !document.querySelector('#puerta').open); igual('entra mientras espera', [gente[0].estado, await p.tx('#total')], ['espera', '1']);
+    await pedirA(p, 'Luis'); await p.waitForFunction(() => !document.querySelector('#puerta').open); igual('entra mientras espera', [gente[0].estado, await p.tx('#total')], ['espera', String(deHoy.length)]);
     await p.click('[data-pon=mahou-verde]'); await p.reload(); await p.waitForTimeout(200); ok('sigue dentro al recargar', !(await puerta(p))); igual('con lo suyo intacto', (await p.est()).tragos.length, ANIO.length + 1);
     gente[0].estado = 'fuera'; await p.reload(); await p.waitForSelector('#puerta[open]'); ok('si se le dice que no, se cierra', /no puedes pasar/.test(await p.tx('#puerta')));
     gente = []; cortado = true; p = await abrir({ pase: false, datos: base(ANIO) }); await pedirA(p, 'Eva'); await p.waitForFunction(() => !document.querySelector('#puerta').open); igual('lista caída: entra igual', (await p.est()).tragos.length, ANIO.length);
@@ -173,9 +174,9 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
     // Los dos a la vez, uno sin red
     const corta = (x, si) => x.context().setOffline(si);
     await corta(p, true); await p.click('[data-pon=mahou-roja]'); await p.waitForTimeout(100);
-    await q.click('[data-pon=mahou-verde]'); await q.ir('cuenta'); await q.click('[data-hoja=historial]'); await q.locator('summary').evaluateAll(l => l.forEach(x => { x.parentElement.open = true; })); await q.click('[data-quitar=a]'); await hasta(() => !nubeDe('Leo').datos.tragos.some(t => t.id === 'a'), 'borrar también sube');
+    await q.click('[data-pon=mahou-verde]'); await q.ir('cuenta'); await q.click('[data-hoja=historial]'); await q.locator('summary').evaluateAll(l => l.forEach(x => { x.parentElement.open = true; })); await q.click(`[data-quitar=${deHoy[0].id}]`); await hasta(() => !nubeDe('Leo').datos.tragos.some(t => t.id === deHoy[0].id), 'borrar también sube');
     await corta(p, false); await hasta(() => nubeDe('Leo').datos.tragos.some(t => t.d === 'mahou-roja'), 'lo apuntado sin red sube al volver'); await p.waitForTimeout(300);
-    const fin = nubeDe('Leo').datos.tragos.map(t => t.id).sort(); igual('juntos: ni se pierde ni resucita', [fin.length, fin.includes('a'), (await p.est()).tragos.map(t => t.id).sort().join() === fin.join()], [ANIO.length + 3, false, true]);
+    const fin = nubeDe('Leo').datos.tragos.map(t => t.id).sort(); igual('juntos: ni se pierde ni resucita', [fin.length, fin.includes(deHoy[0].id), (await p.est()).tragos.map(t => t.id).sort().join() === fin.join()], [ANIO.length + 3, false, true]);
     // Datos perdidos o rotos en el móvil: no borran lo guardado
     await p.evaluate(k => localStorage.removeItem(k), CLAVE); await p.reload(); await p.waitForFunction(([k, n]) => JSON.parse(localStorage.getItem(k) || '{}').tragos?.length === n, [CLAVE, fin.length]); igual('móvil vaciado: se recupera', nubeDe('Leo').datos.tragos.length, fin.length);
     await p.evaluate(k => localStorage.setItem(k, '{"tragos":[{"mal":1}]}'), CLAVE); await p.reload(); await p.waitForFunction(([k, n]) => JSON.parse(localStorage.getItem(k) || '{}').tragos?.length === n, [CLAVE, fin.length]); igual('datos rotos: se recupera', nubeDe('Leo').datos.tragos.length, fin.length);
@@ -639,9 +640,9 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     let p = await abrir({ pase: false, prep: sinVer() }); await p.click('[data-tipicas]'); await p.click('[data-si]'); await p.waitForSelector('#guia[open]'); ok('sale sola al nuevo', true);
     await p.waitForFunction(() => /permiso/.test(document.querySelector('#nota-guia')?.textContent)); ok('sin permiso, lo cuenta', true);
     igual('todos los apartados del menú', await p.$$eval('#guia li b', l => l.map(x => x.textContent)), await p.$$eval('nav button', l => l.map(x => x.textContent)));
-    const estados = () => p.$$eval('#guia summary span', l => l.map(x => x.textContent)); igual('todo apagado', await estados(), ['No', 'No', 'No', 'No']);
+    const estados = () => p.$$eval('#guia summary span', l => l.map(x => x.textContent)); igual('todo apagado', await estados(), ['No', 'No', 'No', 'No', 'No']);
     await p.click('[data-de=nube] summary'); await p.click('[data-activa=nube]'); await p.fill('#clave-nombre', 'Leo'); await p.fill('#clave .clavepin', '604812'); await p.click('[data-poner]'); await p.waitForFunction(() => !document.querySelector('#clave').open);
-    igual('copia activada desde la guía, y sigue abierta', [await estados(), await p.isVisible('[data-activa=nube]')], [['No', 'No', 'Sí', 'No'], true]); ok('el sitio dice que sube', /y en tu copia en la nube/.test(await p.locator('[data-de=sitio] p').textContent()));
+    igual('copia activada desde la guía, y sigue abierta', [await estados(), await p.isVisible('[data-activa=nube]')], [['No', 'No', 'Sí', 'No', 'No'], true]); ok('el sitio dice que sube', /y en tu copia en la nube/.test(await p.locator('[data-de=sitio] p').textContent()));
     await p.click('[data-de=tope] summary'); await p.click('[data-activa=tope]'); ok('lleva a Ajustes', await p.isVisible('#ajustes[open]') && !(await p.isVisible('#guia[open]'))); await p.click('#ajustes .cerrar');
     await p.click('[data-guia]'); await p.click('[data-de=numeros] summary'); await p.click('[data-activa=numeros]'); ok('lleva a Amigos', await p.isVisible('[data-comparte=si]'));
     await p.reload(); await p.waitForTimeout(900); ok('no vuelve a salir', !(await p.isVisible('#guia[open]')));
@@ -735,7 +736,7 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
   });
   await caso('Recordatorio de la racha', async () => {
     gente.push({ id: 'yo', llave: LLAVE, nombre: 'Prueba', estado: 'dentro', jefe: false, pedido: '2027-01-01' });
-    const movil = permiso => ({ content: `window.APUNTAMELA_RECORDATORIO = true; if (!localStorage.getItem('apuntamela-acceso')) localStorage.setItem('apuntamela-acceso', '${JSON.stringify({ secreto: LLAVE, estado: 'dentro', guia: true })}');
+    const movil = permiso => ({ content: `if (!localStorage.getItem('apuntamela-acceso')) localStorage.setItem('apuntamela-acceso', '${JSON.stringify({ secreto: LLAVE, estado: 'dentro', guia: true })}');
       (() => { let s = null, per = 'default'; Notification.requestPermission = async () => per = '${permiso}'; Object.defineProperty(Notification, 'permission', { get: () => localStorage.per || per });
       const pm = { getSubscription: async () => s, subscribe: async o => s = { options: o, toJSON: () => ({ endpoint: 'https://web.push.apple.com/x', keys: { p256dh: 'p', auth: 'a' } }), unsubscribe: async () => { s = null; } } };
       Object.defineProperty(navigator.serviceWorker, 'ready', { get: async () => ({ pushManager: pm }) }); })();` });
