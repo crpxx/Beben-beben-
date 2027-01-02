@@ -423,3 +423,5 @@ img.grande{display:block;margin:auto;max-width:100%;max-height:46dvh;border-radi
 .tz-nota{text-align:center;font-weight:600;margin-top:10px}.tz-nota:empty{display:none}
 .tz-humo i{position:absolute;bottom:-30px;width:44px;height:44px;border-radius:50%;background:#fff;filter:blur(9px);animation:tz-sube 2.2s ease-out both}
 @keyframes tz-sube{from{opacity:.6;transform:scale(.4)}to{opacity:0;transform:translate(var(--x),-230px) scale(2.4)}}
+.fila.grupos{padding-block:0 10px}.fila.grupos .ficha-op{max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.grupos .editar{background:none;border:2px dashed var(--raya)}
+#grupos .asa{gap:10px}#grupos .asa h2{flex:1;min-width:0;overflow-wrap:anywhere}#grupos h3{font:800 19px/1 Sofia,sans-serif;margin:26px 0 10px}#grupos .ajuste b{overflow-wrap:anywhere}#grupos .ajuste .ficha-op{min-width:96px}#nota-grupos{text-align:center;font-weight:600}#nota-grupos:not(:empty){margin-bottom:8px}#grupos input{margin-bottom:10px}

@@ -51,7 +51,7 @@ function mandarNumeros(siempre = false) {
     if (!siempre && j === P.enviado && !(m.periodos && P.caraSinMandar)) return;
     // Los personajes van por su lado: si fallan, cada uno sale con el de su nombre y el ranking sigue
     const mia = P.caraSinMandar ? P.cara : null;
-    const [{ r, mal }, caras] = await Promise.all([pedirle(m.periodos ? 'competir' : 'amigos', { secreto, ...m }), m.periodos ? pedirle('personajes', { secreto, cara: mia }) : {}]);
+    const [{ r, mal }, caras] = await Promise.all([pedirle(m.periodos ? 'competir' : 'amigos', { secreto, ...m }), m.periodos ? pedirle('personajes', { secreto, cara: mia }) : {}, m.periodos && traerGrupos()]);
     if (P.secreto !== secreto || !comparto()) return;
     if (Array.isArray(r)) {
       const c = caras.r && typeof caras.r === 'object' ? caras.r : null, yo = r.find(q => q.yo);
@@ -83,7 +83,7 @@ function datosDe(q, p = periodo()) {
 const cifra = (o, k) => o && Number.isFinite(Number(o[k] ?? NaN)) ? Math.max(0, Number(o[k])) : null;
 // De mayor a menor, los empates con el mismo puesto y al final quien duerme
 function tablaDe(p = periodo()) {
-  const l = (amigos || []).map(q => ({ q, v: cifra(datosDe(q, p), cual) })).sort((a, b) => (b.v ?? -1) - (a.v ?? -1) || String(a.q.nombre).localeCompare(b.q.nombre, 'es'));
+  const l = enGrupo(amigos || []).map(q => ({ q, v: cifra(datosDe(q, p), cual) })).sort((a, b) => (b.v ?? -1) - (a.v ?? -1) || String(a.q.nombre).localeCompare(b.q.nombre, 'es'));
   l.forEach((x, i) => { x.puesto = i && x.v === l[i - 1].v ? l[i - 1].puesto : i + 1; }); return l;
 }
 const FRASES = {
@@ -119,15 +119,17 @@ function pintarAmigos() {
   const antes = !atras && tipo !== 'a' ? tablaDe(periodo(tipo, 1)).filter(y => y.v > 0 && y.puesto === 1) : [];
   const voy = !amigos ? '' : !arriba.length ? 'Todos a cero. Qué paz.' : !yo?.v ? 'Tú, a cero. Tan a gusto.'
     : `${atras ? 'Quedaste' : 'Vas'} ${yo.puesto}.º de ${vivos}${yo.puesto === 1 && vivos > 1 && !atras ? '. Un agüita entre medias.' : ''}`;
-  m.innerHTML = '<div class="cab"><h2>Amigos</h2><button class="ficha-op" data-espejo>Mi personaje</button></div>' + mandos() + `<div class="cuales" role="group" aria-label="Podio">${PODIOS.map(([k, e, n]) => `<button data-cual="${k}" aria-pressed="${k === cual}"><i aria-hidden="true">${e}</i>${n}</button>`).join('')}</div>`
+  const corrido = $('#amigos .grupos')?.scrollLeft || 0;
+  m.innerHTML = '<div class="cab"><h2>Amigos</h2><button class="ficha-op" data-espejo>Mi personaje</button></div>' + filaGrupos() + mandos() + `<div class="cuales" role="group" aria-label="Podio">${PODIOS.map(([k, e, n]) => `<button data-cual="${k}" aria-pressed="${k === cual}"><i aria-hidden="true">${e}</i>${n}</button>`).join('')}</div>`
     + (arriba.length ? `<div class="podio">${arriba.map((y, i) => boton(y, `p${i + 1} h${y.puesto}`, `<span><strong>${num(y.v)}</strong><em>${y.puesto}.º</em></span>`, y.puesto === 1 ? 'gana' : 'bien')).join('')}</div>` : '')
     + (amigos ? `<div class="voy" role="status">${dicho ? `<p><b>${dicho.quien}</b>«${dicho.frase}»</p>${dicho.id ? `<button class="ficha-op" data-reto="${esc(dicho.id)}">Cara a cara</button>` : '<button class="ficha-op" data-espejo>Cambiarme</button>'}` : `<p>${voy}</p>`}</div>` : '')
     + `<p class="que-es">${PODIOS.find(x => x[0] === cual)[3]}</p>`
     + (resto.length ? `<div class="barra-a">${resto.map(y => boton(y, 'banqueta', `<small>${y.v === null ? datosDe(y.q) ? 'Sin datos' : 'Sin estrenar' : `${y.puesto}.º · ${num(y.v)}`}</small>`, datosDe(y.q) ? 'bien' : 'duerme')).join('')}</div>` : '')
     + (antes.length ? `<p class="corona">👑 ${tipo === 's' ? 'La semana pasada' : `En ${periodo('m', 1).n}`} ${antes.length > 1 ? 'llevaron la corona' : antes[0].q.yo ? 'llevaste la corona' : 'llevó la corona'}${cual === 'n' ? '' : ` de ${PODIOS.find(x => x[0] === cual)[2].toLowerCase()}`} ${antes.map(z => z.q.yo ? 'tú' : tu(z)).join(', ').replace(/, ([^,]*)$/, ' y $1')}.</p>` : '')
-    + (amigos && l.length < 2 ? '<p class="nada">De momento juegas en solitario. Invita a alguien, que así no tiene mérito.</p>' : '')
+    + (amigos && l.length < 2 ? `<p class="nada">${grupoDe() ? 'En este grupo aún no hay nadie más en el ranking.' : 'De momento juegas en solitario. Invita a alguien, que así no tiene mérito.'}</p>` : '')
     + `<p id="nota-amigos" role="status">${notaAmigos || (amigos ? '' : 'Mirando quién ha venido…')}</p>
     <div class="acciones"><button class="boton flojo" data-invita>Invitar a alguien</button><button class="enlace" data-comparte="no">Dejar de compartir</button></div>`;
+  if (corrido) $('#amigos .grupos').scrollLeft = corrido;
 }
 // Tú y otra persona, lado a lado, con el reparto. Del año se enseña algo más
 function pintarCara(q) {
@@ -159,6 +161,8 @@ $('#amigos').addEventListener('click', e => {
   const b = e.target.closest('button'), x = b?.dataset; if (!x) return;
   const volver = s => { repintarAmigos(); $$('#amigos ' + s)[0]?.focus({ preventScroll: true }); };
   if (x.tipo) { tipo = x.tipo; atras = 0; dicho = null; volver(`[data-tipo=${x.tipo}]`); }
+  if ('grupo' in x) { sellar({ grupo: x.grupo }); dicho = null; volver(`[data-grupo="${x.grupo}"]`); }
+  if ('grupos' in x) abrirGrupos();
   if (x.cual) { cual = x.cual; dicho = null; volver(`[data-cual=${x.cual}]`); }
   if (x.atras) { atras += +x.atras; dicho = null; volver(`[data-atras="${x.atras}"]`); }
   if (x.amigo) {
