@@ -11,6 +11,8 @@ Este aviso cubre solo lo propio de este proyecto. Lo siguiente es de terceros y 
 - Tipografías Oleo Script, Sofia Sans y Figtree (carpeta fonts/): SIL Open Font License 1.1, en fonts/LICENSE.
 - Mapas y búsqueda de sitios: © colaboradores de OpenStreetMap, https://www.openstreetmap.org/copyright
 - Contornos de países de mundo.json: Natural Earth, dominio público.
+- Parte de las cartas de los juegos (cartas-mas.js) está adaptada de bancos de preguntas con licencia MIT: autores y
+  textos de las licencias en cartas-licencias.txt.
 - Los nombres y las marcas de las bebidas pertenecen a sus dueños. Este proyecto no tiene relación con ellos.
 
 La app se ofrece tal cual, sin garantías.
