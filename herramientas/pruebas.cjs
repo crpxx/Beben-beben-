@@ -6,7 +6,7 @@ const raiz = path.resolve(process.argv[2] || path.join(__dirname, '..')), CLAVE 
 const TIPO = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webmanifest: 'application/manifest+json', png: 'image/png', woff2: 'font/woff2' };
 const [parte, partes] = (process.argv[3] || '1/1').split('/').map(Number); let turno = 0;
 // La lista de quién entra, de mentira: hace lo mismo que herramientas/supabase*.sql sin tocar la de verdad
-let gente = [], pandillas = [], cortado = false; const LLAVE = 'a'.repeat(64);
+let gente = [], pandillas = [], cortado = false, charla = [], ultimo = 0, frena = false, seCorta = false; const LLAVE = 'a'.repeat(64);
 function lista(que, q) {
   const yo = gente.find(p => p.llave === q.secreto || p.mas?.includes(q.secreto)), mal = message => ({ status: 400, json: { code: 'P0001', message } }), nueva = mas => gente.push({ id: 'id-' + gente.length + '-' + Date.now(), llave: q.secreto, nombre: q.nombre, estado: 'espera', jefe: false, pedido: '2027-07-01T10:00:00Z', ...mas });
   if (que === 'recuperar') {
@@ -27,6 +27,12 @@ function lista(que, q) {
     if (q.que === 'crear') pandillas.push({ id: nuevo = 'g' + pandillas.length, nombre: q.nombre, gente: [yo.id] }); if (q.que === 'nombrar') g.nombre = q.nombre; if (q.que === 'borrar') pandillas = pandillas.filter(x => x !== g);
     if (q.que === 'meter') g.gente.push(q.quien); if (q.que === 'sacar') g.gente = g.gente.filter(i => i !== q.quien);
     return { json: { nuevo, grupos: pandillas, personas: gente.filter(x => x.estado === 'dentro').map(x => ({ id: x.id, nombre: x.nombre, yo: x === yo, ranking: !!x.comparte })) } };
+  }
+  if (que === 'chat') {
+    if (yo?.estado !== 'dentro') return mal('permiso');
+    if (q.que === 'decir') { if (frena) return mal('despacio'); if (!q.texto || q.texto.length > 500 || !/^[0-9a-f]{64}$/.test(q.ficha)) return mal('datos'); if (!charla.some(m => m.ficha === q.ficha)) charla.push({ id: ++ultimo, de: yo.id, ficha: q.ficha, texto: q.texto, cuando: q.ahora || Date.parse('2027-07-14T18:00:00Z') }); if (seCorta) { seCorta = false; return null; } }
+    if (q.que === 'borrar') charla = charla.filter(m => m.id !== q.cual || m.de !== yo.id && !yo.jefe);
+    const v = `${charla.at(-1)?.id || 0}-${charla.length}`; return { json: v === q.v ? { v } : { v, mensajes: charla.map(({ ficha, ...m }) => ({ ...m, nombre: gente.find(g => g.id === m.de).nombre, yo: m.de === yo.id })) } };
   }
   if (que === 'avisos') {
     if (q.que === 'quitar') { if (yo) yo.movil = null; return { json: { si: false } }; } if (!yo?.jefe) return mal('permiso');
@@ -78,7 +84,7 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
     p.on('console', m => { if (/Content Security Policy|Refused/.test(m.text())) p.err.push(m.text()); });
     c.on('request', q => { if (q.url().includes('supabase.co')) p.lista.push(q.postData()); else if (/^https?:/.test(q.url()) && !q.url().startsWith(url)) p.fuera.push(q.url()); });
     p.lugares = [{ name: 'Bar <b>Pepe</b>', address: { road: 'Calle Mayor', city: 'Madrid', country: 'España' }, lat: '40.4155', lon: '-3.7074' }, { name: 'Bar Pepe', address: { city: 'Sevilla' }, lat: '37.38', lon: '-5.98' }];
-    await c.route(/^https:\/\//, r => { const u = r.request().url(); if (u.includes('supabase.co')) return cortado ? r.abort() : r.request().method() === 'OPTIONS' ? r.fulfill({ status: 204, headers: CORS }) : r.fulfill({ headers: CORS, ...lista(u.split('acceso_')[1], r.request().postDataJSON()) }); if (u.includes('tile.')) return r.fulfill({ contentType: 'image/png', body: PNG }); if (u.includes('nominatim')) return p.lugares ? r.fulfill({ json: p.lugares, headers: { 'access-control-allow-origin': '*' } }) : r.abort(); if (u.includes('photon')) return p.photon ? r.fulfill({ json: p.photon, headers: { 'access-control-allow-origin': '*' } }) : r.abort(); return r.abort(); });
+    await c.route(/^https:\/\//, r => { const u = r.request().url(); if (u.includes('supabase.co')) return cortado ? r.abort() : r.request().method() === 'OPTIONS' ? r.fulfill({ status: 204, headers: CORS }) : (x => x ? r.fulfill({ headers: CORS, ...x }) : r.abort())(lista(u.split('acceso_')[1], r.request().postDataJSON())); if (u.includes('tile.')) return r.fulfill({ contentType: 'image/png', body: PNG }); if (u.includes('nominatim')) return p.lugares ? r.fulfill({ json: p.lugares, headers: { 'access-control-allow-origin': '*' } }) : r.abort(); if (u.includes('photon')) return p.photon ? r.fulfill({ json: p.photon, headers: { 'access-control-allow-origin': '*' } }) : r.abort(); return r.abort(); });
     if (ahora) await p.clock.install({ time: new Date(ahora) });
     const s = crudo ?? (datos && JSON.stringify(datos));
     if (s) await p.addInitScript(([k, v]) => { if (!sessionStorage.puesto) { sessionStorage.puesto = 1; localStorage.setItem(k, v); } }, [CLAVE, s]);
@@ -96,7 +102,7 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
   const T = (id, d, t, mas = {}) => ({ id, d, f: 'tercio', cl: 33, t: new Date(t).getTime(), ...mas });
   async function caso(n, fn) {
     if (turno++ % partes !== parte - 1) return;
-    abiertos.length = 0; gente = []; cortado = false; console.log('·', n);
+    abiertos.length = 0; gente = []; cortado = frena = seCorta = false; charla = []; ultimo = 0; console.log('·', n);
     try { await fn(); } catch (e) { ok(n + ': se atasca', false, e.message.split('\n').slice(0, 9).join(' ')); }
     for (const p of abiertos) { igual(n + ': sin errores', p.err, []); await p.context().close(); }
   }
@@ -141,7 +147,7 @@ const igual = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), { sale
     const [d] = await Promise.all([ana.waitForEvent('download'), ana.click('[data-llevar]')]); igual('puede llevarse lo suyo', JSON.parse(fs.readFileSync(await d.path(), 'utf8')).tragos.length, 1);
     cortado = true; await ana.reload(); await ana.waitForTimeout(200); ok('quitada: sin red tampoco', await puerta(ana)); cortado = false;
     await jefe.click('[data-que=olvidar]'); igual('olvidar pide confirmar', gente.length, 2); await jefe.click('[data-que=olvidar]'); await jefe.waitForFunction(() => !document.querySelector('[data-que=olvidar]')); await ana.reload(); await ana.waitForSelector('#quien'); await pedirA(ana, 'Ana'); await ana.waitForSelector('[data-mira]'); ok('olvidada: puede pedirlo, pero espera fuera', await puerta(ana));
-    ok('nunca viaja lo que se bebe', ana.lista.length > 5 && ana.lista.every(x => !x || Object.keys(JSON.parse(x)).every(k => ['secreto', 'nombre'].includes(k))), ana.lista);
+    ok('nunca viaja lo que se bebe', ana.lista.length > 5 && ana.lista.every(x => !x || Object.keys(JSON.parse(x)).every(k => ['secreto', 'nombre', 'v'].includes(k))), ana.lista);
     ok('los buscadores no la muestran', /noindex/.test(await ana.getAttribute('meta[name=robots]', 'content')));
   });
   await caso('Quien ya la usaba', async () => {
@@ -592,6 +598,24 @@ igual('nada desplegado en la portada', await p.locator('#cuenta .linea').count()
     const p = await abrir({ datos: base([T('a', 'mahou-verde', '2027-06-30T23:00'), T('b', 'mahou-verde', '2027-07-01T03:00'), T('c', 'mahou-sin', '2027-07-11T20:00'), T('d', 'mahou-verde', '2027-07-12T04:00'), T('e', 'mahou-verde', '2027-07-12T20:00')]), ahora: J });
     igual('la noche acaba a las seis y las 0,0 cuentan', await p.evaluate(() => [['s', 0], ['s', 1], ['m', 0], ['m', 1], ['a', 0]].map(x => rato(periodo(...x)).n)), [1, 2, 3, 2, 5]);
     igual('de lunes a domingo y con cambio de año', await p.evaluate(() => { const D = Date.now; Date.now = () => new Date('2028-01-01T13:00').getTime(); const x = [periodo('s', 0).clave, periodo('m', 1).clave, periodo('a', 1).clave]; Date.now = D; return x; }), ['s2027-12-27', 'm2027-12', '2027']);
+  });
+  await caso('El chat general', async () => {
+    gente.push({ id: 'a1', llave: 'b'.repeat(64), nombre: '<b>Ana</b>', estado: 'dentro' });
+    const di = (de, texto, t) => charla.push({ id: ++ultimo, de, texto, cuando: Date.parse(t) }), num = p => p.locator('#sin-leer').textContent();
+    di('a1', '¿Quién baja?', '2027-07-13T20:00:00Z'); di('a1', '<img src=x onerror=alert(1)>\nhola', '2027-07-14T10:00:00Z');
+    const p = await abrir({ datos: base(ANIO), ahora: J }); await p.waitForSelector('#sin-leer:not([hidden])'); igual('dice cuántos hay sin leer', await num(p), '2');
+    await p.ir('amigos'); ok('se ve sin estar en el ranking', await p.isVisible('[data-comparte=si]') && /hola/.test(await p.tx('.a-chat'))); await p.click('[data-chat]'); ok('avisa de quién lo lee', /todo el que está dentro/.test(await p.tx('#nota-chat')));
+    igual('nada se ejecuta', await p.locator('#chat .sala img, #chat .sala b b').count(), 0); igual('por días', await p.$$eval('#chat .dia', l => l.map(x => x.textContent)), ['Ayer', 'Hoy']); ok('leído', await p.locator('#sin-leer').isHidden()); igual('lo de otro no se borra', await p.locator('[data-toca]').count(), 0);
+    await p.fill('#chat textarea', '   '); await p.click('#chat form button'); igual('vacío no se manda', charla.length, 2);
+    await p.fill('#chat textarea', 'Yo bajo'); await p.press('#chat textarea', 'Enter'); await p.waitForSelector('.mio'); igual('se manda', [charla.at(-1).texto, await p.inputValue('#chat textarea')], ['Yo bajo', '']);
+    cortado = true; await p.fill('#chat textarea', 'Otra'); await p.click('#chat form button'); await p.waitForFunction(() => /No ha salido/.test(document.querySelector('#nota-chat').textContent)); igual('sin red no se pierde', await p.inputValue('#chat textarea'), 'Otra');
+    cortado = false; seCorta = true; await p.click('#chat form button'); await p.waitForFunction(() => !document.querySelector('#chat form button').disabled); igual('llegó, pero la respuesta no', charla.length, 4); await p.click('#chat form button'); await p.waitForFunction(() => !document.querySelector('#chat textarea').value); igual('y no sale dos veces', charla.length, 4);
+    frena = true; await p.fill('#chat textarea', 'Más'); await p.click('#chat form button'); await p.waitForFunction(() => /muy deprisa/.test(document.querySelector('#nota-chat').textContent)); frena = false; await p.fill('#chat textarea', '');
+    di('a1', 'Voy', '2027-07-14T18:01:00Z'); await p.clock.runFor(9000); await p.waitForFunction(() => /Voy/.test(document.querySelector('.sala').textContent)); ok('llega solo', true);
+    await p.click('.mio [data-toca]'); await p.click('[data-borra]'); igual('pregunta antes', charla.length, 5); await p.click('[data-borra]'); await p.waitForFunction(() => /borrado/.test(document.querySelector('#nota-chat').textContent)); igual('borra lo mío', charla.some(m => m.texto === 'Yo bajo'), false);
+    await p.click('#chat .cerrar'); di('a1', 'Eo', '2027-07-14T18:02:00Z'); await p.clock.runFor(70000); await p.waitForSelector('#sin-leer:not([hidden])'); igual('cerrado, cuenta lo nuevo', await num(p), '1'); igual('y lo leído se guarda', await p.evaluate(() => JSON.parse(localStorage.getItem('apuntamela-acceso')).chatVisto), 5);
+    gente.find(g => g.id === 'yo').jefe = true; await p.reload(); await p.waitForFunction(() => P.jefe); await p.ir('amigos'); await p.click('[data-chat]'); await p.waitForSelector('.dice:not(.mio) [data-toca]'); ok('quien manda borra cualquiera', true);
+    gente.find(g => g.id === 'yo').estado = 'fuera'; await p.clock.runFor(9000); await p.waitForSelector('#chat:not([open])', { state: 'attached' }); igual('a quien se echa se le cierra', await p.evaluate(() => mensajes), null);
   });
   await caso('Amigos con la copia en la nube', async () => {
     gente.push({ id: 'yo2', llave: 'f'.repeat(64), nombre: 'Marta', estado: 'dentro', pin: '604812', comparte: true, ratos: true, marcas: { 2027: { n: 5 } }, nube: { rev: 3, viejas: [], datos: base(ANIO) } });
